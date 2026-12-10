@@ -1,0 +1,22 @@
+/*
+ * Copyright 2026-present febit.org (support@febit.org)
+ *
+ * SPDX-License-Identifier: Apache-2.0
+ */
+package org.febit.libci.platform.common.domain.access;
+
+import org.febit.libci.platform.common.domain.auth.ResourceType;
+
+@lombok.Getter
+@lombok.RequiredArgsConstructor
+public enum JobAccess implements Access {
+
+    VIEW,
+    CONTROL,
+    ;
+
+    @Override
+    public ResourceType resource() {
+        return ResourceType.JOB;
+    }
+}

@@ -1,0 +1,52 @@
+/*
+ * Copyright 2026-present febit.org (support@febit.org)
+ *
+ * SPDX-License-Identifier: Apache-2.0
+ */
+package org.febit.libci.platform.clients.gitlab.model;
+
+import com.fasterxml.jackson.annotation.JsonCreator;
+import com.fasterxml.jackson.annotation.JsonValue;
+import org.febit.lang.util.Maps;
+
+import lombok.Getter;
+import lombok.RequiredArgsConstructor;
+import lombok.extern.slf4j.Slf4j;
+import org.jspecify.annotations.Nullable;
+
+import java.util.Map;
+
+@Slf4j
+@Getter
+@RequiredArgsConstructor
+public enum GitLabUserState {
+
+    ACTIVE("active"),
+    BLOCKED("blocked"),
+    SUSPENDED("suspended"),
+    DEACTIVATED("deactivated"),
+    PENDING_APPROVAL("pending_approval"),
+    ;
+
+    private static final Map<String, GitLabUserState> MAPPING = Maps.mappingMultiKeys(
+            values(),
+            GitLabUserState::name,
+            GitLabUserState::getValue
+    );
+
+    @JsonValue
+    private final String value;
+
+    @Nullable
+    @JsonCreator
+    public static GitLabUserState from(@Nullable String raw) {
+        if (raw == null) {
+            return null;
+        }
+        var item = MAPPING.get(raw);
+        if (item == null) {
+            log.debug("[GitLab] unknown user state={}", raw);
+        }
+        return item;
+    }
+}

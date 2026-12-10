@@ -1,0 +1,43 @@
+# Module baseline: imported before the consuming service's own baseline, which in turn loses to profile files
+# and environment variables.
+
+app.runner:
+  masking:
+    # Extra masking pass over variable keys: any entry matching one of these expressions is masked in job logs even
+    # when the variable definition did not mark it. Matching is by substring, so `TOKEN` also matches `MY_TOKEN`.
+    # Empty by default: only variables marked masked (or sealed as hidden) are hidden.
+    key-patterns: []
+
+app.cdc.rabbit:
+  queue: workflow.cdc.v1
+  exchange: workflow.cdc.v1
+
+app.biz.jobs-trace:
+  store-dir: ${app.local-storage.root-dir}/jobs-trace
+  update-interval-seconds: 3
+  # Trace cap per attempt; the offset reported by the Runner is untrusted, so it needs a hard cap
+  max-bytes: 256MB
+
+app.biz.jobs-artifacts:
+  store-dir: ${app.local-storage.root-dir}/jobs-artifacts
+  # Token for downloading a dependency's artifacts: read-only, and only needed while the job is still preparing
+  dependency-token-expire-seconds: 3600
+  # Per-artifact cap, aligned with spring.servlet.multipart.max-file-size so the container never rejects first;
+  # lower it to tighten the upload budget without touching the multipart baseline
+  max-bytes: 1GB
+
+app.biz.job-fetch:
+  timeout: 15s
+  poll-timeout: 5s
+  candidate-fetch-limit: 64
+  cooldown-base: 2s
+  cooldown-cap: 60s
+  stats-interval: 60s
+  stats-stuck-after: 5m
+  stats-limit: 10
+  reconcile-interval: 5m
+  h2:
+    url: jdbc:h2:mem:libci_scheduled_job;DB_CLOSE_DELAY=-1;DB_CLOSE_ON_EXIT=FALSE;QUERY_CACHE_SIZE=64
+    username: sa
+    password: ""
+    max-connections: 8

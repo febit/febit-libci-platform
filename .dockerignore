@@ -1,0 +1,7 @@
+*
+!docker
+!db/migration
+!libci-console/build/libs
+!libci-integration/build/libs
+!libci-workflow/build/libs
+!libci-console-ui/dist

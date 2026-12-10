@@ -1,0 +1,94 @@
+spring.rabbitmq:
+  addresses:
+  username:
+  password:
+  virtual-host: libci
+
+spring.rabbitmq.listener.simple:
+  concurrency: 4
+  prefetch: 10
+  missing-queues-fatal: false
+  default-requeue-rejected: false
+  retry:
+    enabled: true
+    max-attempts: 3
+    initial-interval: 1s
+    multiplier: 2.0
+    max-interval: 10s
+
+app.runner.tokens:
+  runner-expire-seconds: 7776000
+  job-expire-seconds: 3600
+  job-max-expire-seconds: 86400
+
+app.cdc.rabbit:
+  queue: workflow.cdc.v1
+  exchange: workflow.cdc.v1
+
+app.flyway:
+  mode: migrate
+
+app.etcd:
+  namespace: /libci/platform
+  endpoints:
+  user:
+  password:
+  connect-timeout-millis: 3000
+  keepalive-timeout-millis: 10000
+  read-timeout-millis: 5000
+  write-timeout-millis: 10000
+
+app.request-id:
+  trusted-path-prefixes:
+    - /api/v1/workflow/
+
+app.lifecycle.advance:
+  retry:
+    max: 3
+    delay-base: 50ms
+  debounce:
+    window: 100ms
+    max: 800ms
+    init-cap: 100000
+  delay-queue:
+    job: lifecycle.delay-job.v1
+
+app.lifecycle.heartbeat:
+  runner:
+    ttl: 40s
+    max-size: 10000
+  job:
+    ttl: 30s
+    max-size: 10000
+
+app.lifecycle.orphan:
+  grace: 10m
+
+app.guard:
+  reconcile:
+    created-max-age: 5m
+    retry-resetting-max-age: 3m
+  delay:
+    stuck-running-delay: 1m
+    job-running-delay: 1h
+    job-canceling-delay: 10m
+    job-schedule-delay: 1h
+    job-heartbeat-delay: 1m
+    runner-heartbeat-delay: 1m
+    cleanup-hold: 30m
+    cleanup-hold-non-success: 2d
+    orphan-max-age: 5m
+    delayed-job-stuck-delay: 30s
+  cleanup:
+    page-size: 200
+    workers: 4
+    queue-capacity: 256
+    interval: 30m
+    try-lock-timeout: 5s
+
+app.guard.rabbit:
+  queue: "guard.v1.q"
+
+app.delay:
+  name: "workflow.delay.v1"
+  ready-exchange: "workflow.delay.ready.v1"

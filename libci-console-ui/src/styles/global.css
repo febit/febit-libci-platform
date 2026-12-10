@@ -1,0 +1,2248 @@
+/*
+ * Copyright 2026-present febit.org (support@febit.org)
+ *
+ * SPDX-License-Identifier: Apache-2.0
+ */
+
+/* Naive overrides (.n-*) beat Naive's runtime-injected CSS by specificity + targeted !important, not source order. */
+@layer libci-base, libci-components, libci-overrides;
+
+@layer libci-base {
+  *,
+  *::before,
+  *::after {
+    box-sizing: border-box;
+  }
+
+  html,
+  body,
+  #app {
+    height: 100%;
+  }
+
+  /* Desktop-only console: 1280px canvas + document horizontal scrollbar; never add `@media (width <= …)` rules. */
+  html {
+    min-width: 1280px;
+  }
+
+  body {
+    background: var(--libci-color-surface-muted);
+    color: var(--libci-color-text-primary);
+    font-family: var(--font-sans);
+    font-size: var(--text-md);
+    -webkit-font-smoothing: antialiased;
+    line-height: 1.5;
+    margin: 0;
+    -moz-osx-font-smoothing: grayscale;
+  }
+
+  /* Scrollbars: one implementation app-wide; a container overrides only the two custom properties instead of redeclaring these rules. */
+  * {
+    scrollbar-color: var(--libci-scrollbar-thumb, var(--libci-color-border)) transparent;
+    scrollbar-width: thin;
+  }
+
+  *::-webkit-scrollbar {
+    height: 8px;
+    width: 8px;
+  }
+
+  *::-webkit-scrollbar-thumb {
+    background: var(--libci-scrollbar-thumb, var(--libci-color-border));
+    border-radius: var(--radius-pill);
+    transition: background-color var(--transition-base) var(--ease-standard);
+  }
+
+  *::-webkit-scrollbar-thumb:hover {
+    background: var(--libci-scrollbar-thumb-hover, var(--libci-color-text-disabled));
+  }
+
+  *::-webkit-scrollbar-track {
+    background: transparent;
+  }
+
+  ::selection {
+    background: var(--libci-color-primary-fill);
+    color: var(--libci-color-on-fill);
+  }
+}
+
+.libci-app .n-pagination {
+  font-variant-numeric: tabular-nums;
+}
+
+.libci-app .n-data-table-td--fixed-left,
+.libci-app .n-data-table-td--fixed-right {
+  background-color: var(--libci-color-surface-bg);
+
+  --n-merged-td-color-hover: var(--libci-color-hover-solid);
+  --n-merged-td-color-striped: var(--libci-color-zebra-solid);
+}
+
+@layer libci-components {
+  .libci-col {
+    display: flex;
+    flex-direction: column;
+    gap: var(--space-xs);
+    width: 100%;
+  }
+
+  .libci-form__actions {
+    align-items: center;
+    border-top: 1px solid var(--libci-color-border);
+    display: flex;
+    gap: var(--space-sm);
+    justify-content: flex-end;
+    margin-top: var(--space-section);
+    padding-top: var(--space-lg);
+    width: 100%;
+  }
+
+  .libci-form__actions--dialog {
+    border-top: 0;
+    margin-top: 0;
+    padding-top: 0;
+  }
+
+  .libci-drawer-body {
+    display: flex;
+    flex-direction: column;
+    height: 100%;
+    min-height: 0;
+  }
+
+  /* Three tiers of muted text: .libci-muted (inline, no spacing), .libci-form-hint (beside a control), .libci-text-note (standalone note with vertical padding). */
+  .libci-text-note {
+    color: var(--libci-color-text-tertiary);
+    font-size: var(--text-sm);
+    line-height: 1.5;
+    margin: 0;
+    padding: var(--space-sm) 0;
+  }
+
+  /* Flush variant: the note sits in a row that already owns the vertical rhythm. */
+  .libci-text-note--flush {
+    padding: 0;
+  }
+
+  .libci-codeview {
+    background: var(--libci-color-bg-elevated);
+    border: 1px solid var(--libci-color-border);
+    border-radius: var(--radius-lg);
+    display: flex;
+    flex-direction: column;
+    height: 100%;
+    overflow: hidden;
+  }
+
+  .libci-codeview__header {
+    align-items: center;
+    background: var(--libci-color-surface-muted);
+    border-bottom: 1px solid var(--libci-color-border);
+    display: flex;
+    justify-content: space-between;
+    padding: var(--space-xs) var(--space-sm) var(--space-xs) var(--space-md);
+  }
+
+  .libci-codeview__lang {
+    color: var(--libci-color-text-tertiary);
+    font-size: var(--text-sm);
+    text-transform: uppercase;
+  }
+
+  .libci-codeview__body {
+    flex: 1;
+    font-family: var(--font-mono);
+    font-size: var(--text-base);
+    line-height: 1.7;
+    min-height: 0;
+    overflow: auto;
+    overflow-wrap: anywhere;
+    padding: 1rem 1.25rem;
+    white-space: pre-wrap;
+  }
+
+  /* The injected highlight.js theme is global, so the background must be reset here. */
+  .libci-codeview__body.hljs {
+    background: transparent;
+  }
+
+  .libci-codeview__empty {
+    color: var(--libci-color-text-tertiary);
+    padding: var(--space-section);
+  }
+}
+
+.libci-main-content,
+.libci-app .n-drawer-content {
+  --libci-scrollbar-thumb: var(--libci-color-border-hover);
+  --libci-scrollbar-thumb-hover: var(--libci-color-text-tertiary);
+}
+
+.libci-app .n-scrollbar-rail--vertical {
+  --n-scrollbar-rail-right-vertical-right: 0;
+  --n-scrollbar-width: 4px;
+}
+
+/* Shared "more filters" trigger. Unlayered two-class selector beats Naive's runtime-injected .n-button CSS. */
+.libci-more-filters.n-button {
+  align-items: center;
+  background: var(--libci-color-surface-bg);
+  border: 1px solid var(--libci-color-border);
+  border-radius: var(--radius-md);
+  color: var(--libci-color-text-secondary);
+  cursor: pointer;
+  display: inline-flex;
+  font-size: var(--text-sm);
+  height: 34px;
+  max-width: 240px;
+  padding: 0 var(--space-md);
+  transition:
+    border-color var(--transition-fast),
+    background var(--transition-fast),
+    color var(--transition-fast);
+  white-space: nowrap;
+}
+
+/* NButton wraps the default slot in __content, so the gap must be set on that wrapper. */
+.libci-more-filters.n-button > .n-button__content {
+  gap: var(--space-xs);
+}
+
+.libci-more-filters.n-button:hover {
+  background: var(--libci-color-bg-hover);
+  border-color: var(--libci-color-border-hover);
+}
+
+.libci-more-filters.n-button.libci-more-filters--active {
+  background: var(--libci-color-primary-soft);
+  border-color: var(--libci-color-primary);
+  color: var(--libci-color-primary);
+}
+
+.libci-more-filters__icon {
+  flex-shrink: 0;
+}
+
+.libci-more-filters__label {
+  flex: 1;
+  min-width: 0;
+}
+
+.libci-more-filters__count {
+  align-items: center;
+  background: var(--libci-color-primary-fill);
+  border-radius: var(--radius-pill);
+  color: var(--libci-color-on-fill);
+  display: inline-flex;
+  font-size: var(--text-xs);
+  height: 16px;
+  justify-content: center;
+  line-height: 1;
+  min-width: 16px;
+  padding: 0 var(--space-xs);
+}
+
+/* Keyboard-extensible ring: must not set border-radius or size; :where() keeps it as weak as a bare :focus-visible so Naive wins. */
+:where(a, button, summary, [tabindex], [contenteditable]):focus-visible {
+  box-shadow:
+    0 0 0 2px var(--libci-color-surface-bg),
+    0 0 0 4px var(--libci-color-focus-ring);
+  outline: none;
+}
+
+/* naive controls bring their own focus style; drop the global ring to avoid doubling */
+.libci-app .n-input:focus-visible,
+.libci-app .n-input :focus-visible,
+.libci-app .n-base-selection:focus-visible,
+.libci-app .n-base-selection :focus-visible,
+.libci-app .n-button:focus-visible,
+.libci-app .n-button :focus-visible,
+.libci-app .n-input-number:focus-visible,
+.libci-app .n-input-number :focus-visible,
+.libci-app .n-tree-select:focus-visible,
+.libci-app .n-tree-select :focus-visible,
+.libci-app .n-cascader:focus-visible,
+.libci-app .n-cascader :focus-visible,
+.libci-app .n-date-picker:focus-visible,
+.libci-app .n-date-picker :focus-visible,
+.libci-app .n-time-picker:focus-visible,
+.libci-app .n-time-picker :focus-visible,
+.libci-app .n-mention:focus-visible,
+.libci-app .n-mention :focus-visible,
+.libci-app .n-auto-complete :focus-visible,
+.libci-app .n-checkbox:focus-visible,
+.libci-app .n-checkbox :focus-visible,
+.libci-app .n-radio:focus-visible,
+.libci-app .n-radio :focus-visible,
+.libci-app .n-switch:focus-visible,
+.libci-app .n-switch :focus-visible,
+.libci-app .n-slider:focus-visible,
+.libci-app .n-slider :focus-visible,
+.libci-app .n-rate:focus-visible,
+.libci-app .n-rate :focus-visible,
+.libci-app .n-transfer:focus-visible,
+.libci-app .n-transfer :focus-visible,
+.libci-app .n-pagination:focus-visible,
+.libci-app .n-pagination :focus-visible,
+.libci-app .n-calendar:focus-visible,
+.libci-app .n-calendar :focus-visible,
+.libci-app .n-color-picker:focus-visible,
+.libci-app .n-color-picker :focus-visible {
+  box-shadow: none;
+  outline: none;
+}
+
+@layer libci-components {
+  /* One panel fills the page; stacking several in a flex column needs `flex: none; height: auto` per extra panel. */
+  .libci-panel {
+    background: var(--libci-color-surface-bg);
+    background: linear-gradient(
+      180deg,
+      color-mix(in srgb, var(--libci-color-surface-bg) 98%, var(--libci-color-primary) 2%),
+      var(--libci-color-surface-bg)
+    );
+    border: 1px solid var(--libci-color-border);
+    border-radius: var(--radius-md);
+    box-shadow: var(--libci-color-shadow-sm);
+    display: flex;
+    flex-direction: column;
+    height: 100%;
+    overflow: hidden;
+    padding: var(--space-sm);
+    position: relative;
+  }
+
+  /* Flush variant: the content brings its own sections (.libci-panel__section pads itself). */
+  .libci-panel--flush {
+    padding: 0;
+  }
+
+  .libci-panel__section {
+    padding: var(--space-sm);
+  }
+
+  .libci-panel__section + .libci-panel__section {
+    border-top: 1px solid var(--libci-color-border);
+  }
+
+  /* Section header row: title left, actions right (same shape as .libci-panel__header, but for in-panel sections) */
+  .libci-panel__section-head {
+    align-items: center;
+    display: flex;
+    gap: var(--space-sm);
+    justify-content: space-between;
+    margin-bottom: var(--space-sm);
+  }
+
+  /* Panel titles are styled through their head containers only, never as a blanket `.libci-panel h3` (it leaks onto nested group titles). */
+  .libci-panel__header h3,
+  .libci-panel__section-head h3 {
+    font-size: var(--text-lg);
+    font-weight: 600;
+    margin: 0;
+  }
+
+  /* Section title (stacked: title + description on two lines), unlike __section-head (single row, split ends) */
+  .libci-panel__section-title {
+    display: flex;
+    flex-direction: column;
+    gap: var(--space-xs);
+  }
+}
+
+/* Content item base: n-thing avatar + main master-detail layout. Naive internal overrides are centralized here so consumers need no repeated :deep() hacks. */
+.libci-thing {
+  display: flex;
+  flex: 1 1 auto;
+  flex-direction: column;
+  min-width: 0;
+}
+
+.libci-thing .n-thing-body {
+  display: flex;
+  flex: 1 1 auto;
+  flex-direction: column;
+  min-width: 0;
+}
+
+.libci-thing .n-thing-avatar {
+  margin-right: var(--space-sm);
+}
+
+.libci-thing .n-thing-header {
+  align-items: center;
+}
+
+.libci-thing .n-thing-description {
+  margin-top: var(--space-xs);
+}
+
+.libci-thing .n-thing-main {
+  display: flex;
+  flex: 1 1 auto;
+  flex-direction: column;
+  margin-top: var(--space-xs);
+  min-height: 0;
+}
+
+/* flex absorbs the slack so a missing description (content height 0) does not lift the footer */
+.libci-thing .n-thing-main__content {
+  flex: 1 1 auto;
+  min-height: 0;
+}
+
+/* Pin popselect option description: rendered into body via Popover, so it must be global. */
+.libci-popselect-option__desc {
+  color: var(--libci-color-text-tertiary);
+  font-size: var(--text-sm);
+}
+
+@layer libci-components {
+  /* Event stream cells are h()-rendered inside the NDataTable subtree, so these rules must stay global. */
+  .libci-stream-actor-cell {
+    align-items: center;
+    display: flex;
+    gap: var(--space-sm);
+    min-width: 0;
+  }
+
+  .libci-stream-actor {
+    color: var(--libci-color-text-secondary);
+    flex: 1;
+    min-width: 0;
+    overflow: hidden;
+    text-overflow: ellipsis;
+    white-space: nowrap;
+  }
+
+  .libci-stream-actor-tag {
+    background: var(--libci-color-bg-hover);
+    color: var(--libci-color-text-tertiary);
+    margin-left: var(--space-2);
+  }
+
+  .libci-stream-line {
+    align-items: baseline;
+    color: var(--libci-color-text-primary);
+    display: inline-flex;
+    flex-wrap: wrap;
+    font-size: var(--text-base);
+    gap: var(--space-6);
+    line-height: 1.5;
+    min-width: 0;
+  }
+
+  .libci-stream-status {
+    flex-shrink: 0;
+  }
+
+  /* Expanded detail: standalone card with a responsive field grid */
+  .libci-stream-detail {
+    background: var(--libci-color-bg-hover);
+    border: 1px solid var(--libci-color-border);
+    border-radius: var(--radius-xl);
+    margin: var(--space-6) var(--space-md);
+    padding: var(--space-md) var(--space-lg);
+  }
+
+  .libci-stream-detail__title {
+    color: var(--libci-color-text-secondary);
+    font-size: var(--text-sm);
+    font-weight: 600;
+    letter-spacing: 0.03em;
+    margin: 0 0 var(--space-10);
+  }
+
+  .libci-stream-detail__list {
+    display: grid;
+    gap: var(--space-10) 28px;
+    grid-template-columns: repeat(auto-fill, minmax(260px, 1fr));
+  }
+
+  .libci-stream-detail__item {
+    align-items: baseline;
+    display: flex;
+    font-size: var(--text-base);
+    gap: var(--space-md);
+    line-height: 1.5;
+  }
+
+  .libci-stream-detail__key {
+    color: var(--libci-color-text-tertiary);
+    flex-shrink: 0;
+    text-align: right;
+    width: 76px;
+  }
+
+  .libci-stream-detail__value {
+    color: var(--libci-color-text-primary);
+    flex: 1;
+    min-width: 0;
+  }
+
+  .libci-stream-detail__meta {
+    border-top: 1px dashed var(--libci-color-border);
+    margin-top: var(--space-6);
+    padding-top: var(--space-10);
+  }
+
+  .libci-stream-detail__meta .libci-stream-detail__value {
+    color: var(--libci-color-text-secondary);
+    font-family: var(--font-mono);
+    font-size: var(--text-sm);
+  }
+
+  /* Scroll viewport: takes the remaining height of a flex column and clips its scrolling child (LcTableView's body is the same box without the clip). */
+  .libci-viewport {
+    display: flex;
+    flex: 1;
+    flex-direction: column;
+    min-height: 0;
+    overflow: hidden;
+    position: relative;
+  }
+
+  /* Same box without the clip: containers whose scrolling child owns its own overflow (tables, panel bodies). */
+  .libci-fill-col {
+    display: flex;
+    flex: 1;
+    flex-direction: column;
+    min-height: 0;
+  }
+}
+
+/* 22px round status dot holding a state icon; the fill colour comes from the owner */
+.libci-status-dot {
+  align-items: center;
+  border-radius: 50%;
+  color: var(--libci-color-on-fill);
+  display: flex;
+  flex-shrink: 0;
+  height: 22px;
+  justify-content: center;
+  margin: 0 var(--space-sm);
+  width: 22px;
+}
+
+/* Long credential / access URL: fills the row, wraps anywhere, primary text */
+.libci-url-value {
+  color: var(--libci-color-text-primary);
+  flex: 1 1 auto;
+  font-size: var(--text-base);
+  min-width: 0;
+  overflow-wrap: anywhere;
+}
+
+/* 6px faint dot marking a step that has no state yet */
+.libci-status-dot-empty {
+  background: color-mix(in srgb, var(--libci-color-on-fill) 40%, transparent);
+  border-radius: 50%;
+  height: 6px;
+  width: 6px;
+}
+
+/* Small secondary meta line: "icon + text" rows under a title (timestamps, hints) */
+.libci-meta-row {
+  align-items: center;
+  color: var(--libci-color-text-tertiary);
+  display: flex;
+  font-size: var(--text-sm);
+  gap: var(--space-6);
+}
+
+/* Boolean chip: structure here, tone (--on / --info / --warn / --off) below; an owner picks one modifier. */
+.libci-bool-chip {
+  align-items: center;
+  border: 1px solid transparent;
+  display: inline-flex;
+  font-size: var(--text-sm);
+  font-weight: 600;
+  line-height: 18px;
+  padding: 1px var(--space-sm);
+}
+
+.libci-bool-chip--on {
+  background: var(--libci-color-primary-soft);
+  border-color: color-mix(in srgb, var(--libci-color-primary) 26%, transparent);
+  color: var(--libci-color-primary);
+}
+
+.libci-bool-chip--info {
+  background: var(--libci-color-info-bg);
+  border-color: color-mix(in srgb, var(--libci-color-info) 26%, transparent);
+  color: var(--libci-color-info);
+}
+
+.libci-bool-chip--warn {
+  background: var(--libci-color-warning-bg);
+  border-color: color-mix(in srgb, var(--libci-color-warning) 28%, transparent);
+  color: var(--libci-color-warning);
+}
+
+.libci-bool-chip--off {
+  background: var(--libci-color-surface-muted);
+  border-color: var(--libci-color-border);
+  color: var(--libci-color-text-tertiary);
+}
+
+/* Inline code fragment inside a spec / rule line: mono, tinted, small radius */
+.libci-code-inline {
+  background: var(--libci-color-surface-muted);
+  border-radius: var(--radius-sm);
+  color: var(--libci-json-string);
+  font-family: var(--font-mono);
+  font-size: var(--text-sm);
+  padding: 1px var(--space-6);
+  word-break: break-all;
+}
+
+/* Full-width centred column used by the login page and the OAuth callback page */
+.libci-auth-shell {
+  align-items: center;
+  display: flex;
+  flex-direction: column;
+  gap: var(--space-20);
+  width: 100%;
+}
+
+/* Centred placeholder inside a viewport: loading / empty / error body */
+.libci-viewport-state {
+  align-items: center;
+  color: var(--libci-color-text-tertiary);
+  display: flex;
+  flex: 1;
+  flex-direction: column;
+  gap: var(--space-md);
+  justify-content: center;
+  padding: var(--space-48) 0;
+}
+
+/* Popover header: leading icon + title + optional link, separated from the body by a bottom rule. */
+.libci-pop-header {
+  align-items: center;
+  border-bottom: 1px solid var(--libci-color-border);
+  display: flex;
+  gap: var(--space-6);
+  margin-bottom: var(--space-sm);
+  padding-bottom: var(--space-sm);
+}
+
+/* Shared widget state: loading / error / empty look the same across all widgets. */
+.libci-widget-state {
+  align-items: center;
+  color: var(--libci-color-text-secondary);
+  display: flex;
+  gap: var(--space-sm);
+  padding: var(--space-lg) 0;
+}
+
+/* One empty-state glyph across widgets, tables and drawers. */
+.libci-empty-icon {
+  align-items: center;
+  background: var(--libci-color-bg-muted);
+  border: 1px solid var(--libci-color-border);
+  border-radius: 50%;
+  color: var(--libci-color-text-tertiary);
+  display: inline-flex;
+  flex: none;
+  height: 32px;
+  justify-content: center;
+  width: 32px;
+}
+
+/* Loading skeleton: row height must match the list row height. */
+.libci-widget-skeleton {
+  display: flex;
+  flex-direction: column;
+  gap: 1px;
+}
+
+.libci-widget-skeleton__row {
+  border-radius: var(--radius-md);
+  height: 26px;
+}
+
+/* Card skeleton: shared parts must use .libci-card__*. */
+.libci-card {
+  background: var(--libci-color-surface-bg);
+  border: 1px solid var(--libci-color-border);
+  border-radius: var(--radius-lg);
+  display: flex;
+  flex-direction: column;
+
+  /* Grid/flex cells shrink below the content's intrinsic width; without this the card bursts its track. */
+  min-width: 0;
+
+  /* Fixed min height: cards with and without a description stay equal height */
+  min-height: 132px;
+  padding: var(--space-md);
+  transition:
+    box-shadow var(--transition-base) var(--ease-standard),
+    border-color var(--transition-base) var(--ease-standard),
+    transform var(--transition-base) var(--ease-standard);
+}
+
+.libci-card.is-pinned {
+  border-color: color-mix(in srgb, var(--libci-color-primary) 40%, var(--libci-color-border));
+}
+
+.libci-card.is-elevated {
+  box-shadow: var(--libci-color-shadow-sm);
+}
+
+/* Kept after the static shadow: at equal specificity the later rule wins. */
+.libci-card:hover {
+  transform: translateY(-1px);
+  border-color: var(--libci-color-primary);
+  box-shadow: var(--libci-color-shadow-md);
+
+  --libci-pin-reveal: 1;
+}
+
+/* Avatar container: avatar image + bottom-right star badge; overflow clips the diagonal ribbon */
+.libci-card__avatar {
+  border-radius: var(--radius-lg);
+  flex-shrink: 0;
+  height: 46px;
+  overflow: hidden;
+  position: relative;
+  width: 46px;
+}
+
+/* Star badge: 22×22 at the avatar's bottom-right, hidden until the avatar is hovered */
+.libci-card__star {
+  align-items: flex-end;
+  background: transparent;
+  border: none;
+  border-radius: 50%;
+  bottom: 0;
+  color: var(--libci-color-warning);
+  cursor: pointer;
+  display: inline-flex;
+  height: 22px;
+  justify-content: flex-end;
+  opacity: 0;
+  padding: 0;
+  pointer-events: none;
+  position: absolute;
+  right: 0;
+  transition: opacity var(--transition-base) var(--ease-standard);
+  width: 22px;
+  z-index: 1;
+}
+
+.libci-card__avatar:hover .libci-card__star:not(.is-starred),
+.libci-card__avatar:focus-within .libci-card__star:not(.is-starred),
+.libci-card__star.is-starred {
+  opacity: 1;
+  pointer-events: auto;
+}
+
+/* NButton wraps slot content in __content: the icon must align to the bottom-right ⇒ align that wrapper. */
+.libci-card__star .n-button__content {
+  align-items: flex-end;
+  height: 100%;
+  justify-content: flex-end;
+  width: 100%;
+}
+
+/* Starred ribbon: square rotated 45° clipped by the avatar overflow, so only a triangle corner shows. */
+.libci-card__star.is-starred::before {
+  background: var(--libci-color-warning);
+  bottom: -14px;
+  content: "";
+  height: 28px;
+  position: absolute;
+  right: -14px;
+  transform: rotate(45deg);
+  width: 28px;
+  z-index: var(--z-behind);
+}
+
+.libci-card__star.is-starred {
+  color: var(--libci-color-surface-bg);
+}
+
+/* Badge ignores Naive hover/focus/active tinting; the .n-button arm is needed to outrank Naive's injected rules. */
+.libci-card__star.n-button:hover,
+.libci-card__star.n-button:focus,
+.libci-card__star.n-button:active {
+  background: transparent;
+  color: var(--libci-color-warning);
+}
+
+.libci-card__star.n-button.is-starred:hover,
+.libci-card__star.n-button.is-starred:focus,
+.libci-card__star.n-button.is-starred:active {
+  color: var(--libci-color-surface-bg);
+}
+
+.libci-card__star svg {
+  height: 12px;
+  width: 12px;
+}
+
+/* No hover on touch: badge and pin stay visible, or the entries are unreachable on mobile. */
+@media (hover: none) {
+  .libci-card__star:not(.is-starred) {
+    opacity: 1;
+    pointer-events: auto;
+  }
+
+  .libci-card {
+    --libci-pin-reveal: 1;
+  }
+}
+
+.libci-card__title-row {
+  align-items: center;
+  display: flex;
+  flex: 1 1 auto;
+  gap: var(--space-sm);
+  min-width: 0;
+}
+
+.libci-card__title-row .n-tag {
+  flex: 0 0 auto;
+}
+
+/* Name shrinks but does not grow: the state badge follows right after it. */
+.libci-card__name {
+  color: var(--libci-color-text-primary);
+  flex: 0 1 auto;
+  font-size: var(--text-15);
+  font-weight: 600;
+  min-width: 0;
+  text-decoration: none;
+}
+
+.libci-card__name:hover {
+  color: var(--libci-color-primary);
+}
+
+.libci-card__subrow {
+  align-items: center;
+  display: flex;
+  gap: var(--space-sm);
+  min-width: 0;
+}
+
+.libci-card__path {
+  color: var(--libci-color-text-tertiary);
+  flex: 1 1 auto;
+  font-size: var(--text-sm);
+  min-width: 0;
+}
+
+.libci-card__actions {
+  align-items: center;
+  display: flex;
+  flex: 0 0 auto;
+  gap: var(--space-2);
+
+  /* Baseline-aligned with the title (the avatar is taller than a single-line name) */
+  margin-top: -2px;
+}
+
+.libci-card__desc {
+  color: var(--libci-color-text-tertiary);
+  display: -webkit-box;
+  font-size: var(--text-base);
+  -webkit-box-orient: vertical;
+  -webkit-line-clamp: 2;
+  line-clamp: 2;
+  margin: 0;
+  overflow: hidden;
+  overflow-wrap: anywhere;
+}
+
+.libci-card__footer {
+  align-items: center;
+  display: flex;
+  gap: var(--space-sm);
+  margin-top: auto;
+}
+
+/* The enter button stays right-aligned even without role text. */
+.libci-card__enter {
+  margin-left: auto;
+}
+
+.libci-project-grid {
+  display: grid;
+  gap: var(--space-md);
+  grid-template-columns: repeat(auto-fill, minmax(260px, 1fr));
+}
+
+/* Pin slot: owns the slot box and the stretch chain only; card declarations live in CtaCard.vue. */
+.libci-pin-cta {
+  display: flex;
+}
+
+.libci-pin-cta > * {
+  flex: 1 1 auto;
+  min-width: 0;
+}
+
+.libci-pin-cta--wide.libci-pin-cta {
+  grid-column: 1 / -1;
+}
+
+.libci-pin-cta .n-popover-trigger {
+  display: flex;
+  height: 100%;
+  width: 100%;
+}
+
+/* Pinned grid drag state: .libci-pin-ghost (drop placeholder) / .libci-pin-chosen (picked) / .libci-pin-drag (dragging). */
+
+.libci-pin-item {
+  display: flex;
+  min-width: 0;
+  position: relative;
+}
+
+.libci-pin-ghost {
+  opacity: 0.4;
+}
+
+.libci-pin-chosen {
+  cursor: grabbing;
+  user-select: none;
+}
+
+/* Drag handle: absolute in the card's bottom-left notch; the .n-button arm outranks Naive's injected same-specificity defaults. */
+.libci-pin-drag-handle,
+.libci-pin-drag-handle.n-button {
+  align-items: center;
+  background: transparent;
+  border: none;
+  border-radius: var(--radius-sm);
+  bottom: 12px;
+  color: var(--libci-color-text-tertiary);
+  cursor: grab;
+  display: flex;
+  height: 16px;
+  justify-content: center;
+  left: 6px;
+  padding: 0;
+  position: absolute;
+  transition:
+    color var(--transition-base) var(--ease-standard),
+    background-color var(--transition-base) var(--ease-standard);
+  user-select: none;
+  width: 16px;
+  z-index: 1;
+}
+
+.libci-pin-drag-handle:hover,
+.libci-pin-drag-handle.n-button:hover {
+  background: var(--libci-color-primary-soft);
+  color: var(--libci-color-primary);
+}
+
+.libci-pin-drag-handle:active,
+.libci-pin-drag-handle.n-button:active {
+  cursor: grabbing;
+}
+
+/* No hover on touch: always show the handle, or the pinned area is silently draggable on mobile. */
+@media (hover: none) {
+  .libci-pin-drag-handle,
+  .libci-pin-drag-handle.n-button {
+    color: var(--libci-color-text-secondary);
+  }
+}
+
+/* Shared row skeleton for list-style widgets: container `.libci-compact-list` + row `.libci-compact-item`; lists differ only in content fragments. */
+.libci-compact-list {
+  display: flex;
+  flex-direction: column;
+  gap: var(--space-xs);
+  min-height: 0;
+  overflow: auto;
+
+  /* The --refreshing dim needs a transition, otherwise it flashes */
+  transition: opacity var(--transition-base) var(--ease-standard);
+}
+
+/* Refetching with stale data: keep the list (clearing collapses the height and loses scroll), dim it and block interaction. */
+.libci-compact-list--refreshing {
+  opacity: 0.6;
+  pointer-events: none;
+}
+
+.libci-compact-row {
+  align-items: center;
+  display: flex;
+  gap: var(--space-xs);
+}
+
+/* Never set flex:1 here: the list is a flex column, so flex-basis 0 would stretch rows to the container height. */
+.libci-compact-item,
+.libci-compact-item.n-button {
+  align-items: center;
+  background: none;
+  border: 0;
+  border-radius: var(--radius-md);
+  color: var(--libci-color-text-primary);
+  display: flex;
+  font: inherit;
+
+  /* Neutralizes the button's border / background / font so one class renders identically on span and NButton tags. */
+  gap: var(--space-sm);
+  min-width: 0;
+  padding: var(--space-2) var(--space-6);
+  text-align: left;
+}
+
+/* NButton-based row: drop Naive's fixed height; the content wrapper owns the inline layout. */
+.libci-compact-item.n-button {
+  height: auto;
+}
+
+.libci-compact-item.n-button > .n-button__content {
+  align-items: center;
+  display: flex;
+  flex: 1;
+  gap: var(--space-sm);
+  min-width: 0;
+}
+
+/* Main area inside a horizontal row: takes the remaining width so the hover background spans the row. */
+.libci-compact-row > .libci-compact-item {
+  flex: 1;
+}
+
+.libci-compact-item:hover,
+.libci-compact-item.n-button:hover {
+  background: var(--libci-color-surface-muted);
+}
+
+.libci-compact-item--clickable:active,
+.libci-compact-item--clickable.n-button:active {
+  background: var(--libci-color-primary-soft);
+}
+
+.libci-compact-title {
+  flex: 1;
+  font-size: var(--text-base);
+  min-width: 0;
+}
+
+.libci-compact-avatar {
+  align-items: center;
+  border-radius: 50%;
+  display: inline-flex;
+  flex-shrink: 0;
+  font-size: var(--text-10);
+  font-weight: 600;
+  height: 20px;
+  justify-content: center;
+  line-height: 1;
+  min-width: 20px;
+  width: 20px;
+}
+
+.libci-compact-count {
+  color: var(--libci-color-text-tertiary);
+  flex-shrink: 0;
+  font-size: var(--text-sm);
+  font-variant-numeric: tabular-nums;
+}
+
+.libci-compact-time {
+  color: var(--libci-color-text-tertiary);
+  flex-shrink: 0;
+  font-size: var(--text-sm);
+  min-width: 60px;
+  text-align: right;
+  white-space: nowrap;
+}
+
+.libci-compact-trigger {
+  flex-shrink: 0;
+  opacity: 0;
+  transition: opacity var(--transition-base) var(--ease-standard);
+}
+
+.libci-compact-trigger:focus-within,
+.libci-compact-row:hover .libci-compact-trigger {
+  opacity: 1;
+}
+
+@media (hover: none) {
+  .libci-compact-trigger {
+    opacity: 1;
+  }
+}
+
+/* Native ul/ol adaptation: remove the browser's default bullets and padding. */
+.libci-compact-list--plain {
+  list-style: none;
+  margin: 0;
+  padding: 0;
+}
+
+/* Clickable row: adds the pointer cursor; hover background comes from the base style. */
+.libci-compact-item--clickable {
+  cursor: pointer;
+}
+
+/* Read-only row (audit feed): neutral hover, so it does not imply clickability. */
+.libci-compact-item--readonly:hover {
+  background: var(--libci-color-bg-hover);
+}
+
+/* Severity bar: the semantic colour anchor at the start of an activity row. */
+.libci-activity-gutter {
+  align-self: center;
+  border-radius: var(--radius-xs);
+  display: inline-flex;
+  flex-shrink: 0;
+  height: 20px;
+  width: 3px;
+}
+
+.libci-activity-verb {
+  color: var(--libci-color-text-secondary);
+  flex: 1;
+  font-size: var(--text-sm);
+  min-width: 0;
+}
+
+.libci-activity-object {
+  align-items: center;
+  display: inline-flex;
+  flex-shrink: 0;
+  min-width: 0;
+}
+
+.libci-stats-grid {
+  display: grid;
+  gap: var(--space-sm);
+  grid-template-columns: repeat(auto-fit, minmax(150px, 1fr));
+}
+
+/* Overview stat card: an anchor link, so the link defaults (underline + link color) are explicitly reset. */
+.libci-stat {
+  background: var(--libci-color-surface-bg);
+  border: 1px solid var(--libci-color-border);
+  border-radius: var(--radius-md);
+  box-shadow: var(--libci-color-shadow-sm);
+  color: var(--libci-color-text-primary);
+  display: flex;
+  flex-direction: column;
+  font: inherit;
+  gap: var(--space-sm);
+  padding: var(--space-md) var(--space-sm);
+  text-align: left;
+  text-decoration: none;
+}
+
+/* Stat cell variants: widgets declare their own contract instead of relying on parent :deep overrides. */
+.libci-stat--flush {
+  background: transparent;
+  border-color: transparent;
+  box-shadow: none;
+}
+
+.libci-stat--interactive {
+  cursor: pointer;
+  transition:
+    border-color var(--transition-base) var(--ease-standard),
+    box-shadow var(--transition-base) var(--ease-standard),
+    transform var(--transition-base) var(--ease-standard);
+}
+
+.libci-stat--interactive:hover {
+  border-color: var(--libci-color-border-hover);
+  box-shadow: var(--libci-color-shadow-md);
+  transform: translateY(-1px);
+}
+
+.libci-stat__head {
+  align-items: center;
+  display: flex;
+  gap: var(--space-sm);
+}
+
+.libci-stat__bar {
+  border-radius: 50%;
+  display: inline-block;
+  flex: none;
+  height: 8px;
+  width: 8px;
+}
+
+.libci-stat__icon {
+  align-items: center;
+  color: var(--libci-color-primary);
+  display: inline-flex;
+  height: 18px;
+  justify-content: center;
+  width: 18px;
+}
+
+.libci-stat.is-link {
+  transition: background-color var(--transition-base) var(--ease-standard);
+}
+
+.libci-stat.is-link:hover {
+  background: var(--libci-color-bg-subtle);
+}
+
+.libci-stat__label {
+  color: var(--libci-color-text-tertiary);
+  font-size: var(--text-sm);
+}
+
+.libci-stat__value {
+  font-size: var(--text-26);
+  font-variant-numeric: tabular-nums;
+  font-weight: 700;
+  line-height: 1.1;
+}
+
+.libci-stat__value--skeleton {
+  display: block;
+  height: 29px;
+  width: 56px;
+}
+
+.libci-stat:focus-visible {
+  box-shadow:
+    0 0 0 2px var(--libci-color-surface-bg),
+    0 0 0 4px var(--libci-color-focus-ring);
+  outline: none;
+}
+
+.libci-panel__header {
+  align-items: center;
+  display: flex;
+  gap: var(--space-sm);
+  justify-content: space-between;
+  margin-bottom: var(--space-sm);
+}
+
+/* Single-line truncation group: each element still needs its own width constraint (or min-width: 0 as a flex item). */
+.libci-truncate,
+.libci-activity-verb,
+.libci-pop-node__name,
+.libci-pop-node__meta,
+.libci-copyable__text,
+.libci-cell-sub,
+.libci-namespace-node__label {
+  overflow: hidden;
+  text-overflow: ellipsis;
+  white-space: nowrap;
+}
+
+:where(.libci-panel--table),
+:where(.libci-filters) {
+  border-radius: var(--radius-md);
+}
+
+/* Announced, never painted: keeps a visual-only glyph from being the sole meaning. */
+.libci-sr-only {
+  position: absolute;
+  width: 1px;
+  height: 1px;
+  padding: 0;
+  margin: -1px;
+  overflow: hidden;
+  clip-path: inset(50%);
+  white-space: nowrap;
+  border: 0;
+}
+
+/* Option node rendered with h() inside NSelect's dropdown, so the rules must stay global. */
+.libci-pop-node {
+  align-items: center;
+  display: flex;
+  gap: var(--space-md);
+  min-width: 0;
+  padding: var(--space-xs) var(--space-2);
+}
+
+.libci-pop-node__icon {
+  align-items: center;
+  background: var(--libci-color-surface-muted);
+  border-radius: var(--radius-md);
+  display: inline-flex;
+  flex-shrink: 0;
+  height: 36px;
+  justify-content: center;
+  width: 36px;
+}
+
+.libci-pop-node__body {
+  display: flex;
+  flex: 1;
+  flex-direction: column;
+  justify-content: center;
+  line-height: 1.35;
+  min-width: 0;
+}
+
+.libci-pop-node__name {
+  color: var(--libci-color-text-primary);
+  font-size: var(--text-base);
+  font-weight: 600;
+  min-width: 0;
+}
+
+/* Fills the row so the trailing tag stays right-aligned. */
+.libci-pop-node__name--fill {
+  flex: 1;
+}
+
+.libci-pop-node__meta {
+  color: var(--libci-color-text-tertiary);
+  flex-shrink: 0;
+  font-size: var(--text-sm);
+}
+
+.libci-pop-node__tag {
+  flex-shrink: 0;
+}
+
+/* Closed select: the node collapses to one compact row, icon frame dropped and meta hidden. */
+.libci-app .n-base-selection .libci-pop-node {
+  gap: var(--space-sm);
+  padding: 0;
+}
+
+.libci-app .n-base-selection .libci-pop-node__icon {
+  border-radius: var(--radius-sm);
+  height: 20px;
+  width: 20px;
+}
+
+.libci-app .n-base-selection .libci-pop-node__icon svg {
+  height: 12px;
+  width: 12px;
+}
+
+.libci-app .n-base-selection .libci-pop-node__meta {
+  display: none;
+}
+
+.libci-page {
+  display: flex;
+  flex-direction: column;
+  gap: var(--space-md);
+  min-height: 0;
+}
+
+/* Opt-in for overview pages: tables stay full-width, nested .libci-page won't double-contain. */
+.libci-page--contained {
+  margin-inline: auto;
+  max-width: var(--libci-content-max-width);
+  width: 100%;
+}
+
+/* Keep both arms: without the .libci-route-view arm dashboard pages stay content-height and inner overflow:auto is dead. Flow pages opt out via .libci-page--flow. */
+.libci-main-content .libci-page,
+.libci-route-view > .libci-page {
+  height: 100%;
+}
+
+.libci-page > .libci-panel {
+  display: flex;
+  flex: 1 1 auto;
+  flex-direction: column;
+  min-height: 0;
+}
+
+.libci-panel--table {
+  overflow: hidden;
+
+  /* Symmetric inner padding so the card reads as a contained panel, not a flush block. */
+  padding-top: var(--space-sm);
+  padding-bottom: var(--space-sm);
+}
+
+/* Consistent gap between the toolbar/filter area and the LcTableView inside every table card.
+   Scoped to .libci-table-view (the table, not every sibling) so non-standard panels that place
+   control areas (tabs, scope switches) before the table keep their own internal spacing. */
+.libci-panel--table > .libci-table-view {
+  margin-top: var(--space-sm);
+}
+
+.libci-toolbar {
+  align-items: center;
+  border-bottom: 1px solid var(--libci-color-border);
+  display: flex;
+  flex-wrap: wrap;
+  gap: var(--space-sm);
+  justify-content: space-between;
+  margin-bottom: var(--space-md);
+  padding-bottom: var(--space-sm);
+}
+
+.libci-filters {
+  align-items: center;
+  display: flex;
+  gap: var(--space-sm);
+}
+
+/* Horizontal action group: one shared set for toolbar / table rows / form rows (gap 8px). */
+.libci-actions {
+  align-items: center;
+  display: flex;
+  gap: var(--space-sm);
+}
+
+/* Date range pickers read as one control in an action group regardless of the page's column widths. */
+.libci-actions .n-date-picker {
+  width: 240px;
+}
+
+/* Action column right of a form / description row: no shrink, right-aligned, content width. */
+.libci-actions--fixed {
+  flex-shrink: 0;
+  margin-left: auto;
+  width: fit-content;
+}
+
+/* Naive writes button metrics as inline CSS variables, so overrides need !important; compact-actions.browser.test.ts pins the geometry.
+   Action groups default to 30px / 12px (between medium 34px and small 28px); compact rows override it below. */
+.libci-actions .n-button.n-button--medium-type {
+  --n-height: 30px !important;
+  --n-padding: 0 var(--space-md) !important;
+}
+
+.libci-actions--compact .n-button.n-button--medium-type {
+  --n-height: 26px !important;
+  --n-padding: 0 var(--space-sm) !important;
+}
+
+.libci-actions--compact .n-button.n-button--medium-type > .n-button__icon {
+  --n-icon-margin: var(--space-xs) !important;
+  --n-icon-size: 10px !important;
+}
+
+/* Naive writes button colours as inline --n-* vars; only !important on the vars keeps these icons bare.
+   Its width is auto, so padding: 0 would leave the icon alone sizing the button; pin width to height. */
+.libci-icon-button.n-button {
+  --n-border: transparent !important;
+  --n-border-focus: transparent !important;
+  --n-border-hover: transparent !important;
+  --n-border-pressed: transparent !important;
+  --n-color: transparent !important;
+  --n-color-focus: var(--libci-color-bg-hover) !important;
+  --n-color-hover: var(--libci-color-bg-hover) !important;
+  --n-color-pressed: var(--libci-color-bg-hover) !important;
+  --n-text-color: var(--libci-color-text-tertiary) !important;
+  --n-text-color-focus: var(--libci-color-text-primary) !important;
+  --n-text-color-hover: var(--libci-color-text-primary) !important;
+  --n-text-color-pressed: var(--libci-color-text-primary) !important;
+
+  align-items: center;
+  border-radius: var(--radius-md);
+  cursor: pointer;
+  display: inline-flex;
+  justify-content: center;
+  padding: 0;
+  width: var(--n-height);
+}
+
+/* One section-nav item contract: reset, content gap, hover/active and danger semantics live here. */
+.libci-section-nav__item {
+  align-items: center;
+  background: transparent;
+  border: none;
+  border-left: 3px solid transparent;
+  border-radius: var(--radius-md);
+  color: var(--libci-color-text-secondary);
+  cursor: pointer;
+  display: flex;
+  font-size: var(--text-md);
+  height: auto;
+  justify-content: flex-start;
+  padding: var(--space-10) var(--space-md);
+  text-align: left;
+  transition:
+    background var(--transition-fast) var(--ease-standard),
+    color var(--transition-fast) var(--ease-standard);
+  width: 100%;
+}
+
+/* NButton wraps the default slot in __content, so the icon/label gap belongs to that wrapper. */
+.libci-section-nav__item .n-button__content {
+  align-items: center;
+  display: flex;
+  gap: var(--space-sm);
+  width: 100%;
+}
+
+.libci-section-nav__item:hover {
+  background: var(--libci-color-bg-hover);
+  color: var(--libci-color-text-primary);
+}
+
+.libci-section-nav__item.is-active {
+  background: var(--libci-color-primary-soft);
+  border-left-color: var(--libci-color-primary);
+  color: var(--libci-color-primary);
+  font-weight: 600;
+}
+
+.libci-section-nav__item.is-danger:hover,
+.libci-section-nav__item.is-danger.is-active {
+  background: var(--libci-color-danger-bg);
+  border-left-color: var(--libci-color-danger);
+  color: var(--libci-color-danger);
+}
+
+.libci-copyable {
+  align-items: center;
+  display: flex;
+  gap: var(--space-sm);
+}
+
+.libci-copyable__text {
+  line-height: 1.4;
+}
+
+/* Full-value wrapping: overrides the truncation group's single-line ellipsis; the line height is required for multi-line text. */
+.libci-copyable__text--wrap {
+  line-height: 1.5;
+  overflow: visible;
+
+  /* Multi-line text needs line height, unlike line-height: 1 in the base rule */
+  overflow-wrap: anywhere;
+  text-overflow: clip;
+  white-space: pre-wrap;
+}
+
+/* High-risk revealed values (e.g. masked/raw secrets): red flags the exposure risk. */
+.libci-copyable__text--danger {
+  color: var(--libci-color-danger);
+}
+
+/* Copy affordance stays keyboard-reachable but stays out of the way until the row is engaged. */
+.libci-copyable .n-button {
+  align-self: center;
+  opacity: 0;
+  transition: opacity var(--transition-base) var(--ease-standard);
+}
+
+.libci-copyable:hover .n-button,
+.libci-copyable:focus-within .n-button,
+.libci-copyable .n-button:hover {
+  opacity: 1;
+}
+
+.libci-tag-group {
+  align-content: flex-start;
+  align-items: center;
+  display: flex;
+  flex-wrap: wrap;
+  gap: var(--space-xs);
+  max-width: 100%;
+  overflow: hidden;
+}
+
+.libci-tag-group .n-tag {
+  max-width: 100%;
+}
+
+.libci-danger-text {
+  color: var(--libci-color-danger);
+  margin: 0 0 var(--space-sm);
+}
+
+.libci-app .n-data-table-td {
+  font-variant-numeric: tabular-nums;
+  line-height: 1.5;
+  padding: var(--space-md) var(--space-lg);
+  transition: background-color var(--transition-base) var(--ease-standard);
+  vertical-align: middle;
+
+  --n-td-color: var(--libci-color-surface-bg);
+  --n-td-color-hover: var(--libci-color-bg-hover);
+  --n-merged-td-color-sorting: var(--libci-color-bg-hover);
+}
+
+.libci-app .n-data-table-th,
+.libci-app .n-data-table-td {
+  border-right: none;
+  border-left: none;
+  border-bottom: 1px solid var(--libci-color-border-soft);
+}
+
+/* Expanded detail rows read as a lighter inset panel, distinct from the data row above them. */
+.libci-app .n-data-table-tr--expanded > .n-data-table-td,
+.libci-app .n-data-table-tr--expanded:hover > .n-data-table-td {
+  background: var(--libci-color-bg-muted);
+  box-shadow:
+    inset 0 1px 0 var(--libci-color-border-soft),
+    inset 0 -1px 0 var(--libci-color-border-soft);
+}
+
+.libci-app .n-data-table-tr.libci-row-checked > .n-data-table-td,
+.libci-app .n-data-table-tr.libci-row-checked:hover > .n-data-table-td {
+  background: var(--libci-color-primary-soft);
+}
+
+.libci-app .n-data-table-tr.libci-row-checked > .n-data-table-td:first-child {
+  box-shadow: inset 3px 0 0 var(--libci-color-primary);
+}
+
+.libci-app .n-data-table-th {
+  color: var(--libci-color-text-secondary);
+  font-weight: 500;
+
+  --n-th-color: var(--libci-color-bg-muted);
+  --n-th-color-hover: var(--libci-color-bg-muted);
+  --n-merged-th-color-sorting: var(--libci-color-bg-hover);
+  --n-th-icon-color: var(--libci-color-text-tertiary);
+  --n-th-icon-color-active: var(--libci-color-primary);
+}
+
+/* A faint wash replaces dead white when a short table leaves most of its flex-height body empty. */
+.libci-app .n-data-table-base-table-body {
+  background: linear-gradient(
+    180deg,
+    var(--libci-color-surface-bg) 0%,
+    var(--libci-color-surface-bg) 30%,
+    var(--libci-color-bg-muted) 100%
+  );
+}
+
+.libci-app button,
+.libci-app a,
+.libci-app .n-button {
+  transition:
+    background-color var(--transition-base) var(--ease-standard),
+    border-color var(--transition-base) var(--ease-standard),
+    color var(--transition-base) var(--ease-standard),
+    box-shadow var(--transition-base) var(--ease-standard);
+}
+
+.libci-sidebar .n-menu-item-content {
+  color: var(--libci-color-nav-text);
+  position: relative;
+  transition:
+    background-color var(--transition-base) var(--ease-standard),
+    box-shadow var(--transition-base) var(--ease-standard),
+    color var(--transition-base) var(--ease-standard);
+}
+
+/* Menu theme variables are injected as inline style by naiveOverrides() (tokens.ts); class-level CSS variables cannot override inline style. */
+.libci-sidebar .n-menu {
+  --n-item-color-active: var(--libci-color-nav-active-bg);
+  --n-item-color-active-collapsed: var(--libci-color-nav-active-bg);
+  --n-item-icon-color-active: var(--libci-color-nav-active-text);
+  --n-item-text-color-active: var(--libci-color-nav-active-text);
+}
+
+.libci-sidebar .n-menu-item-content::before {
+  border-radius: 0;
+  left: 0;
+  right: 0;
+  transition:
+    background-color var(--transition-base) var(--ease-standard),
+    box-shadow var(--transition-base) var(--ease-standard);
+}
+
+.libci-sidebar .n-menu-item-content:hover {
+  box-shadow: var(--libci-color-shadow-sm);
+}
+
+.libci-sidebar .n-menu-item-content:hover::before {
+  background: linear-gradient(90deg, color-mix(in srgb, var(--libci-color-primary) 6%, transparent), transparent 70%);
+}
+
+.libci-sidebar .n-menu-item-content.n-menu-item-content--selected {
+  background: linear-gradient(
+    90deg,
+    color-mix(in srgb, var(--libci-color-primary) 12%, transparent),
+    color-mix(in srgb, var(--libci-color-primary) 3%, transparent) 70%
+  );
+}
+
+.libci-sidebar .n-menu-item-content.n-menu-item-content--selected::before {
+  box-shadow: 0 1px 3px color-mix(in srgb, var(--libci-color-primary) 30%, transparent);
+}
+
+.libci-sidebar .n-menu-item-content.n-menu-item-content--selected::after {
+  background: linear-gradient(180deg, var(--libci-color-primary), var(--libci-color-primary-hover));
+  bottom: 0;
+  content: "";
+  left: 0;
+  position: absolute;
+  top: 0;
+  width: 3px;
+}
+
+.libci-sidebar .n-menu-item-group-title {
+  color: var(--libci-color-nav-text-muted);
+  padding: var(--space-lg) var(--space-20) var(--space-xs);
+}
+
+.libci-main-content {
+  overflow: auto;
+  padding: var(--space-md);
+}
+
+.libci-shell {
+  height: 100%;
+}
+
+/* App shell root: a viewport-height column so only inner areas scroll; the .libci-shell NLayout tree sits inside. */
+.libci-app-shell {
+  display: flex;
+  flex-direction: column;
+  height: 100vh;
+  height: 100dvh;
+  overflow: hidden;
+}
+
+.libci-app .n-drawer-content .n-form .n-form-item {
+  margin-bottom: var(--space-md);
+}
+
+.libci-app .n-drawer-content .n-form .n-form-item-label--top {
+  color: var(--libci-color-text-secondary);
+  font-weight: 500;
+  margin-bottom: var(--space-6);
+}
+
+.libci-app .n-modal .n-form-item {
+  margin-bottom: var(--space-md);
+}
+
+.libci-app .n-drawer-content .n-divider:not(.n-divider--vertical) {
+  color: var(--libci-color-text-secondary);
+  font-size: var(--text-base);
+  font-weight: 600;
+  margin: var(--space-md) 0 var(--space-sm);
+}
+
+.libci-form-section {
+  background: var(--libci-color-surface-muted);
+  border-radius: var(--radius-md);
+  display: flex;
+  flex-direction: column;
+  gap: var(--space-sm);
+  margin-top: var(--space-sm);
+  padding: var(--space-10) var(--space-md);
+}
+
+/* Hook on .libci-generic-settings only, never a specific page; clip is default, the CI config adds --loose instead. */
+.libci-generic-settings .libci-form-section {
+  background: var(--libci-color-surface-bg);
+  border: 1px solid transparent;
+  margin-bottom: var(--space-20);
+  margin-top: 0;
+  overflow: hidden;
+  padding: var(--space-md);
+  transition:
+    border-color var(--transition-base) var(--ease-standard),
+    box-shadow var(--transition-base) var(--ease-standard);
+}
+
+/* Not clipped: BranchMatchInput's confirm popover needs the overflow. */
+.libci-generic-settings--loose .libci-form-section {
+  overflow: visible;
+}
+
+/* Page category: content grows with its sections; the layout's single scroll container owns scrolling. */
+.libci-page--flow {
+  height: auto;
+  min-height: 100%;
+}
+
+.libci-page--flow > * {
+  flex: 0 0 auto;
+}
+
+/* .libci-page > .libci-panel wins over > *: flow pages must neutralise its height:100% and clip too. */
+.libci-page--flow > .libci-panel {
+  flex: 0 0 auto;
+  height: auto;
+  overflow: visible;
+}
+
+.libci-page--flow .libci-form-section {
+  height: auto;
+  overflow: visible;
+}
+
+/* Only direct children move (the > keeps buttons inside controls put); .libci-async-btn is matched because ActionButton roots there. */
+.libci-generic-settings .libci-form-section .n-form .n-form-item-blank > .n-button,
+.libci-generic-settings .libci-form-section .n-form .n-form-item-blank > .libci-async-btn,
+.libci-generic-settings .libci-form-section .n-form .n-form-item-blank > .libci-segmented {
+  margin-left: auto;
+}
+
+.libci-generic-settings .libci-form-section:not(.is-active):hover {
+  box-shadow: var(--libci-color-shadow-md);
+}
+
+.libci-generic-settings .libci-form-section.is-active {
+  border-color: var(--libci-color-primary-alpha-border);
+  box-shadow:
+    var(--libci-color-shadow-sm),
+    0 0 0 3px var(--libci-color-primary-soft);
+}
+
+.libci-generic-settings .libci-form-section--danger {
+  background: color-mix(in srgb, var(--libci-color-danger) 6%, var(--libci-color-surface-bg));
+  border-color: var(--libci-color-danger);
+}
+
+/* The danger zone's own title carries the same red semantics as the section. */
+.libci-generic-settings .libci-form-section--danger .libci-form-section__title {
+  color: var(--libci-color-danger);
+}
+
+.libci-generic-settings .libci-form-section--danger.is-active {
+  border-color: var(--libci-color-danger);
+  box-shadow:
+    var(--libci-color-shadow-sm),
+    0 0 0 3px var(--libci-color-danger-bg);
+}
+
+/* Account page container: centered, limited reading width (my account / preferences). */
+.libci-account-page {
+  margin: 0 auto;
+  max-width: 760px;
+  padding: var(--space-lg);
+  width: 100%;
+}
+
+.libci-app .n-form > .libci-form-section:first-of-type {
+  margin-top: 0;
+}
+
+.libci-form-sections {
+  display: flex;
+  flex-direction: column;
+  gap: var(--space-sm);
+}
+
+.libci-form-sections .libci-form-section {
+  margin-top: 0;
+}
+
+/* Form section bottom action row: right-aligned actions and hints; inline alerts fill the rest. */
+.libci-form-section__actions {
+  align-items: center;
+  display: flex;
+  gap: var(--space-sm);
+  justify-content: flex-end;
+}
+
+.libci-form-section__actions .n-alert,
+.libci-form-section__actions .libci-form-error-tip {
+  flex: 1 1 auto;
+}
+
+.libci-form-section__actions .libci-form-error-tip {
+  margin-bottom: 0;
+}
+
+.libci-form-section__title {
+  color: var(--libci-color-text-primary);
+  font-size: var(--text-15);
+  font-weight: 600;
+}
+
+.libci-form-section .n-form-item {
+  margin-bottom: 0;
+}
+
+/* Shared outline for active filter fields and changed form items; keep both states visually identical. */
+.libci-app .libci-input--changed .n-input,
+.libci-app .libci-input--changed .n-base-selection {
+  --n-border: var(--libci-color-primary-alpha-border);
+
+  box-shadow: 0 0 0 2px var(--libci-color-primary-soft);
+}
+
+.libci-form-section__title--sub {
+  color: var(--libci-color-text-tertiary);
+  font-size: var(--text-sm);
+  font-weight: 500;
+}
+
+/* Skeleton block primitive: layout is the container's job; base --libci-color-skeleton-base, shimmer band bg-hover. */
+
+.libci-skeleton {
+  animation: libci-status-shimmer 1.4s ease infinite;
+  background: linear-gradient(
+    90deg,
+    var(--libci-color-skeleton-base) 25%,
+    var(--libci-color-bg-hover) 37%,
+    var(--libci-color-skeleton-base) 63%
+  );
+  background-size: 400% 100%;
+  border-radius: var(--radius-sm);
+}
+
+/* Item — inline control + adjacent actions. Controls that must fill add .libci-row__grow explicitly. */
+.libci-row {
+  align-items: center;
+  display: flex;
+  gap: var(--space-sm);
+  width: 100%;
+}
+
+/* Fallback so the button group stays content-width: a flex-column control area with align-items:stretch would stretch it. */
+.libci-form-section .n-radio-group--button-group {
+  width: fit-content;
+}
+
+/* Left-label form container: .n-form.libci-form--label-left raises specificity over Naive's own .n-form layout. */
+.libci-app .n-form.libci-form--label-left {
+  display: flex;
+  flex-direction: column;
+  gap: var(--space-md);
+  width: 100%;
+}
+
+.libci-form-field-label {
+  color: var(--libci-color-text-primary);
+  font-size: var(--text-md);
+}
+
+.libci-form-field-label small {
+  color: var(--libci-color-text-tertiary);
+  display: block;
+  font-size: var(--text-sm);
+  line-height: 1.5;
+  margin-top: var(--space-sm);
+}
+
+.libci-row__grow {
+  flex: 1;
+  min-width: 0;
+}
+
+.libci-grid {
+  display: flex;
+  flex-wrap: wrap;
+  gap: var(--space-md);
+  padding: var(--space-xs) 0;
+}
+
+.libci-stack {
+  display: flex;
+  flex-direction: column;
+  gap: var(--space-sm);
+  width: 100%;
+}
+
+.libci-form-hint {
+  color: var(--libci-color-text-tertiary);
+  font-size: var(--text-sm);
+  line-height: 1.5;
+  margin: var(--space-xs) 0 0;
+}
+
+/* Stacked hints live in flex-column wrappers whose gap already owns the spacing. */
+.libci-col > .libci-form-hint,
+.libci-stack > .libci-form-hint {
+  margin-top: 0;
+}
+
+/* Field-attached hints: cancel most of the section gap above, widen the gap to the next field. */
+.libci-form-section .n-form-item + .libci-form-hint {
+  margin-bottom: var(--space-sm);
+  margin-top: calc(-1 * var(--space-xs));
+}
+
+/* Inline error row under a control: message + optional retry button. */
+.libci-inline-error {
+  align-items: center;
+  color: var(--libci-color-danger);
+  display: inline-flex;
+  font-size: var(--text-sm);
+  gap: var(--space-sm);
+}
+
+/* Overlay host for "nothing picked yet": centres a PickCardShell over the panel area and lets clicks through to it. */
+.libci-pick-overlay {
+  align-items: center;
+  color: var(--libci-color-text-tertiary);
+  display: flex;
+  inset: 0;
+  justify-content: center;
+  pointer-events: none;
+  position: absolute;
+}
+
+:where(
+  .n-avatar,
+  .n-badge,
+  .n-base-selection-placeholder,
+  .n-breadcrumb,
+  .n-breadcrumb-item,
+  .n-button,
+  .n-card__header,
+  .n-checkbox__label,
+  .n-collapse-item__header,
+  .n-data-table-th,
+  .n-divider__title,
+  .n-drawer__title,
+  .n-dropdown-option,
+  .n-input__placeholder,
+  .n-menu-item,
+  .n-menu-item-content,
+  .n-modal__title,
+  .n-pagination,
+  .n-radio__label,
+  .n-segmented,
+  .n-tabs-tab,
+  .n-tag,
+  .libci-panel__header
+) {
+  user-select: none;
+}
+
+.libci-app .n-tabs.n-tabs--line-type .n-tabs-tab {
+  padding: 8px 10px;
+}
+
+.libci-app .n-form-item-label__asterisk {
+  color: var(--libci-color-danger);
+  font-weight: 700;
+  margin-right: var(--space-2);
+}
+
+/* Hang the notification stack below the top bar, on the same offset as NMessageProvider (App.vue). */
+.libci-app .n-notification-container.n-notification-container--scrollable.n-notification-container--top-right {
+  top: calc(var(--libci-topbar-h) + var(--space-md));
+}
+
+/* Option label row rendered by VarNamespaceSelect's render-label (h() → global stylesheet); fills the option content box directly. */
+.libci-namespace-node {
+  align-items: baseline;
+  display: flex;
+  flex-direction: row;
+  gap: var(--space-sm);
+  justify-content: space-between;
+  line-height: 1.4;
+  min-width: 0;
+  width: 100%;
+}
+
+.libci-namespace-node__label {
+  color: var(--libci-color-text-primary);
+  flex: 0 0 auto;
+  font-size: var(--text-md);
+  min-width: 0;
+}
+
+.libci-cell-sub {
+  color: var(--libci-color-text-tertiary);
+  font-size: var(--text-sm);
+}
+
+.libci-cell-strong {
+  font-weight: 600;
+}
+
+.libci-name-cell {
+  align-items: center;
+  display: flex;
+  gap: var(--space-sm);
+  min-width: 0;
+}
+
+/* Monospace runs: use overflow-wrap, not break-all (break-all splits ordinary words mid-way). */
+.libci-mono {
+  font-family: var(--font-mono);
+  font-size: var(--text-base);
+  overflow-wrap: anywhere;
+}
+
+.libci-muted {
+  color: var(--libci-color-text-tertiary);
+  font-size: var(--text-base);
+}
+
+.libci-row-flags {
+  align-items: center;
+  display: flex;
+  flex-wrap: wrap;
+  gap: var(--space-6);
+}
+
+.libci-switch-row {
+  align-items: center;
+  display: flex;
+  gap: var(--space-sm);
+  width: 100%;
+}
+
+.libci-switch-row__name {
+  font-size: var(--text-md);
+  font-weight: 500;
+}
+
+.libci-switch-row__hint {
+  color: var(--libci-color-text-tertiary);
+  font-size: var(--text-sm);
+}
+
+/* Tab label owns only its box and the positioning context: the badge itself is absolutely placed at left:100% by its page. */
+.libci-tab-label {
+  align-items: center;
+  display: inline-flex;
+  position: relative;
+}
+
+.libci-member-tab {
+  display: flex;
+  flex: 1 1 auto;
+  flex-direction: column;
+  min-height: 0;
+}
+
+/* Opacity only: must not clash with the sidebar's transform slide-in; fade / slide-fade-up stay separate <Transition> names. */
+.fade-enter-active,
+.fade-leave-active,
+.slide-fade-up-enter-active,
+.slide-fade-up-leave-active {
+  transition: opacity 0.28s var(--ease-standard);
+}
+
+.fade-enter-from,
+.fade-leave-to,
+.slide-fade-up-enter-from,
+.slide-fade-up-leave-to {
+  opacity: 0;
+}
+
+/* Route view container: height:100% and flex column are required to carry the flexible height down to inner tables. */
+.libci-route-view {
+  display: flex;
+  flex-direction: column;
+  height: 100%;
+  min-height: 0;
+}
+
+.libci-sidebar .n-menu > .n-menu-item,
+.libci-sidebar .n-menu-item-group > .n-menu-item {
+  animation: libci-status-fade-in 0.34s var(--ease-standard) both;
+}
+
+.libci-sidebar .n-menu > .n-menu-item:nth-of-type(1) {
+  animation-delay: 20ms;
+}
+
+.libci-sidebar .n-menu > .n-menu-item:nth-of-type(2) {
+  animation-delay: 40ms;
+}
+
+.libci-sidebar .n-menu > .n-menu-item:nth-of-type(3) {
+  animation-delay: 60ms;
+}
+
+.libci-sidebar .n-menu > .n-menu-item:nth-of-type(4) {
+  animation-delay: 80ms;
+}
+
+.libci-sidebar .n-menu > .n-menu-item:nth-of-type(5) {
+  animation-delay: 100ms;
+}
+
+.libci-sidebar .n-menu > .n-menu-item:nth-of-type(6) {
+  animation-delay: 120ms;
+}
+
+.libci-sidebar .n-menu-item-group > .n-menu-item:nth-of-type(1) {
+  animation-delay: 20ms;
+}
+
+.libci-sidebar .n-menu-item-group > .n-menu-item:nth-of-type(2) {
+  animation-delay: 40ms;
+}
+
+.libci-sidebar .n-menu-item-group > .n-menu-item:nth-of-type(3) {
+  animation-delay: 60ms;
+}
+
+.libci-sidebar .n-menu-item-group > .n-menu-item:nth-of-type(4) {
+  animation-delay: 80ms;
+}
+
+.libci-sidebar .n-menu-item-group > .n-menu-item:nth-of-type(5) {
+  animation-delay: 100ms;
+}
+
+/* NTabPane switches via display:none/block, so the animation replays on none→block (reduced-motion covered by animations.css). */
+.libci-app .n-tab-pane {
+  animation: libci-status-fade-in 0.26s var(--ease-standard) both;
+}
+
+.libci-standalone-page {
+  background:
+    radial-gradient(1100px 560px at 82% -10%, var(--libci-color-primary-soft), transparent 60%),
+    radial-gradient(900px 520px at -8% 112%, var(--libci-color-primary-soft), transparent 55%),
+    var(--libci-color-surface-muted);
+  display: grid;
+  min-height: 100vh;
+  min-height: 100dvh;
+  padding: var(--space-section);
+  place-items: center;
+}
+
+/* Dark theme: no `.libci-*` class may be *defined* here; `.libci-sidebar` appears only as the anchor of a `.n-*` selector. */
+
+:where([data-theme="dark"]) .n-dropdown-menu .n-dropdown-option,
+:where([data-theme="dark"]) .libci-sidebar .n-menu-item-content {
+  text-shadow: var(--libci-color-glow-nav);
+}
+
+/* Button glow: text-shadow on the label, filter on the icon only (each filter promotes a layer); dark-theme-glow.browser.test.ts guards it. */
+[data-theme="dark"] .n-button--primary-type .n-button__content {
+  text-shadow: var(--libci-color-glow-btn-primary);
+}
+
+[data-theme="dark"] .n-button--primary-type .n-button__icon {
+  filter: drop-shadow(var(--libci-color-glow-btn-primary));
+}
+
+[data-theme="dark"] .n-button--error-type .n-button__content {
+  text-shadow: var(--libci-color-glow-btn-error);
+}
+
+[data-theme="dark"] .n-button--error-type .n-button__icon {
+  filter: drop-shadow(var(--libci-color-glow-btn-error));
+}
+
+[data-theme="dark"] .n-button--success-type .n-button__content {
+  text-shadow: var(--libci-color-glow-btn-success);
+}
+
+[data-theme="dark"] .n-button--success-type .n-button__icon {
+  filter: drop-shadow(var(--libci-color-glow-btn-success));
+}
+
+[data-theme="dark"] .n-button--warning-type .n-button__content {
+  text-shadow: var(--libci-color-glow-btn-warning);
+}
+
+[data-theme="dark"] .n-button--warning-type .n-button__icon {
+  filter: drop-shadow(var(--libci-color-glow-btn-warning));
+}
+
+[data-theme="dark"] .n-button--info-type .n-button__content {
+  text-shadow: var(--libci-color-glow-btn-info);
+}
+
+[data-theme="dark"] .n-button--info-type .n-button__icon {
+  filter: drop-shadow(var(--libci-color-glow-btn-info));
+}
+
+[data-theme="dark"] .n-data-table-td,
+[data-theme="dark"] .n-data-table-th {
+  border-color: var(--libci-color-border-soft);
+}

@@ -1,0 +1,35 @@
+logging:
+  level: info
+
+server:
+  metrics_addr: ":9090"
+
+stats:
+  interval_ms: 60000
+
+startup:
+  retry:
+    max: 3
+
+cluster:
+  id: "libci-platform-dev-v1"
+
+source_etcd:
+  endpoints: [ "http://etcd:2379" ]
+
+batch:
+  ideal_size: 50           # ideal steady-state batch size (baseline for overload detection)
+  overload_pct: 60         # tx overload ratio; once reached, the exclusive batch is isolated
+  flush_interval_ms: 100   # fallback flush interval when a batch times out
+  max_bytes: 33554432      # hard cap on bytes per batch (32MB, fits MQ transport limits)
+
+rabbitmq:
+  addresses:
+    - "rabbitmq:5672"
+  exchange_name: "workflow.cdc.v1"
+  exchange_type: "topic"
+  delivery_mode: 2
+  publisher_confirm: true
+  default_routing_key: "cdc.default"
+  retry:
+    max: 8

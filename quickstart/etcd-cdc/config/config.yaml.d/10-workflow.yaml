@@ -1,0 +1,36 @@
+# Prefixes must match what apps write under /running/*, else events stop silently.
+routes:
+  running_pipelines:
+    routing_key: "running.pipelines"
+    include_prev_value: true
+    namespace: "/libci/platform"
+    prefixes:
+      - "/running/pipelines/"
+
+  running_stages:
+    routing_key: "running.stages"
+    include_prev_value: true
+    namespace: "/libci/platform"
+    prefixes:
+      - "/running/stages/"
+
+  running_jobs:
+    routing_key: "running.jobs"
+    include_prev_value: true
+    namespace: "/libci/platform"
+    prefixes:
+      - "/running/jobs/"
+
+  running_relations:
+    routing_key: "running.relations"
+    include_prev_value: true
+    namespace: "/libci/platform"
+    prefixes:
+      - "/running/relations/"
+
+  running_runners:
+    routing_key: "running.runners"
+    include_prev_value: true
+    namespace: "/libci/platform"
+    prefixes:
+      - "/running/runners/"

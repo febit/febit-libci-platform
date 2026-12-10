@@ -1,0 +1,71 @@
+plugins {
+  alias libs.plugins.spring.boot
+  alias libs.plugins.febit.boot.flyway
+}
+
+def PKG = "org.febit.libci.platform"
+
+codegenModule {
+  module "${PKG}.LibciConsoleVersion"
+}
+
+springBoot {
+  mainClass.set "${PKG}.LibciConsoleApplication"
+}
+
+bootRun {
+  gradle.startParameter.systemPropertiesArgs.each { key, value ->
+    systemProperty(key, value)
+  }
+  [
+      'spring.profiles.active',
+  ].each { key ->
+    def value = providers.systemProperty(key)
+    if (value.present) {
+      systemProperty(key, value.get())
+    }
+  }
+}
+
+bootJar {
+  archiveFileName = "${project.name}.jar"
+  exclude '**/application-local*.yml'
+}
+
+febitFlyway {
+  excludeTask '.*-(baseline|undo|repair)-.*'
+  excludeTask '.*-(prod|pre|uat|unit-test)'
+
+  migrationsDirs.set([
+      "filesystem:${rootDir}/db/migration"
+  ])
+}
+
+dependencies {
+  implementation project(':libci-common')
+  implementation project(':libci-workflow-client')
+  implementation project(':libci-workflow-contract')
+  implementation project(':libci-clients')
+  implementation project(':libci-boot')
+
+  implementation 'com.github.ben-manes.caffeine:caffeine'
+  implementation 'io.micrometer:micrometer-core'
+  implementation 'org.springframework.security:spring-security-crypto'
+  implementation 'org.febit:febit-commons-jsonrpc2'
+
+  implementation 'org.springframework:spring-tx'
+  implementation 'org.febit:febit-commons-rabbit'
+
+  implementation libs.bcprov.jdk18on
+  implementation libs.bcpkix.jdk18on
+  implementation libs.jetcache.starter.redis
+
+  implementation('org.springframework.boot:spring-boot-starter-websocket', {
+    exclude group: 'org.springframework.boot', module: 'spring-boot-starter-tomcat'
+  })
+
+  compileOnly 'redis.clients:jedis'
+  compileOnly 'com.zaxxer:HikariCP'
+
+  testImplementation project(':libci-test-support')
+}

@@ -1,0 +1,40 @@
+import org.gradle.api.initialization.resolve.RepositoriesMode
+
+pluginManagement {
+  repositories {
+    gradlePluginPortal()
+    mavenCentral()
+  }
+}
+
+dependencyResolutionManagement {
+  repositoriesMode.set(RepositoriesMode.FAIL_ON_PROJECT_REPOS)
+  repositories {
+    mavenCentral()
+  }
+}
+
+rootProject.name = 'libci-platform'
+
+include 'libci-common'
+include 'libci-test-support'
+include 'libci-clients'
+include 'libci-boot'
+
+include 'libci-workflow-contract'
+include 'libci-workflow-client'
+include 'libci-workflow'
+
+include 'libci-console'
+
+include 'libci-integration'
+integration 'webhook'
+integration 'runner-coordinator'
+
+include 'libci-arch-guard'
+
+def integration(String name) {
+  String fullName = ":libci-${name}"
+  include fullName
+  project(fullName).projectDir = file("libci-integration-modules/${name}")
+}

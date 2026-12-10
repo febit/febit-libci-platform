@@ -1,0 +1,5 @@
+app.etcd:
+  endpoints:
+    - http://etcd:2379
+  user:
+  password:

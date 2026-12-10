@@ -1,0 +1,1508 @@
+# Generated from http://localhost:8054/v3/api-docs/v4 — rerun update.sh after API changes.
+openapi: 3.1.0
+info:
+  title: LibCI Integration OpenAPI
+  version: v1.0.0-SNAPSHOT-2026-12-09T08:05:34Z
+servers:
+  - url: http://localhost:8054
+    description: Generated server url
+paths:
+  /api/v4/jobs/{id}:
+    put:
+      tags:
+        - Jobs
+      description: Updates job.
+      operationId: update
+      parameters:
+        - name: id
+          in: path
+          required: true
+          schema:
+            type: integer
+            format: int64
+      requestBody:
+        content:
+          application/json:
+            schema:
+              $ref: '#/components/schemas/JobUpdateForm'
+        required: true
+      responses:
+        '412':
+          description: Reported trace size or checksum disagrees with the stored trace;
+            resend the log from offset 0
+          content:
+            application/json:
+              schema:
+                $ref: '#/components/schemas/IResponse<Void>'
+        '202':
+          description: Terminal report conflicted; runner should retry
+          content:
+            application/json:
+              schema:
+                $ref: '#/components/schemas/IResponse<Void>'
+        '404':
+          description: Resource not found, or caller has no access
+        '403':
+          description: Caller is not permitted
+      security:
+        - Job-Token: []
+      x-method-name: update
+      x-permission:
+        type: ALLOW_LIST
+        items:
+          - libci:any:runner-job
+  /api/v4/runners:
+    post:
+      tags:
+        - Runners
+      description: Registers runner.
+      operationId: register
+      responses:
+        '410':
+          description: Registration tokens are not accepted; issue the runner token
+            in the console
+          content:
+            application/json:
+              schema:
+                $ref: '#/components/schemas/IResponse<Void>'
+        '404':
+          description: Resource not found, or caller has no access
+        '403':
+          description: Caller is not permitted
+      x-method-name: register
+      x-permission:
+        type: IGNORED
+        items: []
+    delete:
+      tags:
+        - Runners
+      description: Unregisters runner by token.
+      operationId: unregister
+      requestBody:
+        content:
+          application/json:
+            schema:
+              $ref: '#/components/schemas/RunnerUnregisterForm'
+        required: true
+      responses:
+        '204':
+          description: Runner unregistered
+          content:
+            application/json:
+              schema:
+                $ref: '#/components/schemas/IResponse<Void>'
+        '404':
+          description: Resource not found, or caller has no access
+        '403':
+          description: Caller is not permitted
+      security:
+        - Runner-Token: []
+      x-method-name: unregister
+      x-permission:
+        type: ALLOW_LIST
+        items:
+          - libci:any:runner
+  /api/v4/runners/{id}/reset_authentication_token:
+    post:
+      tags:
+        - Runners
+      description: Resets runner.
+      operationId: forceResetToken
+      parameters:
+        - name: id
+          in: path
+          required: true
+          schema:
+            type: integer
+            format: int64
+      responses:
+        '501':
+          description: Unsupported; rotate the token in the console
+          content:
+            application/json:
+              schema:
+                $ref: '#/components/schemas/IResponse<Void>'
+        '404':
+          description: Resource not found, or caller has no access
+        '403':
+          description: Caller is not permitted
+      x-method-name: forceResetToken
+      x-permission:
+        type: IGNORED
+        items: []
+  /api/v4/runners/verify:
+    post:
+      tags:
+        - Runners
+      description: Verifies runner.
+      operationId: verify
+      requestBody:
+        content:
+          application/json:
+            schema:
+              $ref: '#/components/schemas/RunnerVerifyForm'
+        required: true
+      responses:
+        '200':
+          description: OK
+          content:
+            application/json:
+              schema:
+                $ref: '#/components/schemas/IResponse<RunnerVerifyVO>'
+        '404':
+          description: Resource not found, or caller has no access
+        '403':
+          description: Caller is not permitted
+      security:
+        - Runner-Token: []
+      x-method-name: verify
+      x-permission:
+        type: ALLOW_LIST
+        items:
+          - libci:any:runner
+  /api/v4/runners/reset_authentication_token:
+    post:
+      tags:
+        - Runners
+      description: 'Self-service rotation: authenticates by the current token in the
+        body, no auth header.'
+      operationId: resetToken
+      requestBody:
+        content:
+          application/json:
+            schema:
+              $ref: '#/components/schemas/TokenResetForm'
+        required: true
+      responses:
+        '201':
+          description: Token reset
+          content:
+            application/json:
+              schema:
+                $ref: '#/components/schemas/IResponse<TokenResetVO>'
+        '404':
+          description: Resource not found, or caller has no access
+        '403':
+          description: Caller is not permitted
+      x-method-name: resetToken
+      x-permission:
+        type: IGNORED
+        items: []
+  /api/v4/jobs/{jobId}/artifacts:
+    get:
+      tags:
+        - Job Artifacts
+      description: Downloads job artifact.
+      operationId: download
+      parameters:
+        - name: jobId
+          in: path
+          required: true
+          schema:
+            type: integer
+            format: int64
+        - name: direct_download
+          in: query
+          required: false
+          schema:
+            type: boolean
+      responses:
+        '200':
+          description: Artifact streamed as application/octet-stream
+        '404':
+          description: Job, attempt, or artifact not found, or caller has no access
+        '403':
+          description: Caller is not permitted
+      security:
+        - Job-Token: []
+      x-method-name: download
+      x-permission:
+        type: ALLOW_LIST
+        items:
+          - libci:any:runner-job
+    post:
+      tags:
+        - Job Artifacts
+      description: Uploads job artifact.
+      operationId: upload
+      parameters:
+        - name: jobId
+          in: path
+          required: true
+          schema:
+            type: integer
+            format: int64
+        - name: expire_in
+          in: query
+          required: false
+          schema:
+            type: string
+            maxLength: 32
+            minLength: 0
+        - name: artifact_format
+          in: query
+          required: false
+          schema:
+            type: string
+            maxLength: 32
+            minLength: 0
+        - name: artifact_type
+          in: query
+          required: false
+          schema:
+            type: string
+            maxLength: 32
+            minLength: 0
+      requestBody:
+        content:
+          multipart/form-data:
+            schema:
+              type: object
+              properties:
+                file:
+                  type: string
+                  format: binary
+              required:
+                - file
+      responses:
+        '201':
+          description: Artifact stored
+          content:
+            '*/*':
+              schema:
+                $ref: '#/components/schemas/IResponse<Void>'
+        '413':
+          description: Upload exceeds the multipart limit
+          content:
+            '*/*':
+              schema:
+                $ref: '#/components/schemas/IResponse<Void>'
+        '404':
+          description: Resource not found, or caller has no access
+        '403':
+          description: Caller is not permitted
+      security:
+        - Job-Token: []
+      x-method-name: upload
+      x-permission:
+        type: ALLOW_LIST
+        items:
+          - libci:any:runner-job
+  /api/v4/jobs/request:
+    post:
+      tags:
+        - Jobs
+      description: Requests job.
+      operationId: request
+      requestBody:
+        content:
+          application/json:
+            schema:
+              $ref: '#/components/schemas/JobRequestForm'
+        required: true
+      responses:
+        '201':
+          description: Job assigned
+          content:
+            application/json:
+              schema:
+                $ref: '#/components/schemas/IResponse<JobRequestVO>'
+        '204':
+          description: No job available
+          content:
+            application/json:
+              schema:
+                $ref: '#/components/schemas/IResponse<JobRequestVO>'
+        '404':
+          description: Resource not found, or caller has no access
+        '403':
+          description: Caller is not permitted
+      security:
+        - Runner-Token: []
+      x-method-name: request
+      x-permission:
+        type: ALLOW_LIST
+        items:
+          - libci:any:runner
+  /api/v4/jobs/{id}/trace:
+    patch:
+      tags:
+        - Jobs Trace
+      description: Patches job trace.
+      operationId: patch
+      parameters:
+        - name: id
+          in: path
+          required: true
+          schema:
+            type: integer
+            format: int64
+        - name: debug_trace
+          in: query
+          required: false
+          schema:
+            type: boolean
+        - name: Content-Range
+          in: header
+          required: true
+          schema:
+            type: string
+            maxLength: 255
+            minLength: 0
+      requestBody:
+        content:
+          text/plain:
+            schema:
+              type: string
+              format: byte
+        required: true
+      responses:
+        '202':
+          description: Trace appended
+          content:
+            '*/*':
+              schema:
+                $ref: '#/components/schemas/IResponse<Void>'
+        '413':
+          description: Trace chunk exceeds the accepted size
+          content:
+            '*/*':
+              schema:
+                $ref: '#/components/schemas/IResponse<Void>'
+        '416':
+          description: Offset does not match the stored trace size; resend from the
+            returned Range
+          content:
+            '*/*':
+              schema:
+                $ref: '#/components/schemas/IResponse<Void>'
+        '404':
+          description: Resource not found, or caller has no access
+        '403':
+          description: Caller is not permitted
+      security:
+        - Job-Token: []
+      x-method-name: patch
+      x-permission:
+        type: ALLOW_LIST
+        items:
+          - libci:any:runner-job
+  /api/v4/runners/router/discovery:
+    get:
+      tags:
+        - Runners
+      description: Returns runner router discovery.
+      operationId: routerDiscovery
+      responses:
+        '501':
+          description: No Job Router; runners fall back to job request polling
+          content:
+            application/json:
+              schema:
+                $ref: '#/components/schemas/IResponse<Void>'
+        '404':
+          description: Resource not found, or caller has no access
+        '403':
+          description: Caller is not permitted
+      security:
+        - Runner-Token: []
+      x-method-name: routerDiscovery
+      x-permission:
+        type: ALLOW_LIST
+        items:
+          - libci:any:runner
+  /api/v4/runners/managers:
+    delete:
+      tags:
+        - Runners
+      description: Unregisters runner by system id (unsupported).
+      operationId: unregisterManager
+      requestBody:
+        content:
+          application/json:
+            schema:
+              $ref: '#/components/schemas/RunnerManagerUnregisterForm'
+        required: true
+      responses:
+        '501':
+          description: Unregister by system_id is unsupported
+          content:
+            application/json:
+              schema:
+                $ref: '#/components/schemas/IResponse<Void>'
+        '404':
+          description: Resource not found, or caller has no access
+        '403':
+          description: Caller is not permitted
+      security:
+        - Runner-Token: []
+      x-method-name: unregisterManager
+      x-permission:
+        type: ALLOW_LIST
+        items:
+          - libci:any:runner
+components:
+  schemas:
+    JobUpdateForm:
+      properties:
+        info:
+          $ref: '#/components/schemas/RunnerInfo'
+        token:
+          type: string
+          format: password
+          writeOnly: true
+          x-class: SecretString
+        state:
+          type: string
+          enum:
+            - pending
+            - running
+            - canceling
+            - failed
+            - success
+            - canceled
+          x-enum-full-class: org.febit.libci.platform.runner.coordinator.model.job.JobUpdateForm.JobState
+          x-enum-class: JobState
+          x-class: JobState
+        failure_reason:
+          type: string
+          maxLength: 1000
+          minLength: 0
+          x-class: String
+        output:
+          $ref: '#/components/schemas/TraceOutput'
+        exit_code:
+          type: integer
+          format: int32
+          x-class: Integer
+    RunnerConfig:
+      properties:
+        gpus:
+          type: string
+          maxLength: 512
+          minLength: 0
+          x-class: String
+    RunnerFeatures:
+      properties:
+        variables:
+          type: boolean
+          x-class: Boolean
+        image:
+          type: boolean
+          x-class: Boolean
+        services:
+          type: boolean
+          x-class: Boolean
+        artifacts:
+          type: boolean
+          x-class: Boolean
+        cache:
+          type: boolean
+          x-class: Boolean
+        fallback_cache_keys:
+          type: boolean
+          x-class: Boolean
+        shared:
+          type: boolean
+          x-class: Boolean
+        upload_multiple_artifacts:
+          type: boolean
+          x-class: Boolean
+        upload_raw_artifacts:
+          type: boolean
+          x-class: Boolean
+        session:
+          type: boolean
+          x-class: Boolean
+        terminal:
+          type: boolean
+          x-class: Boolean
+        refspecs:
+          type: boolean
+          x-class: Boolean
+        masking:
+          type: boolean
+          x-class: Boolean
+        proxy:
+          type: boolean
+          x-class: Boolean
+        raw_variables:
+          type: boolean
+          x-class: Boolean
+        artifacts_exclude:
+          type: boolean
+          x-class: Boolean
+        multi_build_steps:
+          type: boolean
+          x-class: Boolean
+        trace_reset:
+          type: boolean
+          x-class: Boolean
+        trace_checksum:
+          type: boolean
+          x-class: Boolean
+        trace_size:
+          type: boolean
+          x-class: Boolean
+        vault_secrets:
+          type: boolean
+          x-class: Boolean
+        cancelable:
+          type: boolean
+          x-class: Boolean
+        return_exit_code:
+          type: boolean
+          x-class: Boolean
+        service_variables:
+          type: boolean
+          x-class: Boolean
+        service_multiple_aliases:
+          type: boolean
+          x-class: Boolean
+        image_executor_opts:
+          type: boolean
+          x-class: Boolean
+        service_executor_opts:
+          type: boolean
+          x-class: Boolean
+        cancel_gracefully:
+          type: boolean
+          x-class: Boolean
+        native_steps_integration:
+          type: boolean
+          x-class: Boolean
+        two_phase_job_commit:
+          type: boolean
+          x-class: Boolean
+        job_inputs:
+          type: boolean
+          x-class: Boolean
+    RunnerInfo:
+      properties:
+        name:
+          type: string
+          maxLength: 255
+          minLength: 0
+          x-class: String
+        version:
+          type: string
+          maxLength: 255
+          minLength: 0
+          x-class: String
+        revision:
+          type: string
+          maxLength: 255
+          minLength: 0
+          x-class: String
+        platform:
+          type: string
+          maxLength: 255
+          minLength: 0
+          x-class: String
+        architecture:
+          type: string
+          maxLength: 255
+          minLength: 0
+          x-class: String
+        executor:
+          type: string
+          maxLength: 255
+          minLength: 0
+          x-class: String
+        shell:
+          type: string
+          maxLength: 255
+          minLength: 0
+          x-class: String
+        features:
+          $ref: '#/components/schemas/RunnerFeatures'
+        config:
+          $ref: '#/components/schemas/RunnerConfig'
+        labels:
+          type: object
+          additionalProperties:
+            type: string
+            x-class: String
+          x-class: Map
+    TraceOutput:
+      properties:
+        checksum:
+          type: string
+          maxLength: 64
+          minLength: 0
+          x-class: String
+        bytesize:
+          type: integer
+          format: int64
+          x-class: Long
+    IResponse<Void>:
+      properties:
+        success:
+          type: boolean
+          x-class: boolean
+        code:
+          type: string
+          x-class: String
+        message:
+          type: string
+          x-class: String
+        timestamp:
+          type: string
+          format: date-time
+          x-class: Instant
+        data:
+          type: object
+          x-class: Void
+    RunnerVerifyForm:
+      properties:
+        token:
+          type: string
+          format: password
+          writeOnly: true
+          x-class: SecretString
+        system_id:
+          type: string
+          x-class: String
+    IResponse<RunnerVerifyVO>:
+      properties:
+        success:
+          type: boolean
+          x-class: boolean
+        code:
+          type: string
+          x-class: String
+        message:
+          type: string
+          x-class: String
+        timestamp:
+          type: string
+          format: date-time
+          x-class: Instant
+        data:
+          $ref: '#/components/schemas/RunnerVerifyVO'
+    RunnerVerifyVO:
+      properties:
+        id:
+          type: integer
+          format: int64
+          x-class: Long
+        token_expires_at:
+          type: string
+          format: date-time
+          x-class: Instant
+    TokenResetForm:
+      properties:
+        token:
+          type: string
+          format: password
+          writeOnly: true
+          x-class: SecretString
+    IResponse<TokenResetVO>:
+      properties:
+        success:
+          type: boolean
+          x-class: boolean
+        code:
+          type: string
+          x-class: String
+        message:
+          type: string
+          x-class: String
+        timestamp:
+          type: string
+          format: date-time
+          x-class: Instant
+        data:
+          $ref: '#/components/schemas/TokenResetVO'
+    TokenResetVO:
+      properties:
+        token:
+          type: string
+          format: password
+          x-class: SecretString
+        token_expires_at:
+          type: string
+          format: date-time
+          x-class: Instant
+    JobRequestForm:
+      properties:
+        token:
+          type: string
+          format: password
+          writeOnly: true
+          x-class: SecretString
+        system_id:
+          type: string
+          x-class: String
+        last_update:
+          type: string
+          x-class: String
+        info:
+          $ref: '#/components/schemas/RunnerInfo'
+        session:
+          $ref: '#/components/schemas/Session'
+    Session:
+      properties:
+        url:
+          type: string
+          x-class: String
+        certificate:
+          type: string
+          x-class: String
+        authorization:
+          type: string
+          x-class: String
+    AWSSecret:
+      properties:
+        secret_id:
+          type: string
+          x-class: String
+        version_id:
+          type: string
+          x-class: String
+        version_stage:
+          type: string
+          x-class: String
+        field:
+          type: string
+          x-class: String
+        region:
+          type: string
+          x-class: String
+        role_arn:
+          type: string
+          x-class: String
+        role_session_name:
+          type: string
+          x-class: String
+        server:
+          $ref: '#/components/schemas/AWSServer'
+    AWSServer:
+      properties:
+        region:
+          type: string
+          x-class: String
+        jwt:
+          type: string
+          format: password
+          x-class: SecretString
+        role_arn:
+          type: string
+          x-class: String
+        role_session_name:
+          type: string
+          x-class: String
+    Artifact:
+      properties:
+        name:
+          type: string
+          x-class: String
+        untracked:
+          type: boolean
+          x-class: boolean
+        paths:
+          type: array
+          items:
+            type: string
+            x-class: String
+          x-class: List
+        exclude:
+          type: array
+          items:
+            type: string
+            x-class: String
+          x-class: List
+        when:
+          type: string
+          enum:
+            - on_failure
+            - on_success
+            - always
+          x-enum-full-class: org.febit.libci.platform.runner.coordinator.model.job.JobRequestVO.When
+          x-enum-class: When
+          x-class: When
+        artifact_type:
+          type: string
+          x-class: String
+        artifact_format:
+          type: string
+          enum:
+            - ''
+            - zip
+            - gzip
+            - raw
+            - zipzstd
+            - tarzstd
+          x-enum-full-class: org.febit.libci.platform.runner.coordinator.model.job.JobRequestVO.ArtifactFormat
+          x-enum-class: ArtifactFormat
+          x-class: ArtifactFormat
+        expire_in:
+          type: string
+          x-class: String
+    AzureKeyVaultSecret:
+      properties:
+        name:
+          type: string
+          x-class: String
+        version:
+          type: string
+          x-class: String
+        server:
+          $ref: '#/components/schemas/AzureKeyVaultServer'
+    AzureKeyVaultServer:
+      properties:
+        client_id:
+          type: string
+          x-class: String
+        tenant_id:
+          type: string
+          x-class: String
+        jwt:
+          type: string
+          format: password
+          x-class: SecretString
+        url:
+          type: string
+          x-class: String
+    Cache:
+      properties:
+        key:
+          type: string
+          x-class: String
+        untracked:
+          type: boolean
+          x-class: boolean
+        policy:
+          type: string
+          enum:
+            - ''
+            - pull-push
+            - pull
+            - push
+          x-enum-full-class: org.febit.libci.platform.runner.coordinator.model.job.JobRequestVO.CachePolicy
+          x-enum-class: CachePolicy
+          x-class: CachePolicy
+        paths:
+          type: array
+          items:
+            type: string
+            x-class: String
+          x-class: List
+        when:
+          type: string
+          enum:
+            - on_failure
+            - on_success
+            - always
+          x-enum-full-class: org.febit.libci.platform.runner.coordinator.model.job.JobRequestVO.When
+          x-enum-class: When
+          x-class: When
+        fallback_keys:
+          type: array
+          items:
+            type: string
+            x-class: String
+          x-class: List
+    Credentials:
+      properties:
+        type:
+          type: string
+          x-class: String
+        url:
+          type: string
+          x-class: String
+        username:
+          type: string
+          x-class: String
+        password:
+          type: string
+          x-class: String
+    Dependency:
+      properties:
+        id:
+          type: integer
+          format: int64
+          x-class: Long
+        token:
+          type: string
+          format: password
+          x-class: SecretString
+        name:
+          type: string
+          x-class: String
+        artifacts_file:
+          $ref: '#/components/schemas/DependencyArtifactsFile'
+    DependencyArtifactsFile:
+      properties:
+        filename:
+          type: string
+          x-class: String
+        size:
+          type: integer
+          format: int64
+          x-class: Long
+    GCPSecretManagerSecret:
+      properties:
+        name:
+          type: string
+          x-class: String
+        version:
+          type: string
+          x-class: String
+        server:
+          $ref: '#/components/schemas/GCPSecretManagerServer'
+    GCPSecretManagerServer:
+      properties:
+        project_number:
+          type: string
+          x-class: String
+        workload_identity_federation_pool_id:
+          type: string
+          x-class: String
+        workload_identity_federation_provider_id:
+          type: string
+          x-class: String
+        jwt:
+          type: string
+          format: password
+          x-class: SecretString
+    GitInfo:
+      properties:
+        repo_url:
+          type: string
+          x-class: String
+        repo_object_format:
+          type: string
+          x-class: String
+        ref:
+          type: string
+          x-class: String
+        sha:
+          type: string
+          x-class: String
+        before_sha:
+          type: string
+          x-class: String
+        ref_type:
+          type: string
+          enum:
+            - branch
+            - tag
+          x-enum-full-class: org.febit.libci.platform.runner.coordinator.model.job.JobRequestVO.GitInfoRefType
+          x-enum-class: GitInfoRefType
+          x-class: GitInfoRefType
+        refspecs:
+          type: array
+          items:
+            type: string
+            x-class: String
+          x-class: List
+        depth:
+          type: integer
+          format: int32
+          x-class: Integer
+        protected:
+          type: boolean
+          x-class: Boolean
+    GitLabSecretsManagerEngine:
+      properties:
+        name:
+          type: string
+          x-class: String
+        path:
+          type: string
+          x-class: String
+    GitLabSecretsManagerSecret:
+      properties:
+        server:
+          $ref: '#/components/schemas/GitLabSecretsManagerServer'
+        engine:
+          $ref: '#/components/schemas/GitLabSecretsManagerEngine'
+        path:
+          type: string
+          x-class: String
+        field:
+          type: string
+          x-class: String
+    GitLabSecretsManagerServer:
+      properties:
+        url:
+          type: string
+          x-class: String
+        inline_auth:
+          $ref: '#/components/schemas/GitLabSecretsManagerServerInlineAuth'
+    GitLabSecretsManagerServerInlineAuth:
+      properties:
+        path:
+          type: string
+          x-class: String
+        jwt:
+          type: string
+          format: password
+          x-class: SecretString
+        role:
+          type: string
+          x-class: String
+        auth_mount:
+          type: string
+          x-class: String
+    GitlabFeatures:
+      properties:
+        trace_sections:
+          type: boolean
+          x-class: boolean
+        token_mask_prefixes:
+          type: array
+          items:
+            type: string
+            x-class: String
+          x-class: List
+        failure_reasons:
+          type: array
+          items:
+            type: string
+            x-class: String
+          x-class: List
+        tracing:
+          $ref: '#/components/schemas/Tracing'
+    HTTPBearerGCPOIDCAuth:
+      properties:
+        audience:
+          type: string
+          x-class: String
+    Hook:
+      properties:
+        name:
+          type: string
+          enum:
+            - pre_get_sources_script
+            - post_get_sources_script
+          x-enum-full-class: org.febit.libci.platform.runner.coordinator.model.job.JobRequestVO.HookName
+          x-enum-class: HookName
+          x-class: HookName
+        script:
+          type: array
+          items:
+            type: string
+            x-class: String
+          x-class: List
+    IResponse<JobRequestVO>:
+      properties:
+        success:
+          type: boolean
+          x-class: boolean
+        code:
+          type: string
+          x-class: String
+        message:
+          type: string
+          x-class: String
+        timestamp:
+          type: string
+          format: date-time
+          x-class: Instant
+        data:
+          $ref: '#/components/schemas/JobRequestVO'
+    Image:
+      properties:
+        name:
+          type: string
+          x-class: String
+        alias:
+          type: string
+          x-class: String
+        command:
+          type: array
+          items:
+            type: string
+            x-class: String
+          x-class: List
+        entrypoint:
+          type: array
+          items:
+            type: string
+            x-class: String
+          x-class: List
+        ports:
+          type: array
+          items:
+            $ref: '#/components/schemas/Port'
+          x-class: List
+        variables:
+          type: array
+          items:
+            $ref: '#/components/schemas/Variable'
+          x-class: List
+        pull_policy:
+          type: array
+          items:
+            type: string
+            x-class: String
+          x-class: List
+        executor_opts:
+          $ref: '#/components/schemas/ImageExecutorOptions'
+    ImageDockerOptions:
+      properties:
+        platform:
+          type: string
+          x-class: String
+        user:
+          type: string
+          x-class: String
+    ImageExecutorOptions:
+      properties:
+        docker:
+          $ref: '#/components/schemas/ImageDockerOptions'
+        kubernetes:
+          $ref: '#/components/schemas/ImageKubernetesOptions'
+    ImageKubernetesOptions:
+      properties:
+        user:
+          type: string
+          x-class: String
+    JobInfo:
+      properties:
+        name:
+          type: string
+          x-class: String
+        stage:
+          type: string
+          x-class: String
+        pipeline_id:
+          type: integer
+          format: int64
+          x-class: Long
+        project_id:
+          type: integer
+          format: int64
+          x-class: Long
+        project_name:
+          type: string
+          x-class: String
+        project_full_path:
+          type: string
+          x-class: String
+        namespace_id:
+          type: integer
+          format: int64
+          x-class: Long
+        root_namespace_id:
+          type: integer
+          format: int64
+          x-class: Long
+        organization_id:
+          type: integer
+          format: int64
+          x-class: Long
+        instance_name:
+          type: string
+          x-class: String
+        instance_id:
+          type: string
+          x-class: String
+        user_id:
+          type: integer
+          format: int64
+          x-class: Long
+        scoped_user_id:
+          type: integer
+          format: int64
+          x-class: Long
+        time_in_queue_seconds:
+          type: number
+          format: double
+          x-class: Double
+        project_jobs_running_on_instance_runners_count:
+          type: string
+          x-class: String
+        queue_size:
+          type: integer
+          format: int64
+          x-class: Long
+        queue_depth:
+          type: integer
+          format: int64
+          x-class: Long
+    JobRequestVO:
+      properties:
+        id:
+          type: integer
+          format: int64
+          x-class: Long
+        token:
+          type: string
+          format: password
+          x-class: SecretString
+        allow_git_fetch:
+          type: boolean
+          x-class: boolean
+        job_info:
+          $ref: '#/components/schemas/JobInfo'
+        git_info:
+          $ref: '#/components/schemas/GitInfo'
+        runner_info:
+          $ref: '#/components/schemas/RunnerInfo'
+        variables:
+          type: array
+          items:
+            $ref: '#/components/schemas/Variable'
+          x-class: List
+        steps:
+          type: array
+          items:
+            $ref: '#/components/schemas/Step'
+          x-class: List
+        image:
+          $ref: '#/components/schemas/Image'
+        services:
+          type: array
+          items:
+            $ref: '#/components/schemas/Image'
+          x-class: List
+        artifacts:
+          type: array
+          items:
+            $ref: '#/components/schemas/Artifact'
+          x-class: List
+        cache:
+          type: array
+          items:
+            $ref: '#/components/schemas/Cache'
+          x-class: List
+        credentials:
+          type: array
+          items:
+            $ref: '#/components/schemas/Credentials'
+          x-class: List
+        dependencies:
+          type: array
+          items:
+            $ref: '#/components/schemas/Dependency'
+          x-class: List
+        features:
+          $ref: '#/components/schemas/GitlabFeatures'
+        secrets:
+          type: object
+          additionalProperties:
+            $ref: '#/components/schemas/Secret'
+          x-class: Map
+        hooks:
+          type: array
+          items:
+            $ref: '#/components/schemas/Hook'
+          x-class: List
+        policy_options:
+          $ref: '#/components/schemas/PolicyOptions'
+        suspend_options:
+          $ref: '#/components/schemas/SuspendOptions'
+    OTELEndpoint:
+      properties:
+        url:
+          type: string
+          x-class: String
+        auth:
+          $ref: '#/components/schemas/OTELEndpointAuth'
+    OTELEndpointAuth:
+      properties:
+        type:
+          type: string
+          x-class: String
+        http_bearer_gcp_oidc:
+          $ref: '#/components/schemas/HTTPBearerGCPOIDCAuth'
+    PolicyOptions:
+      properties:
+        execution_policy_job:
+          type: boolean
+          x-class: boolean
+        policy_name:
+          type: string
+          x-class: String
+        policy_variables_override_allowed:
+          type: boolean
+          x-class: Boolean
+        policy_variables_override_exceptions:
+          type: array
+          items:
+            type: string
+            x-class: String
+          x-class: List
+    Port:
+      properties:
+        number:
+          type: integer
+          format: int32
+          x-class: Integer
+        protocol:
+          type: string
+          x-class: String
+        name:
+          type: string
+          x-class: String
+    Secret:
+      properties:
+        vault:
+          $ref: '#/components/schemas/VaultSecret'
+        gcp_secret_manager:
+          $ref: '#/components/schemas/GCPSecretManagerSecret'
+        azure_key_vault:
+          $ref: '#/components/schemas/AzureKeyVaultSecret'
+        aws_secrets_manager:
+          $ref: '#/components/schemas/AWSSecret'
+        gitlab_secrets_manager:
+          $ref: '#/components/schemas/GitLabSecretsManagerSecret'
+        file:
+          type: boolean
+          x-class: Boolean
+    Step:
+      properties:
+        name:
+          type: string
+          enum:
+            - run
+            - script
+            - after_script
+          x-enum-full-class: org.febit.libci.platform.runner.coordinator.model.job.JobRequestVO.StepName
+          x-enum-class: StepName
+          x-class: StepName
+        script:
+          type: array
+          items:
+            type: string
+            x-class: String
+          x-class: List
+        timeout:
+          type: integer
+          format: int32
+          x-class: Integer
+        when:
+          type: string
+          enum:
+            - on_failure
+            - on_success
+            - always
+          x-enum-full-class: org.febit.libci.platform.runner.coordinator.model.job.JobRequestVO.When
+          x-enum-class: When
+          x-class: When
+        allow_failure:
+          type: boolean
+          x-class: boolean
+    SuspendOptions:
+      properties:
+        suspend_on_success:
+          type: boolean
+          x-class: Boolean
+        suspend_on_failure:
+          type: boolean
+          x-class: Boolean
+        runtime_environment_key:
+          type: string
+          x-class: String
+    Tracing:
+      properties:
+        trace_id:
+          type: string
+          x-class: String
+        span_parent_id:
+          type: string
+          x-class: String
+        otel_endpoints:
+          type: array
+          items:
+            $ref: '#/components/schemas/OTELEndpoint'
+          x-class: List
+    Variable:
+      properties:
+        key:
+          type: string
+          x-class: String
+        value:
+          type: string
+          x-class: String
+        public:
+          type: boolean
+          x-class: boolean
+        file:
+          type: boolean
+          x-class: boolean
+        masked:
+          type: boolean
+          x-class: boolean
+        raw:
+          type: boolean
+          x-class: boolean
+    VaultAuth:
+      properties:
+        name:
+          type: string
+          x-class: String
+        path:
+          type: string
+          x-class: String
+        data:
+          type: object
+          additionalProperties:
+            type: object
+            x-class: Object
+          x-class: Map
+    VaultEngine:
+      properties:
+        name:
+          type: string
+          x-class: String
+        path:
+          type: string
+          x-class: String
+    VaultSecret:
+      properties:
+        server:
+          $ref: '#/components/schemas/VaultServer'
+        engine:
+          $ref: '#/components/schemas/VaultEngine'
+        path:
+          type: string
+          x-class: String
+        field:
+          type: string
+          x-class: String
+    VaultServer:
+      properties:
+        url:
+          type: string
+          x-class: String
+        auth:
+          $ref: '#/components/schemas/VaultAuth'
+        namespace:
+          type: string
+          x-class: String
+    RunnerUnregisterForm:
+      properties:
+        token:
+          type: string
+          format: password
+          writeOnly: true
+          x-class: SecretString
+    RunnerManagerUnregisterForm:
+      properties:
+        token:
+          type: string
+          format: password
+          writeOnly: true
+          x-class: SecretString
+        system_id:
+          type: string
+          x-class: String
+      required:
+        - system_id
+  securitySchemes:
+    Webhook-Token:
+      type: apiKey
+      name: X-Gitlab-Token
+      in: header
+    Job-Token:
+      type: apiKey
+      name: JOB-TOKEN
+      in: header
+    Runner-Token:
+      type: apiKey
+      name: RUNNER-TOKEN
+      in: header

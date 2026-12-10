@@ -1,0 +1,26 @@
+include:
+  - local: '.libci/lib/*.yml'
+  - local: '.libci/rules/*.yml'
+
+stages:
+  - check
+  - test
+  - coverage
+  - build
+  - package
+
+default:
+  interruptible: true
+  retry:
+    max: 1
+    when:
+      - runner_system_failure
+      - stuck_or_timeout_failure
+
+workflow:
+  rules:
+    - if: $CI_PIPELINE_SOURCE == 'merge_request_event'
+    - if: $CI_COMMIT_TAG =~ /^v\d/
+    - if: $CI_COMMIT_BRANCH && $CI_COMMIT_REF_PROTECTED == 'true'
+    - if: $CI_PIPELINE_SOURCE == 'web'
+    - when: never

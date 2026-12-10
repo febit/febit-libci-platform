@@ -1,0 +1,66 @@
+.with-rules: &with-rules
+  rules:
+    - if: $CI_COMMIT_TAG =~ /^v\d/
+
+console-api:build:
+  <<: *with-rules
+  extends: .jvm-api
+  stage: build
+  script:
+    - ./gradlew :libci-console:bootJar
+  artifacts:
+    expire_in: 1 month
+    paths:
+      - libci-console/build/libs/libci-console.jar
+
+integration-api:build:
+  <<: *with-rules
+  extends: .jvm-api
+  stage: build
+  script:
+    - ./gradlew :libci-integration:bootJar
+  artifacts:
+    expire_in: 1 month
+    paths:
+      - libci-integration/build/libs/libci-integration.jar
+
+workflow-api:build:
+  <<: *with-rules
+  extends: .jvm-api
+  stage: build
+  script:
+    - ./gradlew :libci-workflow:bootJar
+  artifacts:
+    expire_in: 1 month
+    paths:
+      - libci-workflow/build/libs/libci-workflow.jar
+
+console-ui:build:
+  <<: *with-rules
+  extends: .console-ui
+  stage: build
+  script:
+    - ./scripts/verify.sh build
+  artifacts:
+    expire_in: 1 month
+    paths:
+      - libci-console-ui/dist/
+
+docker:build:
+  <<: *with-rules
+  extends: .docker
+  stage: package
+  variables:
+    VERSION: $CI_COMMIT_TAG
+    REVISION: $CI_COMMIT_SHORT_SHA
+    SOURCE: $CI_PROJECT_URL
+    IMG_CONSOLE_API: $CI_REGISTRY_IMAGE/libci-console-api:$CI_COMMIT_TAG
+    IMG_CONSOLE_UI: $CI_REGISTRY_IMAGE/libci-console-ui:$CI_COMMIT_TAG
+    IMG_INTEGRATION_API: $CI_REGISTRY_IMAGE/libci-integration-api:$CI_COMMIT_TAG
+    IMG_WORKFLOW_API: $CI_REGISTRY_IMAGE/libci-workflow-api:$CI_COMMIT_TAG
+  script:
+    - docker/build.sh all
+    - docker push "$IMG_CONSOLE_API"
+    - docker push "$IMG_CONSOLE_UI"
+    - docker push "$IMG_INTEGRATION_API"
+    - docker push "$IMG_WORKFLOW_API"

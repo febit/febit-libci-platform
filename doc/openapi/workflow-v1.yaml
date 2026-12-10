@@ -1,0 +1,2987 @@
+# Generated from http://localhost:8051/v3/api-docs/v1 — rerun update.sh after API changes.
+openapi: 3.1.0
+info:
+  title: LibCI Workflow OpenAPI
+  version: v1.0.0-SNAPSHOT-2026-12-09T08:12:16Z
+servers:
+  - url: http://localhost:8051
+    description: Generated server url
+paths:
+  /api/v1/workflow/runners/{id}/stop:
+    post:
+      tags:
+        - Workflow Runners
+      description: Stops runner.
+      operationId: stop
+      parameters:
+        - name: id
+          in: path
+          required: true
+          schema:
+            type: integer
+            format: int64
+      responses:
+        '200':
+          description: OK
+          content:
+            application/json:
+              schema:
+                $ref: '#/components/schemas/IResponse<Void>'
+        '404':
+          description: Resource not found, or caller has no access
+        '403':
+          description: Caller is not permitted
+      security:
+        - Bearer: []
+      x-method-name: stop
+      x-permission:
+        type: ALLOW_LIST
+        items:
+          - libci:any:internal
+  /api/v1/workflow/runners/{id}/heartbeat:
+    post:
+      tags:
+        - Workflow Runners
+      description: Touches runner heartbeat.
+      operationId: heartbeat
+      parameters:
+        - name: id
+          in: path
+          required: true
+          schema:
+            type: integer
+            format: int64
+      responses:
+        '200':
+          description: OK
+          content:
+            application/json:
+              schema:
+                $ref: '#/components/schemas/IResponse<Void>'
+        '404':
+          description: Resource not found, or caller has no access
+        '403':
+          description: Caller is not permitted
+      security:
+        - Bearer: []
+      x-method-name: heartbeat
+      x-permission:
+        type: ALLOW_LIST
+        items:
+          - libci:any:internal
+  /api/v1/workflow/pipelines/{id}/rerun:
+    post:
+      tags:
+        - Workflow Pipelines
+      description: Reruns pipeline.
+      operationId: rerun
+      parameters:
+        - name: id
+          in: path
+          required: true
+          schema:
+            type: integer
+            format: int64
+      responses:
+        '200':
+          description: OK
+          content:
+            application/json:
+              schema:
+                $ref: '#/components/schemas/IResponse<PipelineStub>'
+        '404':
+          description: Resource not found, or caller has no access
+        '403':
+          description: Caller is not permitted
+      security:
+        - Bearer: []
+      x-method-name: rerun
+      x-permission:
+        type: ALLOW_LIST
+        items:
+          - libci:any:internal
+  /api/v1/workflow/pipelines/{id}/cancel:
+    post:
+      tags:
+        - Workflow Pipelines
+      description: Cancels pipeline.
+      operationId: cancel
+      parameters:
+        - name: id
+          in: path
+          required: true
+          schema:
+            type: integer
+            format: int64
+      responses:
+        '200':
+          description: OK
+          content:
+            application/json:
+              schema:
+                $ref: '#/components/schemas/IResponse<Void>'
+        '404':
+          description: Resource not found, or caller has no access
+        '403':
+          description: Caller is not permitted
+      security:
+        - Bearer: []
+      x-method-name: cancel
+      x-permission:
+        type: ALLOW_LIST
+        items:
+          - libci:any:internal
+  /api/v1/workflow/pipelines/{id}/cancel-orphan:
+    post:
+      tags:
+        - Workflow Pipelines
+      description: Cancels pipeline orphan.
+      operationId: cancelOrphan
+      parameters:
+        - name: id
+          in: path
+          required: true
+          schema:
+            type: integer
+            format: int64
+      responses:
+        '200':
+          description: OK
+          content:
+            application/json:
+              schema:
+                $ref: '#/components/schemas/IResponse<Void>'
+        '404':
+          description: Resource not found, or caller has no access
+        '403':
+          description: Caller is not permitted
+      security:
+        - Bearer: []
+      x-method-name: cancelOrphan
+      x-permission:
+        type: ALLOW_LIST
+        items:
+          - libci:any:internal
+  /api/v1/workflow/pipelines/{id}/advance:
+    post:
+      tags:
+        - Workflow Pipelines
+      description: Advances pipeline.
+      operationId: advance
+      parameters:
+        - name: id
+          in: path
+          required: true
+          schema:
+            type: integer
+            format: int64
+      responses:
+        '200':
+          description: OK
+          content:
+            application/json:
+              schema:
+                $ref: '#/components/schemas/IResponse<Void>'
+        '404':
+          description: Resource not found, or caller has no access
+        '403':
+          description: Caller is not permitted
+      security:
+        - Bearer: []
+      x-method-name: advance
+      x-permission:
+        type: ALLOW_LIST
+        items:
+          - libci:any:internal
+  /api/v1/workflow/pipelines/trigger:
+    post:
+      tags:
+        - Workflow Pipelines
+      description: Triggers pipeline.
+      operationId: trigger
+      requestBody:
+        content:
+          application/json:
+            schema:
+              $ref: '#/components/schemas/PipelineTriggerParams'
+        required: true
+      responses:
+        '400':
+          description: Missing required plan input variable
+          content:
+            application/json:
+              schema:
+                $ref: '#/components/schemas/IResponse<PipelineStub>'
+        '409':
+          description: Plan conflict for this event id; retry with the same event
+            id
+          content:
+            application/json:
+              schema:
+                $ref: '#/components/schemas/IResponse<PipelineStub>'
+        '422':
+          description: Plan is empty, or the CI configuration / ref is invalid
+          content:
+            application/json:
+              schema:
+                $ref: '#/components/schemas/IResponse<PipelineStub>'
+        '404':
+          description: Resource not found, or caller has no access
+        '403':
+          description: Caller is not permitted
+      security:
+        - Bearer: []
+      x-method-name: trigger
+      x-permission:
+        type: ALLOW_LIST
+        items:
+          - libci:any:internal
+  /api/v1/workflow/pipelines/explain/plan:
+    post:
+      tags:
+        - Workflow Pipelines
+      description: Explains pipeline as plan.
+      operationId: explainAsPlan
+      requestBody:
+        content:
+          application/json:
+            schema:
+              $ref: '#/components/schemas/PipelineTriggerParams'
+        required: true
+      responses:
+        '400':
+          description: Missing required plan input variable
+          content:
+            application/json:
+              schema:
+                $ref: '#/components/schemas/IResponse<PipelinePlanRawVO>'
+        '422':
+          description: Plan is empty, or the CI configuration / ref is invalid
+          content:
+            application/json:
+              schema:
+                $ref: '#/components/schemas/IResponse<PipelinePlanRawVO>'
+        '404':
+          description: Resource not found, or caller has no access
+        '403':
+          description: Caller is not permitted
+      security:
+        - Bearer: []
+      x-method-name: explainAsPlan
+      x-permission:
+        type: ALLOW_LIST
+        items:
+          - libci:any:internal
+  /api/v1/workflow/pipelines/explain/document:
+    post:
+      tags:
+        - Workflow Pipelines
+      description: Explains pipeline as document.
+      operationId: explainAsDocument
+      requestBody:
+        content:
+          application/json:
+            schema:
+              $ref: '#/components/schemas/PipelineTriggerParams'
+        required: true
+      responses:
+        '400':
+          description: Missing required plan input variable
+          content:
+            application/json:
+              schema:
+                $ref: '#/components/schemas/IResponse<Map<String,Object>>'
+        '422':
+          description: Plan is empty, or the CI configuration / ref is invalid
+          content:
+            application/json:
+              schema:
+                $ref: '#/components/schemas/IResponse<Map<String,Object>>'
+        '404':
+          description: Resource not found, or caller has no access
+        '403':
+          description: Caller is not permitted
+      security:
+        - Bearer: []
+      x-method-name: explainAsDocument
+      x-permission:
+        type: ALLOW_LIST
+        items:
+          - libci:any:internal
+  /api/v1/workflow/pipelines/explain/compiled:
+    post:
+      tags:
+        - Workflow Pipelines
+      description: Explains pipeline as compiled profile.
+      operationId: explain
+      requestBody:
+        content:
+          application/json:
+            schema:
+              $ref: '#/components/schemas/PipelineTriggerParams'
+        required: true
+      responses:
+        '400':
+          description: Missing required plan input variable
+          content:
+            application/json:
+              schema:
+                $ref: '#/components/schemas/IResponse<Profile>'
+        '422':
+          description: Plan is empty, or the CI configuration / ref is invalid
+          content:
+            application/json:
+              schema:
+                $ref: '#/components/schemas/IResponse<Profile>'
+        '404':
+          description: Resource not found, or caller has no access
+        '403':
+          description: Caller is not permitted
+      security:
+        - Bearer: []
+      x-method-name: explain
+      x-permission:
+        type: ALLOW_LIST
+        items:
+          - libci:any:internal
+  /api/v1/workflow/jobs/{pipelineId}/stages/{stageIid}/jobs/{jobIid}/heartbeat:
+    post:
+      tags:
+        - Workflow Jobs
+      description: Returns job heartbeat.
+      operationId: heartbeat_1
+      parameters:
+        - name: pipelineId
+          in: path
+          required: true
+          schema:
+            type: integer
+            format: int64
+        - name: stageIid
+          in: path
+          required: true
+          schema:
+            type: integer
+            format: int32
+        - name: jobIid
+          in: path
+          required: true
+          schema:
+            type: integer
+            format: int32
+      responses:
+        '200':
+          description: OK
+          content:
+            application/json:
+              schema:
+                $ref: '#/components/schemas/IResponse<Void>'
+        '404':
+          description: Resource not found, or caller has no access
+        '403':
+          description: Caller is not permitted
+      security:
+        - Bearer: []
+      x-method-name: heartbeat
+      x-permission:
+        type: ALLOW_LIST
+        items:
+          - libci:any:internal
+  /api/v1/workflow/jobs/{jobId}/attempts/{attempt}/retry:
+    post:
+      tags:
+        - Workflow Jobs
+      description: Retries job.
+      operationId: retry
+      parameters:
+        - name: jobId
+          in: path
+          required: true
+          schema:
+            type: integer
+            format: int64
+        - name: attempt
+          in: path
+          required: true
+          schema:
+            type: integer
+            format: int32
+      responses:
+        '200':
+          description: OK
+          content:
+            application/json:
+              schema:
+                $ref: '#/components/schemas/IResponse<JobAttemptStub>'
+        '404':
+          description: Resource not found, or caller has no access
+        '403':
+          description: Caller is not permitted
+      security:
+        - Bearer: []
+      x-method-name: retry
+      x-permission:
+        type: ALLOW_LIST
+        items:
+          - libci:any:internal
+  /api/v1/workflow/jobs/{jobId}/attempts/{attempt}/manual/confirm:
+    post:
+      tags:
+        - Workflow Jobs
+      description: Confirms job.
+      operationId: manualConfirm
+      parameters:
+        - name: jobId
+          in: path
+          required: true
+          schema:
+            type: integer
+            format: int64
+        - name: attempt
+          in: path
+          required: true
+          schema:
+            type: integer
+            format: int32
+      responses:
+        '200':
+          description: OK
+          content:
+            application/json:
+              schema:
+                $ref: '#/components/schemas/IResponse<Void>'
+        '404':
+          description: Resource not found, or caller has no access
+        '403':
+          description: Caller is not permitted
+      security:
+        - Bearer: []
+      x-method-name: manualConfirm
+      x-permission:
+        type: ALLOW_LIST
+        items:
+          - libci:any:internal
+  /api/v1/workflow/jobs/{jobId}/attempts/{attempt}/manual/cancel:
+    post:
+      tags:
+        - Workflow Jobs
+      description: Cancels job.
+      operationId: manualCancel
+      parameters:
+        - name: jobId
+          in: path
+          required: true
+          schema:
+            type: integer
+            format: int64
+        - name: attempt
+          in: path
+          required: true
+          schema:
+            type: integer
+            format: int32
+      responses:
+        '200':
+          description: OK
+          content:
+            application/json:
+              schema:
+                $ref: '#/components/schemas/IResponse<Void>'
+        '404':
+          description: Resource not found, or caller has no access
+        '403':
+          description: Caller is not permitted
+      security:
+        - Bearer: []
+      x-method-name: manualCancel
+      x-permission:
+        type: ALLOW_LIST
+        items:
+          - libci:any:internal
+  /api/v1/workflow/jobs/{jobId}/attempts/{attempt}/claim:
+    post:
+      tags:
+        - Workflow Jobs
+      description: Claims job.
+      operationId: claim
+      parameters:
+        - name: jobId
+          in: path
+          required: true
+          schema:
+            type: integer
+            format: int64
+        - name: attempt
+          in: path
+          required: true
+          schema:
+            type: integer
+            format: int32
+        - name: runnerId
+          in: query
+          required: true
+          schema:
+            type: integer
+            format: int64
+      responses:
+        '200':
+          description: OK
+          content:
+            application/json:
+              schema:
+                $ref: '#/components/schemas/IResponse<JobClaimVO>'
+        '404':
+          description: Resource not found, or caller has no access
+        '403':
+          description: Caller is not permitted
+      security:
+        - Bearer: []
+      x-method-name: claim
+      x-permission:
+        type: ALLOW_LIST
+        items:
+          - libci:any:internal
+  /api/v1/workflow/jobs/{jobId}/attempts/{attempt}/cancel:
+    post:
+      tags:
+        - Workflow Jobs
+      description: Cancels job.
+      operationId: cancel_1
+      parameters:
+        - name: jobId
+          in: path
+          required: true
+          schema:
+            type: integer
+            format: int64
+        - name: attempt
+          in: path
+          required: true
+          schema:
+            type: integer
+            format: int32
+        - name: reason
+          in: query
+          required: true
+          schema:
+            type: string
+      responses:
+        '200':
+          description: OK
+          content:
+            application/json:
+              schema:
+                $ref: '#/components/schemas/IResponse<Void>'
+        '404':
+          description: Resource not found, or caller has no access
+        '403':
+          description: Caller is not permitted
+      security:
+        - Bearer: []
+      x-method-name: cancel
+      x-permission:
+        type: ALLOW_LIST
+        items:
+          - libci:any:internal
+  /api/v1/workflow/jobs/report:
+    post:
+      tags:
+        - Workflow Jobs
+      description: Reports job.
+      operationId: report
+      requestBody:
+        content:
+          application/json:
+            schema:
+              $ref: '#/components/schemas/JobReport'
+        required: true
+      responses:
+        '200':
+          description: OK
+          content:
+            application/json:
+              schema:
+                $ref: '#/components/schemas/IResponse<Void>'
+        '404':
+          description: Resource not found, or caller has no access
+        '403':
+          description: Caller is not permitted
+      security:
+        - Bearer: []
+      x-method-name: report
+      x-permission:
+        type: ALLOW_LIST
+        items:
+          - libci:any:internal
+  /api/v1/workflow/holdouts/{pipelineId}/sync:
+    post:
+      tags:
+        - Workflow Holdouts
+      description: Syncs holdout.
+      operationId: sync
+      parameters:
+        - name: pipelineId
+          in: path
+          required: true
+          schema:
+            type: integer
+            format: int64
+      responses:
+        '200':
+          description: OK
+          content:
+            application/json:
+              schema:
+                $ref: '#/components/schemas/IResponse<Void>'
+        '404':
+          description: Resource not found, or caller has no access
+        '403':
+          description: Caller is not permitted
+      security:
+        - Bearer: []
+      x-method-name: sync
+      x-permission:
+        type: ALLOW_LIST
+        items:
+          - libci:any:internal
+  /api/v1/workflow/runners/{id}/alive:
+    get:
+      tags:
+        - Workflow Runners
+      description: Returns runner alive.
+      operationId: alive
+      parameters:
+        - name: id
+          in: path
+          required: true
+          schema:
+            type: integer
+            format: int64
+      responses:
+        '200':
+          description: OK
+          content:
+            application/json:
+              schema:
+                $ref: '#/components/schemas/IResponse<Boolean>'
+        '404':
+          description: Resource not found, or caller has no access
+        '403':
+          description: Caller is not permitted
+      security:
+        - Bearer: []
+      x-method-name: alive
+      x-permission:
+        type: ALLOW_LIST
+        items:
+          - libci:any:internal
+  /api/v1/workflow/pipelines/{id}/state:
+    get:
+      tags:
+        - Workflow Pipelines
+      description: Returns pipeline state.
+      operationId: state
+      parameters:
+        - name: id
+          in: path
+          required: true
+          schema:
+            type: integer
+            format: int64
+      responses:
+        '200':
+          description: OK
+          content:
+            application/json:
+              schema:
+                $ref: '#/components/schemas/IResponse<PipelineStateVO>'
+        '404':
+          description: Resource not found, or caller has no access
+        '403':
+          description: Caller is not permitted
+      security:
+        - Bearer: []
+      x-method-name: state
+      x-permission:
+        type: ALLOW_LIST
+        items:
+          - libci:any:internal
+  /api/v1/workflow/pipelines/{id}/stages:
+    get:
+      tags:
+        - Workflow Pipelines
+      description: Returns pipeline stages.
+      operationId: stages
+      parameters:
+        - name: id
+          in: path
+          required: true
+          schema:
+            type: integer
+            format: int64
+      responses:
+        '200':
+          description: OK
+          content:
+            application/json:
+              schema:
+                $ref: '#/components/schemas/IResponse<List<StageStateVO>>'
+        '404':
+          description: Resource not found, or caller has no access
+        '403':
+          description: Caller is not permitted
+      security:
+        - Bearer: []
+      x-method-name: stages
+      x-permission:
+        type: ALLOW_LIST
+        items:
+          - libci:any:internal
+  /api/v1/workflow/pipelines/{id}/stages/{stageIid}/state:
+    get:
+      tags:
+        - Workflow Pipelines
+      description: Returns pipeline stage state.
+      operationId: stageState
+      parameters:
+        - name: id
+          in: path
+          required: true
+          schema:
+            type: integer
+            format: int64
+        - name: stageIid
+          in: path
+          required: true
+          schema:
+            type: integer
+            format: int32
+      responses:
+        '200':
+          description: OK
+          content:
+            application/json:
+              schema:
+                $ref: '#/components/schemas/IResponse<StageStateVO>'
+        '404':
+          description: Resource not found, or caller has no access
+        '403':
+          description: Caller is not permitted
+      security:
+        - Bearer: []
+      x-method-name: stageState
+      x-permission:
+        type: ALLOW_LIST
+        items:
+          - libci:any:internal
+  /api/v1/workflow/pipelines/{id}/stages/{stageIid}/jobs:
+    get:
+      tags:
+        - Workflow Pipelines
+      description: Returns pipeline stage jobs.
+      operationId: stageJobs
+      parameters:
+        - name: id
+          in: path
+          required: true
+          schema:
+            type: integer
+            format: int64
+        - name: stageIid
+          in: path
+          required: true
+          schema:
+            type: integer
+            format: int32
+      responses:
+        '200':
+          description: OK
+          content:
+            application/json:
+              schema:
+                $ref: '#/components/schemas/IResponse<List<JobStateVO>>'
+        '404':
+          description: Resource not found, or caller has no access
+        '403':
+          description: Caller is not permitted
+      security:
+        - Bearer: []
+      x-method-name: stageJobs
+      x-permission:
+        type: ALLOW_LIST
+        items:
+          - libci:any:internal
+  /api/v1/workflow/pipelines/{id}/jobs:
+    get:
+      tags:
+        - Workflow Pipelines
+      description: Returns pipeline jobs.
+      operationId: jobs
+      parameters:
+        - name: id
+          in: path
+          required: true
+          schema:
+            type: integer
+            format: int64
+      responses:
+        '200':
+          description: OK
+          content:
+            application/json:
+              schema:
+                $ref: '#/components/schemas/IResponse<List<JobStateVO>>'
+        '404':
+          description: Resource not found, or caller has no access
+        '403':
+          description: Caller is not permitted
+      security:
+        - Bearer: []
+      x-method-name: jobs
+      x-permission:
+        type: ALLOW_LIST
+        items:
+          - libci:any:internal
+  /api/v1/workflow/jobs/{jobId}/attempts/{attempt}/state:
+    get:
+      tags:
+        - Workflow Jobs
+      description: Returns job state.
+      operationId: state_1
+      parameters:
+        - name: jobId
+          in: path
+          required: true
+          schema:
+            type: integer
+            format: int64
+        - name: attempt
+          in: path
+          required: true
+          schema:
+            type: integer
+            format: int32
+      responses:
+        '404':
+          description: Job not found
+          content:
+            application/json:
+              schema:
+                $ref: '#/components/schemas/IResponse<JobStateVO>'
+        '403':
+          description: Caller is not permitted
+      security:
+        - Bearer: []
+      x-method-name: state
+      x-permission:
+        type: ALLOW_LIST
+        items:
+          - libci:any:internal
+  /api/v1/workflow/jobs/scheduled:
+    get:
+      tags:
+        - Workflow Jobs
+      description: Returns job scheduled.
+      operationId: scheduled
+      parameters:
+        - name: after
+          in: query
+          required: false
+          schema:
+            type: string
+            maxLength: 255
+            minLength: 0
+        - name: size
+          in: query
+          required: true
+          schema:
+            type: integer
+            format: int32
+      responses:
+        '200':
+          description: OK
+          content:
+            application/json:
+              schema:
+                $ref: '#/components/schemas/IResponse<ScheduledJobPage>'
+        '404':
+          description: Resource not found, or caller has no access
+        '403':
+          description: Caller is not permitted
+      security:
+        - Bearer: []
+      x-method-name: scheduled
+      x-permission:
+        type: ALLOW_LIST
+        items:
+          - libci:any:internal
+  /api/v1/workflow/holdouts:
+    get:
+      tags:
+        - Workflow Holdouts
+      description: Pages holdout.
+      operationId: page
+      parameters:
+        - name: after
+          in: query
+          required: false
+          schema:
+            type: string
+            maxLength: 255
+            minLength: 0
+        - name: size
+          in: query
+          required: true
+          schema:
+            type: integer
+            format: int32
+      responses:
+        '200':
+          description: OK
+          content:
+            application/json:
+              schema:
+                $ref: '#/components/schemas/IResponse<PipelinePage>'
+        '404':
+          description: Resource not found, or caller has no access
+        '403':
+          description: Caller is not permitted
+      security:
+        - Bearer: []
+      x-method-name: page
+      x-permission:
+        type: ALLOW_LIST
+        items:
+          - libci:any:internal
+  /api/v1/workflow/holdouts/count:
+    get:
+      tags:
+        - Workflow Holdouts
+      description: Counts holdout.
+      operationId: count
+      responses:
+        '200':
+          description: OK
+          content:
+            application/json:
+              schema:
+                $ref: '#/components/schemas/IResponse<Long>'
+        '404':
+          description: Resource not found, or caller has no access
+        '403':
+          description: Caller is not permitted
+      security:
+        - Bearer: []
+      x-method-name: count
+      x-permission:
+        type: ALLOW_LIST
+        items:
+          - libci:any:internal
+  /api/v1/-/who-am-i:
+    get:
+      tags:
+        - Generic
+      description: Returns the current caller identity.
+      operationId: whoAmI
+      responses:
+        '200':
+          description: OK
+          content:
+            application/json:
+              schema:
+                $ref: '#/components/schemas/IResponse<AppAuthImpl>'
+        '404':
+          description: Resource not found, or caller has no access
+        '403':
+          description: Caller is not permitted
+      security:
+        - Bearer: []
+      x-method-name: whoAmI
+      x-permission:
+        type: IGNORED
+        items: []
+  /api/v1/-/ping:
+    get:
+      tags:
+        - Generic
+      description: Returns pong to confirm the service is reachable.
+      operationId: ping
+      responses:
+        '200':
+          description: OK
+          content:
+            application/json:
+              schema:
+                $ref: '#/components/schemas/IResponse<String>'
+        '404':
+          description: Resource not found, or caller has no access
+        '403':
+          description: Caller is not permitted
+      security:
+        - Bearer: []
+      x-method-name: ping
+      x-permission:
+        type: IGNORED
+        items: []
+  /api/v1/workflow/holdouts/{pipelineId}:
+    delete:
+      tags:
+        - Workflow Holdouts
+      description: Deletes holdout.
+      operationId: delete
+      parameters:
+        - name: pipelineId
+          in: path
+          required: true
+          schema:
+            type: integer
+            format: int64
+      responses:
+        '200':
+          description: OK
+          content:
+            application/json:
+              schema:
+                $ref: '#/components/schemas/IResponse<Void>'
+        '404':
+          description: Resource not found, or caller has no access
+        '403':
+          description: Caller is not permitted
+      security:
+        - Bearer: []
+      x-method-name: delete
+      x-permission:
+        type: ALLOW_LIST
+        items:
+          - libci:any:internal
+components:
+  schemas:
+    IResponse<Void>:
+      properties:
+        success:
+          type: boolean
+          x-class: boolean
+        code:
+          type: string
+          x-class: String
+        message:
+          type: string
+          x-class: String
+        timestamp:
+          type: string
+          format: date-time
+          x-class: Instant
+        data:
+          type: object
+          x-class: Void
+    IResponse<PipelineStub>:
+      properties:
+        success:
+          type: boolean
+          x-class: boolean
+        code:
+          type: string
+          x-class: String
+        message:
+          type: string
+          x-class: String
+        timestamp:
+          type: string
+          format: date-time
+          x-class: Instant
+        data:
+          $ref: '#/components/schemas/PipelineStub'
+    PipelineStub:
+      properties:
+        pipelineId:
+          type: integer
+          format: int64
+          x-class: long
+    CommandEvent:
+      allOf:
+        - $ref: '#/components/schemas/GitEvent'
+        - type: object
+          properties:
+            context:
+              $ref: '#/components/schemas/EventContext'
+            source:
+              $ref: '#/components/schemas/Ref'
+      required:
+        - source
+    Commit:
+      properties:
+        id:
+          type: string
+          x-class: String
+        message:
+          type: string
+          x-class: String
+        url:
+          type: string
+          x-class: String
+        author:
+          $ref: '#/components/schemas/CommitAuthor'
+        committer:
+          $ref: '#/components/schemas/CommitAuthor'
+        timestamp:
+          type: string
+          format: date-time
+          x-class: Instant
+        added:
+          type: array
+          items:
+            type: string
+            x-class: String
+          x-class: List
+        removed:
+          type: array
+          items:
+            type: string
+            x-class: String
+          x-class: List
+        modified:
+          type: array
+          items:
+            type: string
+            x-class: String
+          x-class: List
+      required:
+        - id
+    CommitAuthor:
+      properties:
+        name:
+          type: string
+          x-class: String
+        email:
+          type: string
+          x-class: String
+        username:
+          type: string
+          x-class: String
+    EventActor:
+      properties:
+        id:
+          type: integer
+          format: int64
+          x-class: Long
+        login:
+          type: string
+          x-class: String
+        name:
+          type: string
+          x-class: String
+        email:
+          type: string
+          x-class: String
+        avatarUrl:
+          type: string
+          x-class: String
+        url:
+          type: string
+          x-class: String
+    EventContext:
+      properties:
+        traceId:
+          type: string
+          format: uuid
+          x-class: UUID
+        deliveryId:
+          type: string
+          x-class: String
+        originalKind:
+          type: string
+          x-class: String
+        version:
+          type: string
+          x-class: String
+        provider:
+          type: string
+          enum:
+            - GITEA_CE
+            - GITEA_CLOUD
+            - GITEA_ENTERPRISE
+            - GITHUB
+            - GITLAB_CE
+            - GITLAB_PREMIUM
+            - GITLAB_ULTIMATE
+            - OTHERS
+          x-enum-full-class: org.febit.libci.platform.common.domain.git.GitInstanceKind
+          x-enum-class: GitInstanceKind
+          x-class: GitInstanceKind
+        repository:
+          $ref: '#/components/schemas/Repository'
+        webhookId:
+          type: integer
+          format: int64
+          x-class: Long
+        projectId:
+          type: integer
+          format: int64
+          x-class: Long
+        sender:
+          $ref: '#/components/schemas/EventActor'
+        action:
+          type: string
+          enum:
+            - push
+            - tag_created
+            - tag_removed
+            - merge_request_opened
+            - merge_request_updated
+            - merge_request_merged
+            - command
+          x-enum-full-class: org.febit.libci.platform.common.domain.git.event.GitEventKind
+          x-enum-class: GitEventKind
+          x-class: GitEventKind
+        protected:
+          type: boolean
+          x-class: Boolean
+    GitEvent:
+      discriminator:
+        propertyName: action
+      properties:
+        action:
+          type: string
+      required:
+        - action
+    MergeRequestEvent:
+      allOf:
+        - $ref: '#/components/schemas/GitEvent'
+        - type: object
+          properties:
+            context:
+              $ref: '#/components/schemas/EventContext'
+            id:
+              type: integer
+              format: int64
+              x-class: Long
+            iid:
+              type: integer
+              format: int64
+              x-class: Long
+            title:
+              type: string
+              x-class: String
+            body:
+              type: string
+              x-class: String
+            state:
+              type: string
+              enum:
+                - OPEN
+                - CLOSED
+                - MERGED
+              x-enum-full-class: org.febit.libci.platform.common.domain.git.event.MergeRequestState
+              x-enum-class: MergeRequestState
+              x-class: MergeRequestState
+            draft:
+              type: boolean
+              x-class: Boolean
+            target:
+              $ref: '#/components/schemas/Ref'
+            source:
+              $ref: '#/components/schemas/Ref'
+            mergeCommitSha:
+              type: string
+              x-class: String
+            webUrl:
+              type: string
+              x-class: String
+            createdAt:
+              type: string
+              format: date-time
+              x-class: Instant
+            updatedAt:
+              type: string
+              format: date-time
+              x-class: Instant
+            mergedAt:
+              type: string
+              format: date-time
+              x-class: Instant
+      required:
+        - source
+        - target
+    PipelineTriggerParams:
+      properties:
+        variables:
+          type: object
+          additionalProperties:
+            type: string
+            x-class: String
+          x-class: Map
+        gitRepoId:
+          type: integer
+          format: int64
+          x-class: Long
+        ref:
+          type: string
+          maxLength: 128
+          minLength: 0
+          x-class: String
+        commitSha:
+          type: string
+          x-class: String
+        varNamespace:
+          type: string
+          maxLength: 64
+          minLength: 0
+          x-class: String
+        entry:
+          type: string
+          maxLength: 128
+          minLength: 0
+          x-class: String
+        source:
+          type: string
+          enum:
+            - api
+            - chat
+            - external
+            - external_pull_request_event
+            - merge_request_event
+            - ondemand_dast_scan
+            - ondemand_dast_validation
+            - parent_pipeline
+            - pipeline
+            - push
+            - schedule
+            - security_orchestration_policy
+            - trigger
+            - web
+            - webide
+          x-enum-full-class: org.febit.libci.platform.common.domain.pipeline.PipelineSource
+          x-enum-class: PipelineSource
+          x-class: PipelineSource
+        protectedContext:
+          type: boolean
+          x-class: Boolean
+        traceId:
+          type: string
+          maxLength: 128
+          minLength: 0
+          x-class: String
+        traceIdExclusive:
+          type: boolean
+          x-class: Boolean
+        deliveryId:
+          type: string
+          maxLength: 128
+          minLength: 0
+          x-class: String
+        kind:
+          type: string
+          enum:
+            - push
+            - tag_created
+            - tag_removed
+            - merge_request_opened
+            - merge_request_updated
+            - merge_request_merged
+            - command
+          x-enum-full-class: org.febit.libci.platform.common.domain.git.event.GitEventKind
+          x-enum-class: GitEventKind
+          x-class: GitEventKind
+        event:
+          oneOf:
+            - $ref: '#/components/schemas/CommandEvent'
+            - $ref: '#/components/schemas/MergeRequestEvent'
+            - $ref: '#/components/schemas/PushEvent'
+            - $ref: '#/components/schemas/TagEvent'
+      required:
+        - ref
+    PushEvent:
+      allOf:
+        - $ref: '#/components/schemas/GitEvent'
+        - type: object
+          properties:
+            context:
+              $ref: '#/components/schemas/EventContext'
+            branch:
+              $ref: '#/components/schemas/Ref'
+            before:
+              type: string
+              x-class: String
+            forced:
+              type: boolean
+              x-class: Boolean
+            totalCommits:
+              type: integer
+              format: int32
+              x-class: int
+            headCommit:
+              $ref: '#/components/schemas/Commit'
+      required:
+        - branch
+    Ref:
+      properties:
+        ref:
+          type: string
+          x-class: String
+        sha:
+          type: string
+          x-class: String
+      required:
+        - ref
+    Repository:
+      properties:
+        id:
+          type: integer
+          format: int64
+          x-class: Long
+        name:
+          type: string
+          x-class: String
+        fullPath:
+          type: string
+          x-class: String
+        url:
+          type: string
+          x-class: String
+        defaultBranch:
+          type: string
+          x-class: String
+        visibility:
+          type: string
+          enum:
+            - PUBLIC
+            - PRIVATE
+            - INTERNAL
+          x-enum-full-class: org.febit.libci.platform.common.domain.git.event.RepoVisibility
+          x-enum-class: RepoVisibility
+          x-class: RepoVisibility
+        description:
+          type: string
+          x-class: String
+      required:
+        - fullPath
+        - id
+    TagEvent:
+      allOf:
+        - $ref: '#/components/schemas/GitEvent'
+        - type: object
+          properties:
+            context:
+              $ref: '#/components/schemas/EventContext'
+            tag:
+              $ref: '#/components/schemas/Ref'
+            headCommit:
+              $ref: '#/components/schemas/Commit'
+      required:
+        - tag
+    AllowFailure:
+      properties:
+        value:
+          type: boolean
+          x-class: Boolean
+        exitCodes:
+          type: array
+          items:
+            type: integer
+            format: int32
+            x-class: Integer
+          x-class: List
+    ArtifactsSpec:
+      properties:
+        name:
+          type: string
+          x-class: String
+        public:
+          type: boolean
+          x-class: Boolean
+        untracked:
+          type: boolean
+          x-class: Boolean
+        when:
+          type: string
+          enum:
+            - always
+            - on_success
+            - on_failure
+          x-enum-full-class: org.febit.libci.core.spec.ArtifactsSpec.When
+          x-enum-class: When
+          x-class: When
+        access:
+          type: string
+          enum:
+            - all
+            - developer
+            - none
+          x-enum-full-class: org.febit.libci.core.spec.ArtifactsSpec.Access
+          x-enum-class: Access
+          x-class: Access
+        paths:
+          type: array
+          items:
+            type: string
+            x-class: String
+          x-class: List
+        exclude:
+          type: array
+          items:
+            type: string
+            x-class: String
+          x-class: List
+        reports:
+          type: object
+          additionalProperties:
+            type: object
+            x-class: Serializable
+          x-class: Map
+        expireIn:
+          type: string
+          x-class: PeriodDuration
+        exposeAs:
+          type: string
+          x-class: String
+    Cache:
+      properties:
+        key:
+          $ref: '#/components/schemas/CacheKey'
+        untracked:
+          type: boolean
+          x-class: Boolean
+        unprotect:
+          type: boolean
+          x-class: Boolean
+        when:
+          type: string
+          enum:
+            - always
+            - on_success
+            - on_failure
+          x-enum-full-class: org.febit.libci.core.spec.JobSpec.CacheWhen
+          x-enum-class: CacheWhen
+          x-class: CacheWhen
+        policy:
+          type: string
+          enum:
+            - pull
+            - push
+            - pull-push
+          x-enum-full-class: org.febit.libci.core.spec.JobSpec.CachePolicy
+          x-enum-class: CachePolicy
+          x-class: CachePolicy
+        paths:
+          type: array
+          items:
+            type: string
+            x-class: String
+          x-class: List
+        fallbackKeys:
+          type: array
+          items:
+            type: string
+            x-class: String
+          x-class: List
+    CacheKey:
+      properties:
+        value:
+          type: string
+          x-class: String
+        prefix:
+          type: string
+          x-class: String
+        files:
+          type: array
+          items:
+            type: string
+            x-class: String
+          x-class: List
+    Env:
+      properties:
+        name:
+          type: string
+          x-class: String
+        action:
+          type: string
+          enum:
+            - start
+            - prepare
+            - stop
+            - verify
+            - access
+          x-enum-full-class: org.febit.libci.core.spec.JobSpec.EnvAction
+          x-enum-class: EnvAction
+          x-class: EnvAction
+        deploymentTier:
+          type: string
+          x-class: String
+        url:
+          type: string
+          x-class: String
+        onStop:
+          type: string
+          x-class: String
+        autoStopIn:
+          type: string
+          x-class: PeriodDuration
+        kubernetes:
+          $ref: '#/components/schemas/EnvKubernetes'
+    EnvKubernetes:
+      properties:
+        agent:
+          type: string
+          x-class: String
+        namespace:
+          type: string
+          x-class: String
+        fluxResourcePath:
+          type: string
+          x-class: String
+    Func:
+      properties:
+        name:
+          type: string
+          x-class: String
+        script:
+          type: string
+          x-class: String
+        func:
+          type: string
+          x-class: String
+        inputs:
+          type: object
+          additionalProperties:
+            type: string
+            x-class: String
+          x-class: Map
+        env:
+          type: object
+          additionalProperties:
+            type: string
+            x-class: String
+          x-class: Map
+    Hooks:
+      properties:
+        preGetSourcesScript:
+          type: array
+          items:
+            type: string
+            x-class: String
+          x-class: List
+    IDefined:
+      properties:
+        'null':
+          $ref: '#/components/schemas/VarsHeap<Object>'
+    IResponse<PipelinePlanRawVO>:
+      properties:
+        success:
+          type: boolean
+          x-class: boolean
+        code:
+          type: string
+          x-class: String
+        message:
+          type: string
+          x-class: String
+        timestamp:
+          type: string
+          format: date-time
+          x-class: Instant
+        data:
+          $ref: '#/components/schemas/PipelinePlanRawVO'
+    IVariable: {}
+    IdToken:
+      properties:
+        aud:
+          type: array
+          items:
+            type: string
+            x-class: String
+          x-class: List
+    Image:
+      properties:
+        name:
+          type: string
+          x-class: String
+        pullPolicy:
+          type: array
+          items:
+            type: string
+            enum:
+              - always
+              - if-not-present
+              - never
+            x-enum-full-class: org.febit.libci.core.spec.JobSpec.ImagePullPolicy
+            x-enum-class: ImagePullPolicy
+            x-class: ImagePullPolicy
+          x-class: List
+        docker:
+          $ref: '#/components/schemas/ImageDocker'
+        kubernetes:
+          $ref: '#/components/schemas/ImageKubernetes'
+        entrypoint:
+          type: array
+          items:
+            type: string
+            x-class: String
+          x-class: List
+    ImageDocker:
+      properties:
+        platform:
+          type: string
+          x-class: String
+        user:
+          type: string
+          x-class: String
+    ImageKubernetes:
+      properties:
+        user:
+          type: string
+          x-class: String
+    Inherit:
+      properties:
+        default:
+          type: object
+          x-class: InheritPolicy
+        variables:
+          type: object
+          x-class: InheritPolicy
+    JobDependency:
+      properties:
+        scope:
+          type: string
+          enum:
+            - EARLIER_STAGE
+            - SAME_OR_EARLIER_STAGE
+            - PROJECT
+            - PIPELINE
+          x-enum-full-class: org.febit.libci.runtime.plan.JobDependency.Scope
+          x-enum-class: Scope
+          x-class: Scope
+        job:
+          type: string
+          x-class: String
+        project:
+          type: string
+          x-class: String
+        ref:
+          type: string
+          x-class: String
+        pipeline:
+          type: string
+          x-class: String
+        parallel:
+          $ref: '#/components/schemas/Parallel'
+        optional:
+          type: boolean
+          x-class: boolean
+        artifacts:
+          type: boolean
+          x-class: boolean
+    JobPlan:
+      properties:
+        iid:
+          type: integer
+          format: int32
+          x-class: int
+        stageIid:
+          type: integer
+          format: int32
+          x-class: int
+        matrixIid:
+          type: integer
+          format: int32
+          x-class: int
+        matrixTotal:
+          type: integer
+          format: int32
+          x-class: int
+        name:
+          type: string
+          x-class: String
+        slug:
+          type: string
+          x-class: String
+        spec:
+          $ref: '#/components/schemas/JobSpec'
+        vars:
+          $ref: '#/components/schemas/VarsHeap<Object>'
+        matrixVars:
+          type: object
+          additionalProperties:
+            type: string
+            x-class: String
+          x-class: Map
+        dependencies:
+          type: array
+          items:
+            $ref: '#/components/schemas/JobDependency'
+          x-class: List
+    JobRelation:
+      properties:
+        job:
+          type: integer
+          format: int32
+          x-class: int
+        dependsOn:
+          type: integer
+          format: int32
+          x-class: int
+        optional:
+          type: boolean
+          x-class: boolean
+        artifacts:
+          type: boolean
+          x-class: boolean
+    JobRuleVariable:
+      properties:
+        value:
+          type: string
+          x-class: String
+    JobSpec:
+      properties:
+        name:
+          type: string
+          x-class: String
+        stage:
+          type: string
+          x-class: String
+        image:
+          $ref: '#/components/schemas/Image'
+        services:
+          type: array
+          items:
+            $ref: '#/components/schemas/Service'
+          x-class: List
+        tags:
+          type: array
+          items:
+            type: string
+            x-class: String
+          x-class: List
+        inherit:
+          $ref: '#/components/schemas/Inherit'
+        timeout:
+          type: string
+          x-class: PeriodDuration
+        when:
+          type: string
+          enum:
+            - on_success
+            - manual
+            - always
+            - on_failure
+            - delayed
+            - never
+          x-enum-full-class: org.febit.libci.core.spec.JobSpec.When
+          x-enum-class: When
+          x-class: When
+        allow_failure:
+          $ref: '#/components/schemas/AllowFailure'
+        retry:
+          $ref: '#/components/schemas/Retry'
+        id_tokens:
+          type: object
+          additionalProperties:
+            $ref: '#/components/schemas/IdToken'
+          properties:
+            empty:
+              type: boolean
+              x-class: boolean
+          x-class: IdTokens
+        parallel:
+          $ref: '#/components/schemas/Parallel'
+        before_script:
+          type: array
+          items:
+            type: string
+            x-class: String
+          x-class: List
+        script:
+          type: array
+          items:
+            type: string
+            x-class: String
+          x-class: List
+        after_script:
+          type: array
+          items:
+            type: string
+            x-class: String
+          x-class: List
+        start_in:
+          type: string
+          x-class: PeriodDuration
+        hooks:
+          $ref: '#/components/schemas/Hooks'
+        interruptible:
+          type: boolean
+          x-class: Boolean
+        run:
+          type: array
+          items:
+            $ref: '#/components/schemas/Func'
+          x-class: List
+        variables:
+          type: object
+          additionalProperties:
+            $ref: '#/components/schemas/IVariable'
+          properties:
+            empty:
+              type: boolean
+              x-class: boolean
+          x-class: VariablesSpec
+        environment:
+          $ref: '#/components/schemas/Env'
+        coverage:
+          type: string
+          x-class: String
+        resource_group:
+          type: string
+          x-class: String
+        manual_confirmation:
+          type: string
+          x-class: String
+        artifacts:
+          $ref: '#/components/schemas/ArtifactsSpec'
+        cache:
+          $ref: '#/components/schemas/Cache'
+        release:
+          $ref: '#/components/schemas/Release'
+        trigger:
+          $ref: '#/components/schemas/Trigger'
+        secrets:
+          type: object
+          additionalProperties:
+            $ref: '#/components/schemas/Secret'
+          properties:
+            empty:
+              type: boolean
+              x-class: boolean
+          x-class: Secrets
+        pages:
+          $ref: '#/components/schemas/Pages'
+        rules:
+          type: array
+          items:
+            $ref: '#/components/schemas/Rule'
+          x-class: List
+        needs:
+          type: array
+          items:
+            $ref: '#/components/schemas/Need'
+          x-class: List
+        dependencies:
+          type: array
+          items:
+            type: string
+            x-class: String
+          x-class: List
+    Need:
+      properties:
+        project:
+          type: string
+          x-class: String
+        ref:
+          type: string
+          x-class: String
+        pipeline:
+          type: string
+          x-class: String
+        job:
+          type: string
+          x-class: String
+        parallel:
+          $ref: '#/components/schemas/Parallel'
+        artifacts:
+          type: boolean
+          x-class: Boolean
+        optional:
+          type: boolean
+          x-class: Boolean
+    Pages:
+      properties:
+        enabled:
+          type: boolean
+          x-class: Boolean
+        publish:
+          type: string
+          x-class: String
+        pathPrefix:
+          type: string
+          x-class: String
+        expireIn:
+          type: string
+          x-class: PeriodDuration
+    Parallel:
+      properties:
+        matrix:
+          type: array
+          items:
+            $ref: '#/components/schemas/ParallelMatrix'
+          x-class: List
+    ParallelMatrix:
+      type: object
+      additionalProperties:
+        type: array
+        items:
+          type: string
+          x-class: String
+        x-class: List
+      properties:
+        empty:
+          type: boolean
+          x-class: boolean
+      x-class: ParallelMatrix
+    PipelinePlanRawVO:
+      properties:
+        stages:
+          type: array
+          items:
+            $ref: '#/components/schemas/StagePlanVO'
+          x-class: List
+        jobs:
+          type: array
+          items:
+            $ref: '#/components/schemas/JobPlan'
+          x-class: List
+        relations:
+          type: array
+          items:
+            $ref: '#/components/schemas/JobRelation'
+          x-class: List
+    Release:
+      properties:
+        tagName:
+          type: string
+          x-class: String
+        tagMessage:
+          type: string
+          x-class: String
+        name:
+          type: string
+          x-class: String
+        description:
+          type: string
+          x-class: String
+        ref:
+          type: string
+          x-class: String
+        milestones:
+          type: array
+          items:
+            type: string
+            x-class: String
+          x-class: List
+        releasedAt:
+          type: string
+          x-class: String
+        assets:
+          $ref: '#/components/schemas/ReleaseAssets'
+    ReleaseAssetLink:
+      properties:
+        name:
+          type: string
+          x-class: String
+        url:
+          type: string
+          x-class: String
+        filepath:
+          type: string
+          x-class: String
+        linkType:
+          type: string
+          enum:
+            - other
+            - runbook
+            - image
+            - package
+          x-enum-full-class: org.febit.libci.core.spec.JobSpec.ReleaseAssetLinkType
+          x-enum-class: ReleaseAssetLinkType
+          x-class: ReleaseAssetLinkType
+    ReleaseAssets:
+      properties:
+        links:
+          type: array
+          items:
+            $ref: '#/components/schemas/ReleaseAssetLink'
+          x-class: List
+    Retry:
+      properties:
+        max:
+          type: integer
+          format: int32
+          x-class: Integer
+        when:
+          type: array
+          items:
+            type: string
+            enum:
+              - always
+              - unknown_failure
+              - script_failure
+              - api_failure
+              - stuck_or_timeout_failure
+              - runner_system_failure
+              - runner_unsupported
+              - stale_schedule
+              - job_execution_timeout
+              - archived_failure
+              - unmet_prerequisites
+              - scheduler_failure
+              - data_integrity_failure
+            x-enum-full-class: org.febit.libci.core.spec.JobSpec.RetryWhen
+            x-enum-class: RetryWhen
+            x-class: RetryWhen
+          x-class: List
+        exitCodes:
+          type: array
+          items:
+            type: integer
+            format: int32
+            x-class: Integer
+          x-class: List
+    Rule:
+      properties:
+        if:
+          type: string
+          x-class: String
+        changes:
+          $ref: '#/components/schemas/RuleChangesSpec'
+        exists:
+          $ref: '#/components/schemas/RuleExistsSpec'
+        when:
+          type: string
+          enum:
+            - on_success
+            - manual
+            - always
+            - on_failure
+            - delayed
+            - never
+          x-enum-full-class: org.febit.libci.core.spec.JobSpec.When
+          x-enum-class: When
+          x-class: When
+        allowFailure:
+          $ref: '#/components/schemas/AllowFailure'
+        needs:
+          type: array
+          items:
+            $ref: '#/components/schemas/Need'
+          x-class: List
+        variables:
+          type: object
+          additionalProperties:
+            $ref: '#/components/schemas/JobRuleVariable'
+          properties:
+            empty:
+              type: boolean
+              x-class: boolean
+          x-class: VariablesSpec
+        interruptible:
+          type: boolean
+          x-class: Boolean
+    RuleChangesSpec:
+      properties:
+        paths:
+          type: array
+          items:
+            type: string
+            x-class: String
+          x-class: List
+        compareTo:
+          type: string
+          x-class: String
+    RuleExistsSpec:
+      properties:
+        paths:
+          type: array
+          items:
+            type: string
+            x-class: String
+          x-class: List
+        project:
+          type: string
+          x-class: String
+        ref:
+          type: string
+          x-class: String
+    Secret:
+      properties:
+        vault:
+          $ref: '#/components/schemas/SecretVault'
+        gcpSecretManager:
+          $ref: '#/components/schemas/SecretGcpSecretManager'
+        azureKeyVault:
+          $ref: '#/components/schemas/SecretAzureKeyVault'
+        file:
+          type: boolean
+          x-class: Boolean
+        token:
+          type: string
+          x-class: String
+    SecretAzureKeyVault:
+      properties:
+        name:
+          type: string
+          x-class: String
+        version:
+          type: string
+          x-class: String
+    SecretGcpSecretManager:
+      properties:
+        name:
+          type: string
+          x-class: String
+        version:
+          type: string
+          x-class: String
+    SecretVault:
+      properties:
+        secret:
+          type: string
+          x-class: String
+        engine:
+          $ref: '#/components/schemas/SecretVaultEngine'
+        path:
+          type: string
+          x-class: String
+        field:
+          type: string
+          x-class: String
+    SecretVaultEngine:
+      properties:
+        name:
+          type: string
+          x-class: String
+        path:
+          type: string
+          x-class: String
+    Service:
+      properties:
+        name:
+          type: string
+          x-class: String
+        alias:
+          type: array
+          items:
+            type: string
+            x-class: String
+          x-class: List
+        entrypoint:
+          type: array
+          items:
+            type: string
+            x-class: String
+          x-class: List
+        command:
+          type: array
+          items:
+            type: string
+            x-class: String
+          x-class: List
+    StagePlanVO:
+      properties:
+        iid:
+          type: integer
+          format: int32
+          x-class: Integer
+        name:
+          type: string
+          x-class: String
+        slug:
+          type: string
+          x-class: String
+    Trigger:
+      properties:
+        project:
+          type: string
+          x-class: String
+        branch:
+          type: string
+          x-class: String
+        include:
+          type: array
+          items:
+            $ref: '#/components/schemas/TriggerInclude'
+          x-class: List
+        strategy:
+          type: string
+          enum:
+            - depend
+            - mirror
+          x-enum-full-class: org.febit.libci.core.spec.JobSpec.TriggerStrategy
+          x-enum-class: TriggerStrategy
+          x-class: TriggerStrategy
+        forward:
+          $ref: '#/components/schemas/TriggerForward'
+        inputs:
+          type: object
+          additionalProperties:
+            type: object
+            x-class: Object
+          x-class: Map
+    TriggerForward:
+      properties:
+        yamlVariables:
+          type: boolean
+          x-class: Boolean
+        pipelineVariables:
+          type: boolean
+          x-class: Boolean
+    TriggerInclude:
+      properties:
+        local:
+          type: string
+          x-class: String
+        project:
+          type: string
+          x-class: String
+        ref:
+          type: string
+          x-class: String
+        file:
+          type: array
+          items:
+            type: string
+            x-class: String
+          x-class: List
+        template:
+          type: string
+          x-class: String
+        artifact:
+          type: string
+          x-class: String
+        job:
+          type: string
+          x-class: String
+        inputs:
+          type: object
+          additionalProperties:
+            type: object
+            x-class: Object
+          x-class: Map
+    VariablesSpec<IVariable>:
+      type: object
+      additionalProperties:
+        $ref: '#/components/schemas/IVariable'
+      properties:
+        empty:
+          type: boolean
+          x-class: boolean
+      x-class: VariablesSpec
+    VarsHeap<Object>:
+      properties:
+        'null':
+          $ref: '#/components/schemas/IDefined'
+    IResponse<Map<String,Object>>:
+      properties:
+        success:
+          type: boolean
+          x-class: boolean
+        code:
+          type: string
+          x-class: String
+        message:
+          type: string
+          x-class: String
+        timestamp:
+          type: string
+          format: date-time
+          x-class: Instant
+        data:
+          type: object
+          additionalProperties:
+            type: object
+            x-class: Object
+          x-class: Map
+    AutoCancel:
+      properties:
+        onNewCommit:
+          type: string
+          enum:
+            - conservative
+            - interruptible
+            - none
+          x-enum-full-class: org.febit.libci.core.spec.WorkflowSpec.AutoCancel.OnNewCommit
+          x-enum-class: OnNewCommit
+          x-class: OnNewCommit
+        onJobFailure:
+          type: string
+          enum:
+            - all
+            - none
+          x-enum-full-class: org.febit.libci.core.spec.WorkflowSpec.AutoCancel.OnJobFailure
+          x-enum-class: OnJobFailure
+          x-class: OnJobFailure
+    IResponse<Profile>:
+      properties:
+        success:
+          type: boolean
+          x-class: boolean
+        code:
+          type: string
+          x-class: String
+        message:
+          type: string
+          x-class: String
+        timestamp:
+          type: string
+          format: date-time
+          x-class: Instant
+        data:
+          $ref: '#/components/schemas/Profile'
+    Profile:
+      properties:
+        variables:
+          $ref: '#/components/schemas/VariablesSpec<IVariable>'
+        workflow:
+          $ref: '#/components/schemas/WorkflowSpec'
+        stages:
+          type: array
+          items:
+            type: string
+            x-class: String
+          x-class: List
+        jobs:
+          type: object
+          additionalProperties:
+            $ref: '#/components/schemas/JobSpec'
+          x-class: SortedMap
+    WorkflowSpec:
+      properties:
+        name:
+          type: string
+          x-class: String
+        autoCancel:
+          $ref: '#/components/schemas/AutoCancel'
+        rules:
+          type: array
+          items:
+            $ref: '#/components/schemas/Rule'
+          x-class: List
+    IResponse<JobAttemptStub>:
+      properties:
+        success:
+          type: boolean
+          x-class: boolean
+        code:
+          type: string
+          x-class: String
+        message:
+          type: string
+          x-class: String
+        timestamp:
+          type: string
+          format: date-time
+          x-class: Instant
+        data:
+          $ref: '#/components/schemas/JobAttemptStub'
+    JobAttemptStub:
+      properties:
+        pipelineId:
+          type: integer
+          format: int64
+          x-class: long
+        stageIid:
+          type: integer
+          format: int32
+          x-class: int
+        jobIid:
+          type: integer
+          format: int32
+          x-class: int
+        attempt:
+          type: integer
+          format: int32
+          x-class: int
+    IResponse<JobClaimVO>:
+      properties:
+        success:
+          type: boolean
+          x-class: boolean
+        code:
+          type: string
+          x-class: String
+        message:
+          type: string
+          x-class: String
+        timestamp:
+          type: string
+          format: date-time
+          x-class: Instant
+        data:
+          $ref: '#/components/schemas/JobClaimVO'
+    JobClaimVO:
+      properties:
+        job:
+          $ref: '#/components/schemas/JobStateVO'
+        rejected:
+          type: string
+          enum:
+            - NOT_FOUND
+            - NOT_SCHEDULED
+            - CAS_CONFLICT
+          x-enum-full-class: org.febit.libci.platform.workflow.contract.model.JobClaimResult.Rejected
+          x-enum-class: Rejected
+          x-class: Rejected
+    JobStateVO:
+      properties:
+        iid:
+          type: integer
+          format: int32
+          x-class: Integer
+        attempt:
+          type: integer
+          format: int32
+          x-class: int
+        pipelineId:
+          type: integer
+          format: int64
+          x-class: Long
+        jobId:
+          type: integer
+          format: int64
+          x-class: Long
+        stageIid:
+          type: integer
+          format: int32
+          x-class: Integer
+        status:
+          type: string
+          enum:
+            - created
+            - manual
+            - pending
+            - preparing
+            - scheduled
+            - delayed
+            - running
+            - canceling
+            - skipped
+            - canceled
+            - failed
+            - success
+          x-enum-full-class: org.febit.libci.platform.common.domain.job.JobAttemptStatus
+          x-enum-class: JobAttemptStatus
+          x-class: JobAttemptStatus
+        runnerId:
+          type: integer
+          format: int64
+          x-class: Long
+        startedAt:
+          type: string
+          format: date-time
+          x-class: Instant
+        completedAt:
+          type: string
+          format: date-time
+          x-class: Instant
+        scheduledAt:
+          type: string
+          format: date-time
+          x-class: Instant
+        exitCode:
+          type: integer
+          format: int32
+          x-class: Integer
+        failureReason:
+          type: string
+          x-class: String
+        revision:
+          type: integer
+          format: int64
+          x-class: Long
+    JobReport:
+      properties:
+        stub:
+          $ref: '#/components/schemas/JobAttemptStub'
+        status:
+          type: string
+          enum:
+            - created
+            - manual
+            - pending
+            - preparing
+            - scheduled
+            - delayed
+            - running
+            - canceling
+            - skipped
+            - canceled
+            - failed
+            - success
+          x-enum-full-class: org.febit.libci.platform.common.domain.job.JobAttemptStatus
+          x-enum-class: JobAttemptStatus
+          x-class: JobAttemptStatus
+        completedAt:
+          type: string
+          format: date-time
+          x-class: Instant
+        runner:
+          $ref: '#/components/schemas/RunnerStub'
+        failureReason:
+          type: string
+          x-class: String
+        exitCode:
+          type: integer
+          format: int32
+          x-class: Integer
+        traceChecksum:
+          type: string
+          x-class: String
+        traceSizeBytes:
+          type: integer
+          format: int64
+          x-class: Long
+    RunnerStub:
+      properties:
+        id:
+          type: integer
+          format: int64
+          x-class: long
+    IResponse<Boolean>:
+      properties:
+        success:
+          type: boolean
+          x-class: boolean
+        code:
+          type: string
+          x-class: String
+        message:
+          type: string
+          x-class: String
+        timestamp:
+          type: string
+          format: date-time
+          x-class: Instant
+        data:
+          type: boolean
+          x-class: Boolean
+    IResponse<PipelineStateVO>:
+      properties:
+        success:
+          type: boolean
+          x-class: boolean
+        code:
+          type: string
+          x-class: String
+        message:
+          type: string
+          x-class: String
+        timestamp:
+          type: string
+          format: date-time
+          x-class: Instant
+        data:
+          $ref: '#/components/schemas/PipelineStateVO'
+    PipelineStateVO:
+      properties:
+        pipelineId:
+          type: integer
+          format: int64
+          x-class: Long
+        status:
+          type: string
+          enum:
+            - created
+            - running
+            - retry_resetting
+            - canceling
+            - success
+            - failed
+            - canceled
+          x-enum-full-class: org.febit.libci.platform.common.domain.pipeline.PipelineStatus
+          x-enum-class: PipelineStatus
+          x-class: PipelineStatus
+        stageCount:
+          type: integer
+          format: int32
+          x-class: int
+        stageIid:
+          type: integer
+          format: int32
+          x-class: int
+        initiatedAt:
+          type: string
+          format: date-time
+          x-class: Instant
+        startedAt:
+          type: string
+          format: date-time
+          x-class: Instant
+        completedAt:
+          type: string
+          format: date-time
+          x-class: Instant
+        revision:
+          type: integer
+          format: int64
+          x-class: Long
+    IResponse<List<StageStateVO>>:
+      properties:
+        success:
+          type: boolean
+          x-class: boolean
+        code:
+          type: string
+          x-class: String
+        message:
+          type: string
+          x-class: String
+        timestamp:
+          type: string
+          format: date-time
+          x-class: Instant
+        data:
+          type: array
+          items:
+            $ref: '#/components/schemas/StageStateVO'
+          x-class: List
+    StageStateVO:
+      properties:
+        iid:
+          type: integer
+          format: int32
+          x-class: Integer
+        status:
+          type: string
+          enum:
+            - waiting
+            - running
+            - canceling
+            - skipped
+            - canceled
+            - failed
+            - success
+          x-enum-full-class: org.febit.libci.platform.common.domain.stage.StageStatus
+          x-enum-class: StageStatus
+          x-class: StageStatus
+        startedAt:
+          type: string
+          format: date-time
+          x-class: Instant
+        completedAt:
+          type: string
+          format: date-time
+          x-class: Instant
+        revision:
+          type: integer
+          format: int64
+          x-class: Long
+    IResponse<StageStateVO>:
+      properties:
+        success:
+          type: boolean
+          x-class: boolean
+        code:
+          type: string
+          x-class: String
+        message:
+          type: string
+          x-class: String
+        timestamp:
+          type: string
+          format: date-time
+          x-class: Instant
+        data:
+          $ref: '#/components/schemas/StageStateVO'
+    IResponse<List<JobStateVO>>:
+      properties:
+        success:
+          type: boolean
+          x-class: boolean
+        code:
+          type: string
+          x-class: String
+        message:
+          type: string
+          x-class: String
+        timestamp:
+          type: string
+          format: date-time
+          x-class: Instant
+        data:
+          type: array
+          items:
+            $ref: '#/components/schemas/JobStateVO'
+          x-class: List
+    IResponse<JobStateVO>:
+      properties:
+        success:
+          type: boolean
+          x-class: boolean
+        code:
+          type: string
+          x-class: String
+        message:
+          type: string
+          x-class: String
+        timestamp:
+          type: string
+          format: date-time
+          x-class: Instant
+        data:
+          $ref: '#/components/schemas/JobStateVO'
+    IResponse<ScheduledJobPage>:
+      properties:
+        success:
+          type: boolean
+          x-class: boolean
+        code:
+          type: string
+          x-class: String
+        message:
+          type: string
+          x-class: String
+        timestamp:
+          type: string
+          format: date-time
+          x-class: Instant
+        data:
+          $ref: '#/components/schemas/ScheduledJobPage'
+    ScheduledJobPage:
+      properties:
+        rows:
+          type: array
+          items:
+            $ref: '#/components/schemas/JobStateVO'
+          x-class: List
+        nextAfter:
+          type: string
+          x-class: String
+        revision:
+          type: integer
+          format: int64
+          x-class: long
+    IResponse<PipelinePage>:
+      properties:
+        success:
+          type: boolean
+          x-class: boolean
+        code:
+          type: string
+          x-class: String
+        message:
+          type: string
+          x-class: String
+        timestamp:
+          type: string
+          format: date-time
+          x-class: Instant
+        data:
+          $ref: '#/components/schemas/PipelinePage'
+    PipelinePage:
+      properties:
+        rows:
+          type: array
+          items:
+            $ref: '#/components/schemas/PipelineStateVO'
+          x-class: List
+        nextAfter:
+          type: string
+          x-class: String
+    IResponse<Long>:
+      properties:
+        success:
+          type: boolean
+          x-class: boolean
+        code:
+          type: string
+          x-class: String
+        message:
+          type: string
+          x-class: String
+        timestamp:
+          type: string
+          format: date-time
+          x-class: Instant
+        data:
+          type: integer
+          format: int64
+          x-class: Long
+    AppAuthImpl:
+      properties:
+        sid:
+          type: integer
+          format: int64
+          x-class: Long
+        identifier:
+          type: string
+          x-class: String
+        displayName:
+          type: string
+          x-class: String
+        kind:
+          type: string
+          enum:
+            - USER
+            - BOT
+            - RUNNER
+            - RUNNER_JOB
+            - INTERNAL
+            - GIT_WEBHOOK
+            - EXTERNAL
+          x-enum-full-class: org.febit.libci.platform.common.domain.auth.SubjectKind
+          x-enum-class: SubjectKind
+          x-class: SubjectKind
+        attrs:
+          $ref: '#/components/schemas/AuthAttrs'
+        expireAt:
+          type: string
+          format: date-time
+          x-class: Instant
+    AuthAttrs:
+      properties:
+        jid:
+          type: integer
+          format: int64
+          x-class: Long
+        jattempt:
+          type: integer
+          format: int32
+          x-class: Integer
+        gitrepo:
+          type: integer
+          format: int64
+          x-class: Long
+        wv:
+          type: integer
+          format: int32
+          x-class: Integer
+        cid:
+          type: integer
+          format: int64
+          x-class: Long
+    IResponse<AppAuthImpl>:
+      properties:
+        success:
+          type: boolean
+          x-class: boolean
+        code:
+          type: string
+          x-class: String
+        message:
+          type: string
+          x-class: String
+        timestamp:
+          type: string
+          format: date-time
+          x-class: Instant
+        data:
+          $ref: '#/components/schemas/AppAuthImpl'
+    IResponse<String>:
+      properties:
+        success:
+          type: boolean
+          x-class: boolean
+        code:
+          type: string
+          x-class: String
+        message:
+          type: string
+          x-class: String
+        timestamp:
+          type: string
+          format: date-time
+          x-class: Instant
+        data:
+          type: string
+          x-class: String
+  securitySchemes:
+    Bearer:
+      type: apiKey
+      name: Authorization
+      in: header

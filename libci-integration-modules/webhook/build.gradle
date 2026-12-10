@@ -1,0 +1,17 @@
+plugins {
+  id 'java-library'
+}
+
+dependencies {
+  implementation project(':libci-common')
+  implementation project(':libci-workflow-client')
+  implementation project(':libci-workflow-contract')
+
+  implementation 'io.micrometer:micrometer-core'
+
+  implementation 'org.febit:febit-commons-rabbit'
+  implementation 'org.springframework:spring-webmvc'
+  implementation 'org.springframework.boot:spring-boot'
+
+  testImplementation project(':libci-test-support')
+}

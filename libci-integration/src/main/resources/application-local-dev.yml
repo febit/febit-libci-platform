@@ -1,0 +1,4 @@
+spring.config.import:
+  - 'file:devenv/application-devenv.yml'
+
+management.server.port: 8994

@@ -1,0 +1,21 @@
+plugins {
+  id 'java'
+}
+
+dependencies {
+  testImplementation libs.archunit.junit5
+
+  [
+      ':libci-common',
+      ':libci-test-support',
+      ':libci-boot',
+      ':libci-clients',
+      ':libci-workflow-contract',
+      ':libci-workflow-client',
+      ':libci-workflow',
+      ':libci-console',
+      ':libci-webhook',
+      ':libci-runner-coordinator',
+      ':libci-integration',
+  ].each { testImplementation project(it) }
+}

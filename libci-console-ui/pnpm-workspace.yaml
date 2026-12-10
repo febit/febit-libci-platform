@@ -1,0 +1,7 @@
+allowBuilds:
+  simple-git-hooks: true
+  vue-demi: false
+
+overrides:
+  "typescript": "npm:typescript-native-bridge@6.0.3-bridge.18.tsgo.7.0.2"
+  "source-map-js@<1.2.2": 1.2.2

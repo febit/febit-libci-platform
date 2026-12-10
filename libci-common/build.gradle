@@ -1,0 +1,237 @@
+import org.febit.boot.devkit.jooq.gradle.container.DbType
+
+plugins {
+  id 'java-library'
+  alias libs.plugins.febit.boot.jooq
+  alias libs.plugins.febit.boot.flyway
+}
+
+def PKG = "org.febit.libci.platform"
+def DB_MIGRATION_DIR = file("${rootDir}/db/migration")
+
+febitFlyway {
+  excludeTask '.*-(baseline|undo|repair)-.*'
+  excludeTask '.*-(prod|pre|uat|unit-test)'
+
+  applicationPropsDir.set(file(
+      "${rootDir}/devenv"
+  ))
+  migrationsDirs.set([
+      "filesystem:${DB_MIGRATION_DIR}"
+  ])
+}
+
+codegenJooq {
+  def DOMAIN_PKG = "${PKG}.common.domain"
+  def LIBCI_PLAN_PKG = "org.febit.libci.runtime.plan"
+  def LIBCI_SPEC_PKG = "org.febit.libci.core.spec"
+
+  containerDatabase {
+    type = DbType.POSTGRES
+    // Debian image with pg_uuidv7/pg_partman;
+    image = 'febit/libci-postgres:18-devenv'
+  }
+
+  includeSchema = "iam"
+  includeSchema = "git"
+  includeSchema = "ci"
+  includeSchema = "log"
+  includeSchema = "workflow"
+
+  // pg_partman partitions are runtime artifacts, not part of the JOOQ model.
+  excludes = '.*(sys_audit|project_activity|git_event_log)_(p[0-9]{8}|default)'
+
+  migrationsDir "filesystem:${DB_MIGRATION_DIR}"
+
+  targetPackage = "${PKG}.jmodel"
+  generate = {
+    springAnnotations = true
+  }
+
+  forcedTypes {
+    timeToInstant()
+    add({
+      userType = "${LIBCI_SPEC_PKG}.JobSpec"
+      converter = "org.febit.libci.platform.common.jooq.LibciSpecConverter.forBean(${LIBCI_SPEC_PKG}.JobSpec.class)"
+      includeExpression = ".*\\.job_plan\\.spec"
+    })
+    // iam
+    mapping([
+        account           : [
+            status     : "enum: ${DOMAIN_PKG}.account.AccountStatus",
+            kind       : "enum: ${DOMAIN_PKG}.account.AccountKind",
+            avatar_meta: "json: ${DOMAIN_PKG}.avatar.AvatarMeta",
+            mfa_secret : "json: ${DOMAIN_PKG}.crypto.CipherPayload",
+        ],
+        issued_credential : [
+            subject_type: "enum: ${DOMAIN_PKG}.iam.IssuedCredentialSubjectType",
+            scope_type  : "enum: ${DOMAIN_PKG}.iam.IssuedCredentialScope",
+        ],
+        project_space     : [
+            visibility : "enum: ${DOMAIN_PKG}.access.Visibility",
+            avatar_meta: "json: ${DOMAIN_PKG}.avatar.AvatarMeta",
+        ],
+        project           : [
+            visibility : "enum: ${DOMAIN_PKG}.access.Visibility",
+            avatar_meta: "json: ${DOMAIN_PKG}.avatar.AvatarMeta",
+        ],
+        project_member    : [
+            roles: "json: List<${DOMAIN_PKG}.access.ProjectRole>",
+        ],
+        pin               : [
+            target_type: "enum: ${DOMAIN_PKG}.pin.PinTargetType",
+            targets    : "json: Object",
+        ],
+    ])
+
+    // git
+    mapping([
+        git_instance    : [
+            kind               : "enum: ${DOMAIN_PKG}.git.GitInstanceKind",
+            base_urls          : "json: ${DOMAIN_PKG}.git.GitInstanceBaseUrls",
+            admin_credential   : "json: ${DOMAIN_PKG}.git.GitInstanceAdminCredential",
+            oauth_credential   : "json: ${DOMAIN_PKG}.git.GitInstanceOauthCredential",
+            quick_link_config : "json: ${DOMAIN_PKG}.git.GitInstanceQuickLinkConfig",
+        ],
+        git_repo        : [
+            source_attrs       : "json: ${DOMAIN_PKG}.git.GitRepoSourceAttrs",
+            ssh_key_credential : "json: ${DOMAIN_PKG}.common.SshKeyCredential",
+            password_credential: "json: ${DOMAIN_PKG}.common.PasswordCredential",
+        ],
+        git_webhook: [
+            events      : "json: List<${DOMAIN_PKG}.git.event.GitEventKind>",
+            refs_include: "json: List<${DOMAIN_PKG}.ci.ProtectedRef>",
+            refs_exclude: "json: List<${DOMAIN_PKG}.ci.ProtectedRef>",
+        ],
+        git_commit      : [
+            stats: "json: ${DOMAIN_PKG}.git.CommitStats",
+        ],
+        git_ref         : [
+            kind: "enum: ${DOMAIN_PKG}.git.GitRefKind",
+        ],
+    ])
+
+    // ci
+    mapping([
+        ci_settings: [
+            key  : "enum: ${DOMAIN_PKG}.ci.CiOption",
+            value: "json: Object",
+        ],
+        ci_variable: [
+            scope          : "enum: ${DOMAIN_PKG}.ci.CiVariableScope",
+            kind           : "enum: ${DOMAIN_PKG}.ci.CiVariableKind",
+            encrypted_value: "json: ${DOMAIN_PKG}.crypto.CipherPayload",
+        ],
+        runner     : [
+            scope       : "enum: ${DOMAIN_PKG}.runner.RunnerScope",
+            access_level: "enum: ${DOMAIN_PKG}.runner.RunnerAccessLevel",
+            info        : "json: ${DOMAIN_PKG}.runner.RunnerInfo",
+            tags        : "json: List<String>",
+        ],
+    ])
+
+    // log
+    mapping([
+        project_activity: [
+            type       : "enum: ${DOMAIN_PKG}.activity.ProjectActivityType",
+            action     : "enum: ${DOMAIN_PKG}.operation.OperationAction",
+            outcome    : "enum: ${DOMAIN_PKG}.operation.OperationOutcome",
+            severity   : "enum: ${DOMAIN_PKG}.operation.OperationSeverity",
+            actor_type : "enum: ${DOMAIN_PKG}.operation.ActorType",
+            object_type: "enum: ${DOMAIN_PKG}.activity.ProjectActivityObjectType",
+            data       : "json: Map<String, Object>",
+        ],
+        sys_audit       : [
+            type       : "enum: ${DOMAIN_PKG}.audit.SysAuditType",
+            action     : "enum: ${DOMAIN_PKG}.operation.OperationAction",
+            outcome    : "enum: ${DOMAIN_PKG}.operation.OperationOutcome",
+            severity   : "enum: ${DOMAIN_PKG}.operation.OperationSeverity",
+            actor_type : "enum: ${DOMAIN_PKG}.operation.ActorType",
+            object_type: "enum: ${DOMAIN_PKG}.audit.SysAuditObjectType",
+            data       : "json: Map<String, Object>",
+        ],
+        git_event_log   : [
+            decision: "enum: ${DOMAIN_PKG}.git.event.GitEventDecision",
+            kind    : "enum: ${DOMAIN_PKG}.git.event.GitEventKind",
+        ],
+    ])
+
+    // workflow
+    mapping([
+        pipeline_plan: [
+            stages       : "json: List<${LIBCI_PLAN_PKG}.StagePlan>",
+            relations    : "json: List<${LIBCI_PLAN_PKG}.JobRelation>",
+            declared_vars: "json: Map<String, String>",
+            inputs       : "json: Map<String, String>",
+            options      : "json: ${DOMAIN_PKG}.pipeline.PipelinePlanOptions",
+            source       : "enum: ${DOMAIN_PKG}.pipeline.PipelineSource",
+        ],
+        job_plan     : [
+            dependencies: "json: List<${LIBCI_PLAN_PKG}.JobDependency>",
+            relations   : "json: List<${LIBCI_PLAN_PKG}.JobRelation>",
+            matrix_vars : "json: List<${DOMAIN_PKG}.job.JobVar>",
+            vars        : "json: List<${DOMAIN_PKG}.job.JobVar>",
+            attrs       : "json: ${DOMAIN_PKG}.job.JobAttrs",
+        ],
+        pipeline     : [
+            status: "enum: ${DOMAIN_PKG}.pipeline.PipelineStatus",
+        ],
+        stage        : [
+            status: "enum: ${DOMAIN_PKG}.stage.StageStatus",
+        ],
+        job_attempt  : [
+            status: "enum: ${DOMAIN_PKG}.job.JobAttemptStatus",
+        ],
+        job_artifact : [
+            dotenv_reports: "json: List<${DOMAIN_PKG}.artifact.DotenvReport>",
+        ],
+    ])
+  }
+}
+
+dependencyManagement {
+  imports {
+    mavenBom "${libs.febit.commons.deps.get()}"
+  }
+}
+
+configurations.testImplementation {
+  exclude group: "com.vaadin.external.google", module: "android-json"
+}
+
+tasks.named("generateJooq", {
+  inputDirs.set(files(DB_MIGRATION_DIR))
+  outputs.doNotCacheIf("Disable FROM-CACHE", { true })
+})
+
+dependencies {
+
+  api 'org.febit:febit-lang'
+  api 'org.febit:febit-commons-stuff'
+  api 'org.febit:febit-commons-jooq'
+  api 'org.febit.boot:febit-boot'
+
+  api(libs.libci.core, {
+    exclude group: 'org.eclipse.jgit', module: 'org.eclipse.jgit'
+  })
+
+  api 'jakarta.servlet:jakarta.servlet-api'
+  api 'jakarta.persistence:jakarta.persistence-api'
+
+  // Uuid7 (main) generates UUIDv7 via fasterxml; keep it explicit rather than relying on a transitive path.
+  implementation 'com.fasterxml.uuid:java-uuid-generator'
+
+  compileOnly 'org.febit:febit-commons-rabbit'
+  compileOnly 'org.springframework:spring-web'
+
+  codegenJooq 'org.slf4j:slf4j-simple'
+  codegenJooq 'org.postgresql:postgresql'
+
+  febitFlyway 'org.flywaydb:flyway-database-postgresql'
+  febitFlyway 'org.postgresql:postgresql'
+
+  testImplementation 'org.springframework.boot:spring-boot-web-server'
+  testImplementation 'org.springframework.boot:spring-boot-starter-validation'
+
+  testRuntimeOnly 'ch.qos.logback:logback-classic'
+}

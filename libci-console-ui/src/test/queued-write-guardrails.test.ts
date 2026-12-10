@@ -1,0 +1,60 @@
+/*
+ * Copyright 2026-present febit.org (support@febit.org)
+ *
+ * SPDX-License-Identifier: Apache-2.0
+ */
+// @vitest-environment node
+// A queued write that reads live props at execution time sends an old write to the newly selected entity.
+// The target id must be captured into the mutation payload when the action is enqueued.
+import { describe, expect, it } from "vitest";
+
+import { readSource, relPath, SRC, walkSource } from "./scan";
+
+const KNOWN_DRAWERS = [
+  "views/admin/components/AdminSpaceMembersDrawer.vue",
+  "views/admin/components/AdminProjectMembersDrawer.vue",
+];
+const DRAWERS = walkSource({ include: /\.vue$/ })
+  .map(file => relPath(file))
+  .filter(rel => {
+    const code = readSource(`${SRC}/${rel}`);
+    return (
+      /useMutation(?:<[^()]*>)?\s*\(/.test(code)
+      && /defineProps\s*</.test(code)
+      && /watch\s*\(\s*\(\)\s*=>\s*props\.(?:spaceId|projectId)/.test(code)
+    );
+  });
+
+describe("排队写护栏", () => {
+  it("扫描覆盖率自检：自动发现的范围包含两个共享抽屉", () => {
+    for (const rel of KNOWN_DRAWERS) {
+      expect(DRAWERS, `${rel} 未被目标切换扫描发现`).toContain(rel);
+    }
+    const fixture = "remove({ projectId: props.projectId, row })";
+    const args = /remove\(\{([^}]*)\}/.exec(fixture)?.[1] ?? "";
+    expect(args).toMatch(/(?:spaceId|projectId)\s*:\s*props\./);
+  });
+
+  it("成员写操作不得在 mutator 内直接读 props 归属", () => {
+    for (const rel of DRAWERS) {
+      const code = readSource(`${SRC}/${rel}`);
+      for (const api of ["patchMembers", "update", "remove", "batchRemove"]) {
+        const calls = [...code.matchAll(new RegExp(`${api}\\(\\{([^}]*)\\}`, "g"))];
+        for (const call of calls) {
+          const args = call[1]!;
+          expect(args, `${rel} → ${api} 仍在 mutator 内读动态 props`).not.toMatch(
+            /(?:spaceId|projectId)\s*:\s*props\./,
+          );
+        }
+      }
+    }
+  });
+
+  it("已知共享抽屉同时保留读归属和载荷归属两种形态", () => {
+    for (const rel of KNOWN_DRAWERS) {
+      const code = readSource(`${SRC}/${rel}`);
+      expect(code).toMatch(/(?:spaceId|projectId)\s*:\s*v\./);
+      expect(code).toMatch(/(?:spaceId|projectId)\s*:\s*props\.(?:spaceId|projectId)/);
+    }
+  });
+});

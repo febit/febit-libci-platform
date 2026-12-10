@@ -1,0 +1,11 @@
+spring.config.import:
+  - 'classpath:libci-config/common.yml'
+  - 'classpath:libci-console.yml'
+
+spring:
+  profiles.active: ${SPRING_PROFILES_ACTIVE:local,local-dev}
+  application:
+    name: libci-console
+
+server:
+  port: ${SERVER_PORT:8052}

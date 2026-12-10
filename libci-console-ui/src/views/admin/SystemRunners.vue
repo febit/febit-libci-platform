@@ -1,0 +1,22 @@
+<!--
+ Copyright 2026-present febit.org (support@febit.org)
+ SPDX-License-Identifier: Apache-2.0
+-->
+<script lang="ts" setup>
+import { useI18n } from "vue-i18n";
+import { usePageTitle } from "@/shared/composables/usePageTitle";
+
+const { t } = useI18n();
+
+usePageTitle(() => t("feat.systemRunner.title"));
+</script>
+
+<template>
+  <section class="libci-page admin-runner">
+    <PageHeader :desc="t('feat.systemRunner.desc')" :title="t('feat.systemRunner.title')" />
+
+    <div class="libci-panel libci-panel--table">
+      <RunnerTable scope="SYSTEM" />
+    </div>
+  </section>
+</template>

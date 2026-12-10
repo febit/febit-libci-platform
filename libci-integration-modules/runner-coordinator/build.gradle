@@ -1,0 +1,20 @@
+plugins {
+  id 'java-library'
+}
+
+dependencies {
+  implementation project(':libci-common')
+  implementation project(':libci-workflow-contract')
+  implementation project(':libci-workflow-client')
+
+  implementation 'com.h2database:h2'
+  implementation 'org.febit:febit-commons-rabbit'
+
+  implementation 'org.springframework:spring-tx'
+  implementation 'org.springframework:spring-webmvc'
+  implementation 'org.springframework.boot:spring-boot'
+
+  implementation libs.jetcache.starter.redis
+
+  testImplementation project(':libci-test-support')
+}

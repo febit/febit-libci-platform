@@ -1,0 +1,84 @@
+{
+  "generatedAt": "2026-11-16",
+  "note": "Coverage already reached per module / TOTAL; dropping below this file fails the gate (refresh with --update-baseline)",
+  "modules": {
+    "libci-arch-guard": {},
+    "libci-boot": {
+      "instruction": 75.8,
+      "branch": 77.8,
+      "line": 77.4,
+      "method": 75.1,
+      "class": 80.7
+    },
+    "libci-clients": {
+      "instruction": 96.3,
+      "branch": 88.2,
+      "line": 91.8,
+      "method": 87.1,
+      "class": 96.6
+    },
+    "libci-common": {
+      "instruction": 81.6,
+      "branch": 83.7,
+      "line": 81.4,
+      "method": 78.0,
+      "class": 76.0
+    },
+    "libci-console": {
+      "instruction": 77.9,
+      "branch": 74.6,
+      "line": 79.3,
+      "method": 73.4,
+      "class": 79.0
+    },
+    "libci-integration": {
+      "instruction": 0.0,
+      "branch": 0.0,
+      "line": 0.0,
+      "method": 0.0,
+      "class": 0.0
+    },
+    "libci-runner-coordinator": {
+      "instruction": 86.9,
+      "branch": 76.9,
+      "line": 88.2,
+      "method": 83.3,
+      "class": 76.6
+    },
+    "libci-webhook": {
+      "instruction": 84.4,
+      "branch": 96.8,
+      "line": 90.9,
+      "method": 77.8,
+      "class": 67.1
+    },
+    "libci-workflow": {
+      "instruction": 77.1,
+      "branch": 77.2,
+      "line": 77.9,
+      "method": 75.6,
+      "class": 79.9
+    },
+    "libci-workflow-client": {
+      "instruction": 71.6,
+      "branch": 81.2,
+      "line": 71.8,
+      "method": 62.5,
+      "class": 75.0
+    },
+    "libci-workflow-contract": {
+      "instruction": 86.7,
+      "branch": 85.6,
+      "line": 86.5,
+      "method": 84.5,
+      "class": 77.4
+    },
+    "TOTAL": {
+      "instruction": 79.9,
+      "branch": 78.3,
+      "line": 80.7,
+      "method": 75.9,
+      "class": 78.5
+    }
+  }
+}

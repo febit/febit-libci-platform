@@ -1,0 +1,26 @@
+/*
+ * Copyright 2026-present febit.org (support@febit.org)
+ *
+ * SPDX-License-Identifier: Apache-2.0
+ */
+package org.febit.libci.platform.workflow.support;
+
+import org.springframework.web.servlet.HandlerInterceptor;
+
+import org.febit.libci.platform.common.domain.operation.Actors;
+import org.febit.libci.platform.common.web.ActorKeys;
+
+import jakarta.servlet.http.HttpServletRequest;
+import jakarta.servlet.http.HttpServletResponse;
+
+public class ActorHeaderInterceptor implements HandlerInterceptor {
+
+    @Override
+    public boolean preHandle(HttpServletRequest request, HttpServletResponse response, Object handler) {
+        var actor = Actors.decode(request.getHeader(ActorKeys.HEADER_NAME));
+        if (actor != null) {
+            request.setAttribute(ActorKeys.REQUEST_ATTR, actor);
+        }
+        return true;
+    }
+}

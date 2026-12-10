@@ -1,0 +1,34 @@
+plugins {
+  id 'java-library'
+}
+
+dependencies {
+  api project(':libci-common')
+
+  api 'org.febit.boot:febit-boot-starter-webmvc', {
+    exclude group: 'org.springframework.boot', module: 'spring-boot-starter-tomcat'
+  }
+
+  api 'org.springframework.boot:spring-boot-rabbitmq'
+  api 'org.springframework.boot:spring-boot-starter-data-redis'
+  api libs.jetcache.starter.redis
+  api 'org.febit.boot:febit-boot-starter-jwt'
+  api 'org.febit.boot:febit-boot-starter-jooq'
+
+  implementation 'com.fasterxml.uuid:java-uuid-generator'
+  implementation 'com.github.ben-manes.caffeine:caffeine'
+  implementation libs.kryo5
+
+  implementation 'org.springframework.boot:spring-boot-starter-flyway'
+  implementation 'org.flywaydb:flyway-database-postgresql'
+  implementation 'org.postgresql:postgresql'
+
+  implementation 'io.micrometer:micrometer-registry-prometheus'
+
+  implementation 'org.springframework.boot:spring-boot-starter-jetty'
+  implementation 'org.springframework.boot:spring-boot-starter-actuator'
+
+  testImplementation 'org.springframework.boot:spring-boot-starter-test'
+  testImplementation 'org.springframework.boot:spring-boot-starter-webmvc-test'
+  testImplementation project(':libci-test-support')
+}

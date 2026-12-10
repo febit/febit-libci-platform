@@ -1,0 +1,41 @@
+name: 'febit-libci-platform-devenv-gitlab'
+
+x-proxy-env: &proxy-env
+  HTTP_PROXY: ${HTTP_PROXY:-}
+  HTTPS_PROXY: ${HTTPS_PROXY:-}
+  NO_PROXY: ${NO_PROXY:-}${NO_PROXY_EXTRA:+,${NO_PROXY_EXTRA}}
+  http_proxy: ${HTTP_PROXY:-}
+  https_proxy: ${HTTPS_PROXY:-}
+  no_proxy: ${NO_PROXY:-}${NO_PROXY_EXTRA:+,${NO_PROXY_EXTRA}}
+
+services:
+  gitlab:
+    image: gitlab/gitlab-ce:19.5.9-ce.0
+    hostname: gitlab
+    environment:
+      <<: *proxy-env
+      GITLAB_OMNIBUS_CONFIG: |
+        external_url 'http://localhost:${GITLAB_HTTP_PORT}'
+        gitlab_rails['gitlab_ssh_host'] = 'localhost'
+        gitlab_rails['gitlab_shell_ssh_port'] = ${GITLAB_SSH_PORT}
+        prometheus_monitoring['enable'] = false
+    ports:
+      - "${DEVENV_BIND_HOST:-0.0.0.0}:${GITLAB_HTTP_PORT}:${GITLAB_HTTP_PORT}"
+      - "${DEVENV_BIND_HOST:-0.0.0.0}:${GITLAB_SSH_PORT}:22"
+    volumes:
+      - gitlab-config:/etc/gitlab
+      - gitlab-logs:/var/log/gitlab
+      - gitlab-data:/var/opt/gitlab
+    shm_size: '256m'
+    healthcheck:
+      test: ['CMD-SHELL', 'unset http_proxy https_proxy all_proxy HTTP_PROXY HTTPS_PROXY ALL_PROXY; curl -fsS http://127.0.0.1/-/health >/dev/null']
+      interval: 30s
+      timeout: 10s
+      retries: 20
+      start_period: 120s
+    restart: unless-stopped
+
+volumes:
+  gitlab-config:
+  gitlab-logs:
+  gitlab-data:

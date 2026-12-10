@@ -1,0 +1,55 @@
+spring:
+  main.lazy-initialization: true
+  flyway:
+    enabled: false
+  jooq:
+    sql-dialect: POSTGRES
+  rabbitmq:
+    dynamic: false
+    amqp-container:
+      auto-startup: false
+
+springdoc:
+  api-docs.enabled: false
+  swagger-ui.enabled: false
+
+management:
+  server:
+    port: -1
+  endpoints:
+    enabled-by-default: false
+  info.defaults.enabled: false
+  prometheus.metrics.export.enabled: false
+
+jetcache:
+  remote:
+    default:
+      type: mem
+
+app:
+  # Throwaway ES256 pair: tokens never leave the test JVM.
+  auth.jwt:
+    signerKeyId: test
+    keys:
+      - id: test
+        algorithm: ES256
+        verifier-key: |
+          MFkwEwYHKoZIzj0CAQYIKoZIzj0DAQcDQgAEHbaod9mv82uARHEBWxRT1kcrEtPMl0oKJbe+EzUJb4+H61xrNjSNLWTg55bsXzjcgqIM00JsNlUPPGtP0iK+kw==
+        signer-key: |
+          MIGHAgEAMBMGByqGSM49AgEGCCqGSM49AwEHBG0wawIBAQQgPLowWyAPap2XZnBrkEGInFflJorxVEV3VuoCWhcYJIWhRANCAAQdtqh32a/za4BEcQFbFFPWRysS08yXSgolt74TNQlvj4frXGs2NI0tZODnluxfONyCogzTQmw2VQ88a0/SIr6T
+  cipher:
+    # One throwaway AES-256 key: startup only validates the keyring, no test asserts on ciphertext.
+    keys:
+      test:
+        active: '1'
+        versions:
+          - version: '1'
+            key: '2LkPTlsAtvFijMhDpUjUVlrZ/+RbXwFStmpguQZ7HqI='
+            alg: AES_256_GCM
+  local-storage:
+    root-dir: ./build/tmp/local-test/local-storage
+
+logging:
+  level:
+    org.febit.libci.platform: info
+    org.springframework.test: warn

@@ -1,0 +1,11 @@
+spring.config.import:
+  - 'classpath:libci-config/common.yml'
+  - 'classpath:libci-workflow.yml'
+
+spring:
+  profiles.active: ${SPRING_PROFILES_ACTIVE:local,local-dev}
+  application:
+    name: libci-workflow
+
+server:
+  port: ${SERVER_PORT:8051}

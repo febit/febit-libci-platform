@@ -1,0 +1,34 @@
+
+concurrent = 1
+check_interval = 0
+connection_max_age = "15m0s"
+shutdown_timeout = 0
+
+[session_server]
+  session_timeout = 1800
+
+[[runners]]
+  name = "quickstart-dind"
+  url = "$RUNNER_SERVER_URL"
+  id = 1004
+  token = "eyJhbGciOiJFUzI1NiIsImtpZCI6ImVzMSJ9.eyJzdWIiOiJydW5uZXI6MTAwNCIsInNpZCI6MTAwNCwia2luZCI6IlJVTk5FUiIsImlhdCI6MTc5MzUwOTc3MiwiZXhwIjoyMTA4ODY5NzcyfQ.kgksQwDa3amxlQwuUGUB7t_0KfO2lQpYJMK2I0zP7HXcAnkyKuJntxVDrFcGFF0ioZfG8_v0XE0zK8nFGbfk3w"
+  token_obtained_at = 2026-11-01T05:09:32Z
+  token_expires_at = 2036-10-29T05:09:32Z
+  executor = "docker"
+  request_concurrency = 4
+  [runners.cache]
+    MaxUploadedArchiveSize = 0
+    [runners.cache.s3]
+      AssumeRoleMaxConcurrency = 0
+    [runners.cache.gcs]
+    [runners.cache.azure]
+  [runners.docker]
+    tls_verify = false
+    image = "docker:28-dind"
+    privileged = true
+    disable_entrypoint_overwrite = false
+    oom_kill_disable = false
+    disable_cache = false
+    volumes = ["/cache"]
+    network_mode = "febit-libci-platform-quickstart_default"
+    shm_size = 0

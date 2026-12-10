@@ -1,0 +1,11 @@
+{
+  "$schema": "./node_modules/oxfmt/configuration_schema.json",
+  "printWidth": 120,
+  "tabWidth": 2,
+  "semi": true,
+  "singleQuote": false,
+  "arrowParens": "avoid",
+  "experimentalOperatorPosition": "start",
+  "quoteProps": "consistent",
+  "ignorePatterns": ["env.d.ts", "src/auto-imports.d.ts", "src/components.d.ts"]
+}

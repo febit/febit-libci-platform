@@ -1,0 +1,22 @@
+<?xml version="1.0" encoding="UTF-8"?>
+<configuration scan="true" scanPeriod="60 seconds">
+  <contextName>libci-workflow</contextName>
+
+  <property name="LOG_CORRELATION_PATTERN" value="[%X{requestId:-}] [%X{traceId:-},%X{spanId:-}]"/>
+  <springProperty scope="context" name="LOG_PATH" source="logging.file.path"/>
+
+  <include resource="febit-boot/logging/logback/defaults.xml"/>
+
+  <root level="info">
+    <appender-ref ref="CONSOLE"/>
+  </root>
+
+  <springProfile name="!(local | local-dev | local-test | unit-test)">
+    <root level="info">
+      <appender-ref ref="FILE_ALL"/>
+      <appender-ref ref="FILE_WARN"/>
+      <appender-ref ref="FILE_ERROR"/>
+    </root>
+  </springProfile>
+
+</configuration>

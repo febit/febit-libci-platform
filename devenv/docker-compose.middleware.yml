@@ -1,0 +1,152 @@
+name: 'febit-libci-platform-devenv-middleware'
+
+x-proxy-env: &proxy-env
+  HTTP_PROXY: ${HTTP_PROXY:-}
+  HTTPS_PROXY: ${HTTPS_PROXY:-}
+  NO_PROXY: ${NO_PROXY:-}${NO_PROXY_EXTRA:+,${NO_PROXY_EXTRA}}
+  http_proxy: ${HTTP_PROXY:-}
+  https_proxy: ${HTTPS_PROXY:-}
+  no_proxy: ${NO_PROXY:-}${NO_PROXY_EXTRA:+,${NO_PROXY_EXTRA}}
+
+services:
+  postgres:
+    build:
+      context: ./postgres
+      # Shared with JOOQ codegen and @RealPostgresTest; publish this tag for CI.
+      tags:
+        - febit/libci-postgres:18-devenv
+    hostname: postgres
+    environment:
+      <<: *proxy-env
+      POSTGRES_USER: ${POSTGRES_USER}
+      POSTGRES_PASSWORD: ${POSTGRES_PASSWORD}
+      POSTGRES_DB: ${POSTGRES_DB}
+    command:
+      - postgres
+      - -c
+      - extension_control_path=/extensions/pg_uuidv7/share:/extensions/pg_partman/share:$$system
+      - -c
+      - dynamic_library_path=/extensions/pg_uuidv7/lib:/extensions/pg_partman/lib:$$libdir
+      - -c
+      - shared_preload_libraries=pg_partman_bgw
+    ports:
+      - "${DEVENV_BIND_HOST:-0.0.0.0}:${POSTGRES_PORT}:5432"
+    volumes:
+      - postgres-lib:/var/lib/postgresql
+    healthcheck:
+      test: ['CMD-SHELL', 'pg_isready -h 127.0.0.1 -U "$${POSTGRES_USER}" -d "$${POSTGRES_DB}"']
+      interval: 5s
+      timeout: 3s
+      retries: 20
+      start_period: 10s
+
+  redis:
+    image: valkey/valkey:9.1-alpine
+    hostname: redis
+    environment:
+      <<: *proxy-env
+    ports:
+      - "${DEVENV_BIND_HOST:-0.0.0.0}:${REDIS_PORT}:6379"
+    healthcheck:
+      test: ['CMD', 'valkey-cli', 'ping']
+      interval: 5s
+      timeout: 3s
+      retries: 20
+      start_period: 5s
+
+  etcd:
+    image: quay.io/coreos/etcd:v3.7.2
+    hostname: etcd
+    command:
+      - /usr/local/bin/etcd
+      - --name
+      - etcd
+      - --data-dir
+      - /var/lib/etcd
+      - --listen-client-urls
+      - http://0.0.0.0:2379
+      - --advertise-client-urls
+      - http://127.0.0.1:${ETCD_CLIENT_PORT},http://etcd:2379
+    volumes:
+      - etcd-lib:/var/lib/etcd
+    environment:
+      <<: *proxy-env
+    ports:
+      - "${DEVENV_BIND_HOST:-0.0.0.0}:${ETCD_CLIENT_PORT}:2379"
+      - "${DEVENV_BIND_HOST:-0.0.0.0}:${ETCD_PEER_PORT}:2380"
+    healthcheck:
+      test: ['CMD', '/usr/local/bin/etcdctl', '--endpoints=http://127.0.0.1:2379', 'endpoint', 'health']
+      interval: 5s
+      timeout: 3s
+      retries: 20
+      start_period: 10s
+
+  rabbitmq:
+    image: rabbitmq:4.3-management
+    hostname: rabbitmq
+    environment:
+      <<: *proxy-env
+      RABBITMQ_DEFAULT_USER: ${RABBITMQ_USER}
+      RABBITMQ_DEFAULT_PASS: ${RABBITMQ_PASSWORD}
+      RABBITMQ_DEFAULT_VHOST: ${RABBITMQ_VHOST}
+    ports:
+      - "${DEVENV_BIND_HOST:-0.0.0.0}:${RABBITMQ_PORT}:5672"
+      - "${DEVENV_BIND_HOST:-0.0.0.0}:${RABBITMQ_MANAGEMENT_PORT}:15672"
+    volumes:
+      - rabbit-lib:/var/lib/rabbitmq
+    healthcheck:
+      test: ['CMD', 'rabbitmq-diagnostics', '-q', 'ping']
+      interval: 10s
+      timeout: 10s
+      retries: 20
+      start_period: 20s
+
+  etcd-cdc:
+    image: febit/etcd-cdc-rabbitmq:v0.3.0
+    hostname: etcd-cdc
+    volumes:
+      - ./etcd-cdc/config/config.yaml:/app/config/config.yaml:ro
+      - ./etcd-cdc/config/config.yaml.d:/app/seed-config.d:ro
+      - etcd-cdc-config-d:/app/config/config.yaml.d
+    environment:
+      <<: *proxy-env
+      RABBITMQ_USER: ${RABBITMQ_USER}
+      RABBITMQ_PASSWORD: ${RABBITMQ_PASSWORD}
+      RABBITMQ_VHOST: ${RABBITMQ_VHOST}
+    entrypoint: ["/bin/sh", "-c"]
+    command:
+      - >-
+        mkdir -p /app/config/config.yaml.d &&
+        rm -f /app/config/config.yaml.d/*.yaml &&
+        cp /app/seed-config.d/*.yaml /app/config/config.yaml.d/ &&
+        awk 'BEGIN {
+        u=ENVIRON["RABBITMQ_USER"]; p=ENVIRON["RABBITMQ_PASSWORD"]; v=ENVIRON["RABBITMQ_VHOST"];
+        gsub(/\\/, "\\\\", u); gsub(/"/, "\\\"", u);
+        gsub(/\\/, "\\\\", p); gsub(/"/, "\\\"", p);
+        gsub(/\\/, "\\\\", v); gsub(/"/, "\\\"", v);
+        print "rabbitmq:";
+        print "  username: \"" u "\"";
+        print "  password: \"" p "\"";
+        print "  vhost: \"" v "\"";
+        }' > /app/config/config.yaml.d/10-rabbitmq.yaml &&
+        exec /app/etcd-cdc-rabbitmq -c /app/config/config.yaml
+    depends_on:
+      etcd:
+        condition: service_healthy
+      rabbitmq:
+        condition: service_healthy
+    ports:
+      - "${DEVENV_BIND_HOST:-0.0.0.0}:${ETCD_CDC_PORT}:9090"
+    healthcheck:
+      test: ['CMD-SHELL', 'unset http_proxy https_proxy all_proxy HTTP_PROXY HTTPS_PROXY ALL_PROXY; wget -qO- http://127.0.0.1:9090/metrics >/dev/null 2>&1 || exit 1']
+      interval: 10s
+      timeout: 3s
+      retries: 10
+      start_period: 10s
+    restart: unless-stopped
+
+volumes:
+  postgres-lib:
+  etcd-lib:
+  rabbit-lib:
+  etcd-cdc-config-d:

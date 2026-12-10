@@ -1,0 +1,153 @@
+plugins {
+  alias libs.plugins.febit.java
+  alias libs.plugins.febit.maven.publish
+  alias libs.plugins.febit.codegen.module
+}
+
+group = 'org.febit.libci'
+version = '1.0.0-SNAPSHOT'
+
+allprojects {
+  codegenModule {
+    defaultTemplate = fromFile("$rootDir/gradle/module.java.tmpl")
+  }
+
+  spotless {
+    java {
+      licenseHeaderFile rootProject.file('gradle/license-header.txt')
+
+      shortenFullyQualifiedTypes()
+
+      cleanthat()
+          .addMutator('SafeAndConsensual')
+          .addMutator('PMD')
+          .addMutator('Stream')
+          .addMutator('SpotBugs')
+
+      // tableTestFormatter()
+      removeUnusedImports()
+      importOrder(
+          '',
+          'org.febit.libci',
+          'io.swagger.v3.oas.annotations|jakarta.persistence|jakarta.validation|lombok|org.jspecify',
+          'jakarta|java|javax',
+          '\\#', '\\#jakarta|\\#java|\\#javax'
+      )
+    }
+  }
+}
+
+def LIBS = libs
+
+subprojects {
+  apply plugin: 'java'
+
+  java {
+    toolchain {
+      languageVersion = JavaLanguageVersion.of(25)
+    }
+  }
+
+  group = rootProject.group
+  version = rootProject.version
+
+  lombok {
+    version = LIBS.versions.lombok.get()
+  }
+
+  configurations.configureEach {
+    resolutionStrategy { cacheChangingModulesFor 0, 'seconds' }
+  }
+
+  dependencies {
+    compileOnly 'org.febit:febit-annotations-optional'
+    testCompileOnly 'org.febit:febit-annotations-optional'
+
+    testImplementation 'org.febit:febit-commons-test'
+    testRuntimeOnly 'org.junit.jupiter:junit-jupiter-engine'
+    testRuntimeOnly 'org.junit.platform:junit-platform-launcher'
+
+    components {
+      withModule('com.alicp.jetcache:jetcache-core') {
+        allVariants {
+          withDependencies { deps ->
+            deps.removeAll {
+              it.group == 'com.alibaba.fastjson2' && it.name == 'fastjson2'
+            }
+          }
+        }
+      }
+    }
+  }
+
+  jacocoTestReport {
+    afterEvaluate {
+      getClassDirectories().setFrom(
+          classDirectories.files.collect {
+            fileTree(dir: it,
+                exclude: ['**/jmodel/**'])
+          }
+      )
+    }
+  }
+
+  dependencyManagement {
+    imports {
+      mavenBom "${LIBS.febit.boot.deps.get()}"
+      mavenBom "${LIBS.spring.boot.deps.get()}"
+      mavenBom "${LIBS.febit.commons.deps.get()}"
+    }
+  }
+}
+
+def customPom = { Project project, MavenPom pom ->
+  pom.with {
+    name.set project.name
+    description.set project.description
+    url = 'https://github.com/febit/febit-libci-platform'
+    organization {
+      name = 'Febit'
+      url = 'https://github.com/febit'
+    }
+    licenses {
+      license {
+        name = 'Apache License, Version 2.0'
+        url = 'https://github.com/febit/febit-libci-platform/blob/main/LICENSE.txt'
+        distribution = 'repo'
+      }
+    }
+    scm {
+      url = 'https://github.com/febit/febit-libci-platform'
+      connection = 'scm:git:https://github.com/febit/febit-libci-platform.git'
+      developerConnection = 'scm:git:https://github.com/febit/febit-libci-platform.git'
+    }
+    issueManagement {
+      system = 'GitHub'
+      url = 'https://github.com/febit/febit-libci-platform/issues'
+    }
+    developers {
+      developer {
+        id = 'kurt'
+        name = 'Kurt Zhu'
+        email = 'kurt@febit.org'
+        timezone = '+8'
+      }
+    }
+  }
+}
+
+allprojects { subproject ->
+  standardMavenPublish {
+    pom {
+      customPom(subproject, it)
+    }
+  }
+}
+
+gradle.projectsEvaluated {
+  allprojects {
+    tasks.withType(Jar).configureEach {
+      manifest.attributes.remove('Build-Time')
+    }
+  }
+}

@@ -1,0 +1,314 @@
+/*
+ * Copyright 2026-present febit.org (support@febit.org)
+ *
+ * SPDX-License-Identifier: Apache-2.0
+ */
+:root {
+  --space-10: 10px;
+  --text-10: 10px;
+  --text-15: 15px;
+  --space-2: 2px;
+  --space-20: 20px;
+  --text-20: 20px;
+  --text-22: 22px;
+  --text-26: 26px;
+  --space-48: 48px;
+  --space-6: 6px;
+  --libci-bar-h: 42px;
+
+  /* App shell top bar height; overlays below the bar derive their offset from it, so it is declared once. */
+  --libci-topbar-h: 48px;
+  --text-base: 13px;
+  --transition-base: 200ms;
+
+  /* Layer ladder; no component invents its own z-index: -1 backdrop | 100 shell chrome | 2000 devkit.
+    Drawer/modal/popover/tooltip/toast are Naive-owned overlays and keep the library's stacking.
+    Sibling stacking inside one component stays a literal number (1/2/3): it never competes globally. */
+  --z-behind: -1;
+  --z-sticky: 100;
+  --z-devkit: 2000;
+  --content-card: 440px;
+  --libci-color-action-disabled: #d2d6dd;
+  --libci-color-bg: #fff;
+  --libci-color-bg-base: #f5f7fc;
+  --libci-color-bg-elevated: #fff;
+  --libci-color-bg-hover: #eef1f8;
+  --libci-color-bg-muted: #f4f7fb;
+  --libci-color-bg-subtle: rgb(49 46 129 / 3%);
+  --libci-color-border: #d6e1f0;
+  --libci-color-border-hover: #c4d0e6;
+  --libci-color-border-soft: #e9eff8;
+  --libci-color-canceled: #f43f5e;
+  --libci-color-canceled-bg: #fff0f3;
+  --libci-color-canceling: #f97316;
+  --libci-color-canceling-bg: #fff3e8;
+  --libci-color-chrome-shadow: 0 2px 8px rgb(30 27 75 / 7%);
+  --libci-color-chrome-shadow-r: 3px 0 12px rgb(30 27 75 / 9%);
+  --libci-color-danger: #e23b41;
+  --libci-color-danger-bg: #fdecee;
+  --libci-color-danger-hover: #eb4d53;
+  --libci-color-danger-pressed: #cc353b;
+  --libci-color-danger-soft: rgb(226 59 65 / 8%);
+  --libci-color-focus-ring: #2f6af0;
+  --libci-color-glow-admin: none;
+  --libci-color-glow-btn-error: none;
+  --libci-color-glow-btn-info: none;
+  --libci-color-glow-btn-primary: none;
+  --libci-color-glow-btn-success: none;
+  --libci-color-glow-btn-warning: none;
+  --libci-color-glow-nav: none;
+  --libci-color-hover-solid: var(--libci-color-primary-soft);
+  --libci-color-info: #06b6d4;
+  --libci-color-info-bg: #e0f7fb;
+  --libci-color-info-hover: #22d3ee;
+  --libci-color-info-pressed: #0891b2;
+  --libci-color-manual: #8b5cf6;
+  --libci-color-manual-bg: #f4efff;
+  --libci-color-mask: rgb(255 255 255 / 72%);
+  --libci-color-neutral: #6b7280;
+  --libci-color-nav-active-bg: #eef3ff;
+  --libci-color-nav-active-bg-admin: rgb(255 255 255 / 22%);
+  --libci-color-nav-active-text: #2455d6;
+  --libci-color-nav-active-text-admin: #fff;
+  --libci-color-nav-bg: #eef2f8;
+  --libci-color-nav-bg-admin: linear-gradient(180deg, rgb(225 29 72 / 92%), rgb(190 22 51 / 88%));
+  --libci-color-nav-bg-grad: linear-gradient(180deg, #f5f7fc 0%, #e9eef8 100%);
+  --libci-color-nav-border: rgb(51 65 85 / 10%);
+  --libci-color-nav-border-admin: rgb(190 22 51 / 45%);
+  --libci-color-nav-hover-bg: rgb(47 106 240 / 12%);
+  --libci-color-nav-logo: #334155;
+  --libci-color-nav-primary-admin: #fff;
+  --libci-color-nav-primary-soft-admin: rgb(255 255 255 / 22%);
+  --libci-color-nav-shadow-admin: 0 2px 10px rgb(225 29 72 / 30%);
+  --libci-color-nav-text: #334155;
+  --libci-color-nav-text-admin: #fff;
+  --libci-color-nav-text-muted: #64748b;
+  --libci-color-on-fill: #fff;
+  --libci-color-primary: #2f6af0;
+  --libci-color-primary-text: #2f6af0;
+  --libci-color-primary-alpha: rgb(47 106 240 / 6%);
+  --libci-color-primary-alpha-border: rgb(47 106 240 / 18%);
+
+  /* Filled primary buttons carry white label text: the fill must stay ≥4.5:1 (white on #3070e9 = 4.55); hover/pressed darken, never lighten. */
+  --libci-color-primary-btn: #3070e9;
+  --libci-color-primary-btn-hover: #2a64d4;
+  --libci-color-primary-btn-pressed: #2456bd;
+
+  /* Fill + white-label surfaces only; --libci-color-primary stays the text/outline counterpart. */
+  --libci-color-primary-fill: #3070e9;
+
+  /* shadow-1/2/3 are consumed by Naive components and must be defined in light too. */
+  --libci-color-primary-hover: #5892f8;
+  --libci-color-primary-pressed: #2455d6;
+  --libci-color-primary-soft: #eef3ff;
+  --libci-color-primary-suppl: #eef3ff;
+  --libci-color-queued: #6366f1;
+  --libci-color-queued-bg: #eef0ff;
+  --libci-color-avatar-scrim: rgb(0 0 0 / 10%);
+  --libci-color-avatar-scrim-hover: rgb(0 0 0 / 25%);
+  --libci-color-avatar-scrim-shadow: rgb(0 0 0 / 55%);
+  --libci-color-card-hover-shadow: rgb(15 23 42 / 6%);
+  --libci-color-nav-toggle-bar: rgb(148 163 184 / 55%);
+  --libci-color-nav-toggle-text: rgb(100 116 139);
+  --libci-color-table-pin-shadow: rgb(15 23 42 / 18%);
+  --libci-color-topbar-logo-shadow: rgb(0 0 0 / 20%);
+
+  color-scheme: light;
+
+  --libci-color-shadow-1: 0 1px 2px -1px rgb(30 41 75 / 8%), 0 2px 6px -2px rgb(30 41 75 / 6%);
+  --libci-color-shadow-2:
+    0 2px 4px -2px rgb(30 41 75 / 8%), 0 6px 14px -4px rgb(30 41 75 / 8%), 0 12px 24px -6px rgb(30 41 75 / 6%);
+  --libci-color-shadow-3:
+    0 4px 8px -4px rgb(30 41 75 / 10%), 0 12px 28px -6px rgb(30 41 75 / 10%), 0 24px 48px -12px rgb(30 41 75 / 8%);
+  --libci-color-shadow-lg:
+    0 2px 4px -2px rgb(30 41 75 / 6%), 0 8px 18px -4px rgb(30 41 75 / 8%), 0 20px 40px -8px rgb(30 41 75 / 7%);
+  --libci-color-shadow-md:
+    0 1px 2px rgb(30 41 75 / 6%), 0 4px 10px -2px rgb(30 41 75 / 10%), 0 12px 24px -6px rgb(30 41 75 / 10%);
+  --libci-color-shadow-sm: 0 1px 2px rgb(30 41 75 / 5%), 0 6px 16px -8px rgb(30 41 75 / 12%);
+  --libci-color-skeleton-base: #e7ebf4;
+  --libci-color-success: #10b981;
+  --libci-color-success-bg: #e6f7f0;
+  --libci-color-success-hover: #34d399;
+  --libci-color-success-pressed: #059669;
+  --libci-color-surface-bg: #fff;
+  --libci-color-surface-muted: #edf0fb;
+  --libci-color-text-disabled: #b6bcc6;
+  --libci-color-text-primary: #343b47;
+  --libci-color-text-secondary: #5a6472;
+
+  /* Tertiary must clear 4.5:1 on both surface-bg and surface-muted (the muted surface is the harder bound). */
+  --libci-color-text-tertiary: #656e7c;
+  --libci-color-text-placeholder: #949dad;
+  --libci-color-text-placeholder-disabled: #c0c6d0;
+  --libci-color-topbar-bg: linear-gradient(180deg, rgb(255 255 255 / 90%), rgb(244 247 255 / 82%));
+  --libci-color-topbar-blur: saturate(180%) blur(12px);
+  --libci-color-warning: #f59e0b;
+  --libci-color-warning-bg: #fef3e2;
+  --libci-color-warning-hover: #fbbf24;
+  --libci-color-warning-pressed: #d97706;
+  --libci-color-zebra: rgb(47 106 240 / 4.5%);
+
+  /* Status fills keep white labels; darkened to clear AA and fixed across themes. */
+  --libci-color-success-fill: #008554;
+  --libci-color-danger-fill: #db333b;
+  --libci-color-warning-fill: #ab6400;
+  --libci-color-info-fill: #00809a;
+  --libci-color-zebra-solid: #f6f9fe;
+  --transition-fast: 120ms;
+  --libci-json-key: #2f6af0;
+  --libci-json-string: #15803d;
+  --control-lg: 220px;
+  --radius-lg: 4px;
+  --radius-xl: 8px;
+  --space-lg: 16px;
+  --text-lg: 16px;
+  --content-max: 560px;
+  --libci-content-max-width: 1440px;
+  --popover-max-width: 420px;
+  --control-md: 200px;
+  --form-label-width: 240px;
+  --radius-md: 4px;
+  --space-md: 12px;
+  --text-md: 14px;
+  --font-mono: ui-monospace, "SFMono-Regular", "Menlo", "Consolas", monospace;
+  --content-narrow: 380px;
+  --radius-pill: 999px;
+  --font-sans: -apple-system, "BlinkMacSystemFont", "Segoe UI", "Roboto", "PingFang SC", "Microsoft YaHei", sans-serif;
+  --space-section: 24px;
+  --control-sm: 140px;
+
+  /* Radius md and lg share a value but differ in meaning (control vs card): do not merge. */
+  --radius-sm: 3px;
+  --space-sm: 8px;
+  --text-sm: 12px;
+  --ease-standard: cubic-bezier(0.22, 1, 0.36, 1);
+  --radius-xs: 2px;
+  --space-xs: 4px;
+  --text-xs: 11px;
+}
+
+[data-theme="dark"] {
+  --libci-color-action-disabled: #4a4f5b;
+  --libci-color-bg: #343944;
+  --libci-color-bg-base: #383e4c;
+  --libci-color-bg-elevated: #474d5c;
+  --libci-color-bg-hover: #41464f;
+  --libci-color-bg-muted: #2c323d;
+  --libci-color-bg-subtle: rgb(255 255 255 / 4%);
+  --libci-color-border: #4a5368;
+  --libci-color-border-hover: #56617a;
+  --libci-color-border-soft: #41485a;
+  --libci-color-canceled: #d6a9b6;
+  --libci-color-canceled-bg: #412830;
+  --libci-color-canceling: #fb923c;
+  --libci-color-canceling-bg: #3a2a1d;
+  --libci-color-chrome-shadow: 0 2px 10px rgb(0 0 0 / 30%);
+  --libci-color-chrome-shadow-r: 3px 0 12px rgb(0 0 0 / 30%);
+  --libci-color-danger: #f25f76;
+  --libci-color-danger-bg: #3a2329;
+  --libci-color-danger-hover: #f57f91;
+  --libci-color-danger-pressed: #e8556e;
+  --libci-color-danger-soft: rgb(242 95 118 / 16%);
+  --libci-color-focus-ring: #83adf8;
+  --libci-color-glow-admin: 0 0 10px rgb(254 205 211 / 50%);
+  --libci-color-glow-btn-error: 0 0 6px rgb(229 72 77 / 45%);
+  --libci-color-glow-btn-info: 0 0 6px rgb(34 211 238 / 45%);
+  --libci-color-glow-btn-primary: 0 0 6px rgb(131 173 248 / 45%);
+  --libci-color-glow-btn-success: 0 0 6px rgb(16 185 129 / 45%);
+  --libci-color-glow-btn-warning: 0 0 6px rgb(245 181 68 / 45%);
+  --libci-color-glow-nav: 0 0 4px rgb(131 173 248 / 25%);
+  --libci-color-info: #22d3ee;
+  --libci-color-info-bg: #143a41;
+  --libci-color-info-hover: #4dd6f0;
+  --libci-color-info-pressed: #06b6d4;
+  --libci-color-manual: #c4a0f5;
+  --libci-color-manual-bg: #372b4c;
+  --libci-color-mask: rgb(0 0 0 / 52%);
+  --libci-color-neutral: #9aa4b2;
+  --libci-color-nav-active-bg: rgb(131 173 248 / 22%);
+  --libci-color-nav-active-bg-admin: rgb(254 205 211 / 20%);
+  --libci-color-nav-active-text: #fff;
+  --libci-color-nav-active-text-admin: #fff;
+  --libci-color-nav-bg: #2b2f3a;
+  --libci-color-nav-bg-admin: linear-gradient(180deg, rgb(159 18 57 / 92%), rgb(136 19 55 / 88%));
+  --libci-color-nav-bg-grad: linear-gradient(180deg, #2b2f3a 0%, #24272f 100%);
+  --libci-color-nav-border: rgb(255 255 255 / 8%);
+  --libci-color-nav-border-admin: rgb(136 19 55 / 70%);
+  --libci-color-nav-hover-bg: rgb(255 255 255 / 6%);
+  --libci-color-nav-logo: #fff;
+  --libci-color-nav-primary-admin: #fff;
+  --libci-color-nav-primary-soft-admin: rgb(255 255 255 / 16%);
+  --libci-color-nav-shadow-admin: 0 3px 12px rgb(159 18 57 / 45%);
+  --libci-color-nav-text: #c7ccd6;
+  --libci-color-nav-text-admin: #fecdd3;
+  --libci-color-nav-text-muted: #9aa0ad;
+  --libci-color-on-fill: #fff;
+  --libci-color-primary: #83adf8;
+  --libci-color-primary-text: #a9c9ff;
+  --libci-color-primary-alpha: rgb(131 173 248 / 16%);
+  --libci-color-primary-alpha-border: rgb(131 173 248 / 46%);
+
+  /* Same rule as light: white label needs ≥4.5:1 on the fill, hover/pressed darken instead of lighten. */
+  --libci-color-primary-btn: #3e74d3;
+  --libci-color-primary-btn-hover: #3568c4;
+  --libci-color-primary-btn-pressed: #2c58a9;
+  --libci-color-primary-hover: #9dc2fa;
+  --libci-color-primary-pressed: #6d9cf4;
+  --libci-color-primary-soft: rgb(131 173 248 / 18%);
+  --libci-color-primary-suppl: rgb(131 173 248 / 18%);
+
+  /* Fill + white-label surfaces only; the brighter --libci-color-primary above is for text/outline. */
+  --libci-color-primary-fill: #3e74d3;
+  --libci-color-queued: #818cf8;
+  --libci-color-queued-bg: #262a45;
+  --libci-color-nav-toggle-bar: rgb(100 116 139 / 55%);
+  --libci-color-nav-toggle-text: rgb(148 163 184);
+
+  color-scheme: dark;
+
+  --libci-color-shadow-1: 0 1px 2px -1px rgb(0 0 0 / 40%), 0 2px 6px -2px rgb(0 0 0 / 32%);
+  --libci-color-shadow-2:
+    0 2px 4px -2px rgb(0 0 0 / 44%), 0 6px 14px -4px rgb(0 0 0 / 40%), 0 12px 24px -6px rgb(0 0 0 / 34%);
+
+  /* Same layered shadows as light, stacked in pure black rather than a brand glow. */
+  --libci-color-shadow-3:
+    0 4px 8px -4px rgb(0 0 0 / 50%), 0 12px 28px -6px rgb(0 0 0 / 46%), 0 24px 48px -12px rgb(0 0 0 / 40%);
+  --libci-color-shadow-lg:
+    0 2px 4px -2px rgb(0 0 0 / 50%), 0 8px 18px -4px rgb(0 0 0 / 40%), 0 20px 40px -8px rgb(0 0 0 / 34%);
+  --libci-color-shadow-md:
+    0 1px 2px -1px rgb(0 0 0 / 44%), 0 4px 10px -2px rgb(0 0 0 / 36%), 0 8px 20px -4px rgb(0 0 0 / 30%);
+  --libci-color-shadow-sm: 0 1px 2px -1px rgb(0 0 0 / 40%), 0 2px 6px -2px rgb(0 0 0 / 32%);
+
+  /* The light scrims/shadows are tuned for light surfaces; dark needs its own strength to stay visible. */
+  --libci-color-avatar-scrim: rgb(0 0 0 / 30%);
+  --libci-color-avatar-scrim-hover: rgb(0 0 0 / 45%);
+  --libci-color-avatar-scrim-shadow: rgb(0 0 0 / 70%);
+  --libci-color-card-hover-shadow: rgb(0 0 0 / 35%);
+  --libci-color-table-pin-shadow: rgb(0 0 0 / 45%);
+  --libci-color-topbar-logo-shadow: rgb(0 0 0 / 40%);
+  --libci-color-skeleton-base: #3a3f4b;
+  --libci-color-success: #34d399;
+  --libci-color-success-bg: #1c4135;
+  --libci-color-success-hover: #4ee3ab;
+  --libci-color-success-pressed: #10b981;
+  --libci-color-surface-bg: #3a404e;
+  --libci-color-surface-muted: #2f3540;
+  --libci-color-text-disabled: #7e8896;
+  --libci-color-text-primary: #c7ccd6;
+
+  /* Dark ramp must stay AA on #3a404e / #2f3540 and keep three visible tiers: 6.44 / 5.28 / 4.52. */
+  --libci-color-text-secondary: #b4b9c4;
+  --libci-color-text-tertiary: #a8abb4;
+  --libci-color-text-placeholder: #868e9c;
+  --libci-color-text-placeholder-disabled: #6f7785;
+  --libci-color-topbar-bg: linear-gradient(180deg, rgb(43 47 58 / 92%), rgb(39 43 53 / 86%));
+  --libci-color-topbar-blur: saturate(180%) blur(12px);
+  --libci-color-warning: #f5b544;
+  --libci-color-warning-bg: #45381d;
+  --libci-color-warning-hover: #f7c25e;
+  --libci-color-warning-pressed: #e0a32a;
+  --libci-color-zebra: rgb(131 173 248 / 6%);
+  --libci-color-zebra-solid: #363e4d;
+  --libci-json-key: #61afef;
+  --libci-json-string: #98c379;
+}

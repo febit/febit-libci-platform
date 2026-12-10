@@ -1,0 +1,42 @@
+/*
+ * Copyright 2026-present febit.org (support@febit.org)
+ *
+ * SPDX-License-Identifier: Apache-2.0
+ */
+package org.febit.libci.platform.webhook.model.gitea;
+
+import com.fasterxml.jackson.annotation.JsonCreator;
+import com.fasterxml.jackson.annotation.JsonValue;
+
+import lombok.extern.slf4j.Slf4j;
+
+@Slf4j
+@lombok.Getter
+@lombok.RequiredArgsConstructor
+public enum GiteaRepoAction implements GiteaEventAction {
+
+    CREATED("created"),
+    DELETED("deleted"),
+    RENAMED("renamed"),
+
+    UNKNOWN("__UNKNOWN__"),
+    ;
+
+    @JsonValue
+    private final String value;
+
+    @JsonCreator
+    public static GiteaRepoAction from(String raw) {
+        if (raw == null) {
+            log.debug("[Webhook] repository action is missing, fallback to UNKNOWN");
+            return UNKNOWN;
+        }
+        for (var action : values()) {
+            if (action != UNKNOWN && action.value.equals(raw)) {
+                return action;
+            }
+        }
+        log.debug("[Webhook] unknown repository action={}, fallback to UNKNOWN", raw);
+        return UNKNOWN;
+    }
+}

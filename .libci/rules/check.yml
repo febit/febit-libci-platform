@@ -1,0 +1,85 @@
+.with-rules: &with-rules
+  rules:
+    - if: $CI_PIPELINE_SOURCE == 'merge_request_event'
+    - if: $CI_COMMIT_REF_PROTECTED == 'true'
+    - if: $CI_COMMIT_TAG =~ /^v\d/
+    - if: $CI_PIPELINE_SOURCE == 'web'
+
+backend:lint:
+  <<: *with-rules
+  extends: .jvm-api
+  stage: check
+  script:
+    - ./gradlew spotlessCheck
+
+console-ui:lint:
+  <<: *with-rules
+  extends: .console-ui
+  stage: check
+  # `gate` runs every gate phase of verify.sh; do not enumerate phase names here.
+  script:
+    - ./scripts/verify.sh gate
+
+docs:check:
+  <<: *with-rules
+  extends: .devkit
+  stage: check
+  script:
+    - .libci/devkit doc check
+
+devkit:test:
+  <<: *with-rules
+  extends: .devkit
+  stage: check
+  script:
+    - cd .libci/devkit-cli && python3 -m unittest discover -s tests
+
+# Not in verify.sh's PHASES: needs internet access and an external CVE database, so it runs standalone only
+console-ui:audit:
+  <<: *with-rules
+  extends: .console-ui
+  stage: check
+  script:
+    - pnpm run deps:audit
+
+backend:test:
+  <<: *with-rules
+  extends: .jvm-api
+  stage: test
+  script:
+    - ./gradlew test jacocoTestReport
+  artifacts:
+    when: always
+    expire_in: 1 week
+    reports:
+      junit:
+        # Two-level paths: top-level libci-* and libci-integration-modules/<name> (directory name is not the project name)
+        - "*/build/test-results/test/TEST-*.xml"
+        - "libci-integration-modules/*/build/test-results/test/TEST-*.xml"
+    paths:
+      - "*/build/reports/jacoco/test/jacocoTestReport.xml"
+      - "libci-integration-modules/*/build/reports/jacoco/test/jacocoTestReport.xml"
+      - "*/build/reports/tests/test/"
+      - "libci-integration-modules/*/build/reports/tests/test/"
+
+console-ui:test:
+  <<: *with-rules
+  extends: .console-ui
+  stage: test
+  script:
+    - ./scripts/verify.sh test
+
+console-ui:test:browser:
+  <<: *with-rules
+  extends: .console-ui
+  stage: test
+  script:
+    - pnpm exec playwright install --with-deps chromium
+    - ./scripts/verify.sh test:browser
+
+backend:coverage:
+  <<: *with-rules
+  extends: .devkit
+  stage: coverage
+  script:
+    - .libci/devkit coverage check

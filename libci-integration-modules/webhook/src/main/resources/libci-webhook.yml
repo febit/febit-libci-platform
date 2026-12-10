@@ -1,0 +1,8 @@
+app.integration.webhook.trigger.consumer:
+  concurrency: ${spring.rabbitmq.listener.simple.concurrency}
+  prefetch: ${spring.rabbitmq.listener.simple.prefetch}
+  missing-queues-fatal: ${spring.rabbitmq.listener.simple.missing-queues-fatal}
+
+app.integration.webhook.trigger.retry:
+  max-retries: 5
+  backoff: 30s

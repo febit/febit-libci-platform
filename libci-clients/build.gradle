@@ -1,0 +1,13 @@
+plugins {
+  id 'java-library'
+}
+
+dependencies {
+  api project(':libci-common')
+  api 'org.febit:febit-lang'
+  api 'org.febit:febit-commons-rest-client'
+  api 'commons-io:commons-io'
+
+  testImplementation 'org.springframework:spring-test'
+  testImplementation project(':libci-test-support')
+}

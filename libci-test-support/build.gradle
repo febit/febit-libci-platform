@@ -1,0 +1,20 @@
+plugins {
+  id 'java-library'
+}
+
+dependencies {
+  api project(':libci-common')
+
+  api 'org.febit:febit-commons-test'
+  api 'org.springframework.boot:spring-boot-starter-test'
+  api 'org.springframework.boot:spring-boot-starter-webmvc-test'
+
+  api 'org.testcontainers:testcontainers'
+  api 'org.springframework.boot:spring-boot-starter-data-redis'
+
+  api 'com.zaxxer:HikariCP'
+  api 'org.flywaydb:flyway-core'
+  api 'org.flywaydb:flyway-database-postgresql'
+  api 'org.postgresql:postgresql'
+  api 'org.jooq:jooq-jpa-extensions'
+}

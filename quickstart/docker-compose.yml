@@ -1,0 +1,412 @@
+name: 'febit-libci-platform-quickstart'
+
+x-proxy-env: &proxy-env
+  HTTP_PROXY: ${HTTP_PROXY:-}
+  HTTPS_PROXY: ${HTTPS_PROXY:-}
+  NO_PROXY: ${NO_PROXY:-localhost}${NO_PROXY_EXTRA:+,${NO_PROXY_EXTRA}}
+  http_proxy: ${HTTP_PROXY:-}
+  https_proxy: ${HTTPS_PROXY:-}
+  no_proxy: ${NO_PROXY:-localhost}${NO_PROXY_EXTRA:+,${NO_PROXY_EXTRA}}
+
+x-logging: &logging
+  driver: json-file
+  options:
+    max-size: '10m'
+    max-file: '3'
+
+x-api-deploy: &api-deploy
+  resources:
+    limits:
+      cpus: '1.0'
+      memory: 1G
+
+x-small-deploy: &small-deploy
+  resources:
+    limits:
+      cpus: '0.25'
+      memory: 128M
+
+x-spring-env: &spring-env
+  CONSOLE_HOST: ${CONSOLE_HOST}
+  CONSOLE_PORT: ${CONSOLE_PORT}
+  APP_WORKFLOW_BASE_URL: http://workflow-api:8081
+  POSTGRES_USER: ${POSTGRES_USER}
+  POSTGRES_PASSWORD: ${POSTGRES_PASSWORD}
+  POSTGRES_DB: ${POSTGRES_DB}
+  RABBITMQ_USER: ${RABBITMQ_USER}
+  RABBITMQ_PASSWORD: ${RABBITMQ_PASSWORD}
+  RABBITMQ_VHOST: ${RABBITMQ_VHOST}
+
+x-api-env: &api-env
+  <<: [*proxy-env, *spring-env]
+
+x-api-image: &api-image
+  image: febit/libci-platform-api:quickstart
+  build:
+    context: '../'
+    dockerfile: docker/Dockerfile.spring-boot-all-in-one
+
+x-api-deps: &api-deps
+  postgres:
+    condition: service_healthy
+  redis:
+    condition: service_healthy
+  etcd:
+    condition: service_healthy
+  rabbitmq:
+    condition: service_healthy
+
+services:
+  postgres:
+    image: febit/libci-postgres:18-devenv
+    build:
+      context: ../devenv/postgres
+    volumes:
+      - /etc/localtime:/etc/localtime:ro
+      - postgres-lib:/var/lib/postgresql
+    environment:
+      <<: *proxy-env
+      POSTGRES_USER: ${POSTGRES_USER}
+      POSTGRES_PASSWORD: ${POSTGRES_PASSWORD}
+      POSTGRES_DB: ${POSTGRES_DB}
+    healthcheck:
+      test: ['CMD-SHELL', 'pg_isready -h 127.0.0.1 -U "$${POSTGRES_USER}" -d "$${POSTGRES_DB}"']
+      interval: 5s
+      timeout: 3s
+      retries: 20
+      start_period: 10s
+    deploy:
+      resources:
+        limits:
+          cpus: '1.0'
+          memory: 768M
+    logging: *logging
+
+  redis:
+    image: valkey/valkey:9.1-alpine
+    environment:
+      <<: *proxy-env
+    healthcheck:
+      test: ['CMD', 'valkey-cli', 'ping']
+      interval: 5s
+      timeout: 3s
+      retries: 20
+      start_period: 5s
+    deploy: *small-deploy
+    logging: *logging
+
+  etcd:
+    image: quay.io/coreos/etcd:v3.7.2
+    command:
+      - /usr/local/bin/etcd
+      - --name
+      - etcd
+      - --data-dir
+      - /var/lib/etcd
+      - --listen-client-urls
+      - http://0.0.0.0:2379
+      - --advertise-client-urls
+      - http://etcd:2379
+    volumes:
+      - etcd-lib:/var/lib/etcd
+    environment:
+      <<: *proxy-env
+    healthcheck:
+      test: ['CMD', '/usr/local/bin/etcdctl', '--endpoints=http://127.0.0.1:2379', 'endpoint', 'health']
+      interval: 5s
+      timeout: 3s
+      retries: 20
+      start_period: 10s
+    deploy:
+      resources:
+        limits:
+          cpus: '0.5'
+          memory: 256M
+    logging: *logging
+
+  rabbitmq:
+    image: rabbitmq:4.3-management
+    environment:
+      <<: *proxy-env
+      RABBITMQ_DEFAULT_USER: ${RABBITMQ_USER}
+      RABBITMQ_DEFAULT_PASS: ${RABBITMQ_PASSWORD}
+      RABBITMQ_DEFAULT_VHOST: ${RABBITMQ_VHOST}
+    volumes:
+      - rabbit-lib:/var/lib/rabbitmq
+    healthcheck:
+      test: ['CMD', 'rabbitmq-diagnostics', '-q', 'ping']
+      interval: 10s
+      timeout: 10s
+      retries: 20
+      start_period: 20s
+    deploy:
+      resources:
+        limits:
+          cpus: '0.5'
+          memory: 512M
+    logging: *logging
+
+  etcd-cdc:
+    image: febit/etcd-cdc-rabbitmq:v0.3.0
+    volumes:
+      - ./etcd-cdc/config/config.yaml:/app/config/config.yaml:ro
+      - ./etcd-cdc/config/config.yaml.d:/app/seed-config.d:ro
+      - etcd-cdc-config-d:/app/config/config.yaml.d
+    environment:
+      <<: *proxy-env
+      RABBITMQ_USER: ${RABBITMQ_USER}
+      RABBITMQ_PASSWORD: ${RABBITMQ_PASSWORD}
+      RABBITMQ_VHOST: ${RABBITMQ_VHOST}
+    entrypoint: ["/bin/sh", "-c"]
+    command:
+      - >-
+        mkdir -p /app/config/config.yaml.d &&
+        rm -f /app/config/config.yaml.d/*.yaml &&
+        cp /app/seed-config.d/*.yaml /app/config/config.yaml.d/ &&
+        awk 'BEGIN {
+        u=ENVIRON["RABBITMQ_USER"]; p=ENVIRON["RABBITMQ_PASSWORD"]; v=ENVIRON["RABBITMQ_VHOST"];
+        gsub(/\\/, "\\\\", u); gsub(/"/, "\\\"", u);
+        gsub(/\\/, "\\\\", p); gsub(/"/, "\\\"", p);
+        gsub(/\\/, "\\\\", v); gsub(/"/, "\\\"", v);
+        print "rabbitmq:";
+        print "  username: \"" u "\"";
+        print "  password: \"" p "\"";
+        print "  vhost: \"" v "\"";
+        }' > /app/config/config.yaml.d/10-rabbitmq.yaml &&
+        exec /app/etcd-cdc-rabbitmq -c /app/config/config.yaml
+    depends_on:
+      etcd:
+        condition: service_healthy
+      rabbitmq:
+        condition: service_healthy
+    healthcheck:
+      test: ['CMD-SHELL', 'unset http_proxy https_proxy all_proxy HTTP_PROXY HTTPS_PROXY ALL_PROXY; wget -qO- http://127.0.0.1:9090/metrics >/dev/null 2>&1 || exit 1']
+      interval: 10s
+      timeout: 3s
+      retries: 10
+      start_period: 10s
+    restart: unless-stopped
+    deploy: *small-deploy
+    logging: *logging
+
+  workflow-api:
+    <<: *api-image
+    command: ['workflow']
+    environment:
+      <<: *api-env
+      SERVER_PORT: '8081'
+      SPRING_PROFILES_ACTIVE: quickstart
+      SPRING_CONFIG_ADDITIONAL_LOCATION: file:/app/spring-config/common/,file:/app/spring-config/workflow/
+    volumes:
+      - ./spring-config/common:/app/spring-config/common:ro
+      - ./spring-config/workflow:/app/spring-config/workflow:ro
+      - ../db/demo:/app/db/demo:ro
+      - libci-storage:/data/local-storage
+      - libci-logs:/data/logs
+    depends_on: *api-deps
+    stop_grace_period: 45s
+    deploy: *api-deploy
+    logging: *logging
+
+  console-api:
+    <<: *api-image
+    command: ['console']
+    environment:
+      <<: *api-env
+      SERVER_PORT: '8082'
+      SPRING_PROFILES_ACTIVE: quickstart
+      SPRING_CONFIG_ADDITIONAL_LOCATION: file:/app/spring-config/common/,file:/app/spring-config/console/
+    volumes:
+      - ./spring-config/common:/app/spring-config/common:ro
+      - ./spring-config/console:/app/spring-config/console:ro
+      - ../db/demo:/app/db/demo:ro
+      - libci-storage:/data/local-storage
+      - libci-logs:/data/logs
+    depends_on:
+      <<: *api-deps
+      workflow-api:
+        condition: service_healthy
+    stop_grace_period: 45s
+    deploy: *api-deploy
+    logging: *logging
+
+  integration-api:
+    <<: *api-image
+    command: ['integration']
+    environment:
+      <<: *api-env
+      SERVER_PORT: '8084'
+      SPRING_PROFILES_ACTIVE: quickstart
+      SPRING_CONFIG_ADDITIONAL_LOCATION: file:/app/spring-config/common/,file:/app/spring-config/integration/
+    volumes:
+      - ./spring-config/common:/app/spring-config/common:ro
+      - ./spring-config/integration:/app/spring-config/integration:ro
+      - ../db/demo:/app/db/demo:ro
+      - libci-storage:/data/local-storage
+      - libci-logs:/data/logs
+    depends_on:
+      <<: *api-deps
+      workflow-api:
+        condition: service_healthy
+    stop_grace_period: 45s
+    deploy: *api-deploy
+    logging: *logging
+
+  console-ui:
+    image: febit/libci-platform-ui:quickstart
+    build:
+      context: '../'
+      dockerfile: docker/Dockerfile.console-ui
+    environment:
+      <<: *proxy-env
+    depends_on:
+      console-api:
+        condition: service_healthy
+    deploy: *small-deploy
+    logging: *logging
+
+  gateway:
+    image: nginxinc/nginx-unprivileged:1.30.5-alpine3.24
+    ports:
+      - '${CONSOLE_PORT}:8060'
+      - '${INTEGRATION_API_PORT}:8064'
+    volumes:
+      - ./gateway/conf.d:/etc/nginx/conf.d:ro
+    environment:
+      <<: *proxy-env
+    depends_on:
+      console-api:
+        condition: service_healthy
+      integration-api:
+        condition: service_healthy
+      console-ui:
+        condition: service_started
+    healthcheck:
+      test: ['CMD-SHELL', 'unset http_proxy https_proxy all_proxy HTTP_PROXY HTTPS_PROXY ALL_PROXY; wget -qO- http://127.0.0.1:8060/ >/dev/null 2>&1 || exit 1']
+      interval: 5s
+      timeout: 3s
+      retries: 20
+      start_period: 5s
+    deploy: *small-deploy
+    logging: *logging
+
+  gitea:
+    image: gitea/gitea:28.4.0
+    ports:
+      - '${GITEA_HTTP_PORT:-3000}:3000'
+    environment:
+      <<: *proxy-env
+      GITEA__server__ROOT_URL: ${GITEA_ROOT_URL:-http://localhost:3000}/
+      GITEA__server__HTTP_PORT: '3000'
+      GITEA__server__LOCAL_ROOT_URL: http://gitea:3000/
+      GITEA__database__DB_TYPE: sqlite3
+      # Must allow the gateway hostname: webhooks are delivered to http://gateway:8064, and a hostname never matches
+      # the ip/builtin network entries this setting otherwise accepts.
+      GITEA__security__ALLOWED_HOST_LIST: private
+      GITEA__security__INSTALL_LOCK: 'true'
+      GITEA__service__DISABLE_REGISTRATION: 'true'
+    volumes:
+      - /etc/localtime:/etc/localtime:ro
+      - gitea-data:/data
+    healthcheck:
+      test: ['CMD-SHELL', 'unset http_proxy https_proxy all_proxy HTTP_PROXY HTTPS_PROXY ALL_PROXY; wget -qO- http://127.0.0.1:3000/api/v1/version >/dev/null 2>&1 || exit 1']
+      interval: 5s
+      timeout: 3s
+      retries: 20
+      start_period: 10s
+    deploy:
+      resources:
+        limits:
+          cpus: '0.5'
+          memory: 512M
+    logging: *logging
+
+  # One-shot: create the Gitea admin via the CLI against the shared data volume.
+  gitea-init:
+    image: gitea/gitea:28.2.0
+    user: "git"
+    volumes:
+      - gitea-data:/data
+    depends_on:
+      gitea:
+        condition: service_healthy
+    environment:
+      GITEA_ADMIN_USER: ${GITEA_ADMIN_USER:-libci-admin}
+      GITEA_ADMIN_PASS: ${GITEA_ADMIN_PASSWORD:-libci}
+      GITEA_ADMIN_EMAIL: ${GITEA_ADMIN_EMAIL:-admin@example.com}
+    entrypoint: ["/bin/sh", "-c"]
+    command:
+      - >-
+        gitea admin user create --admin
+        --username "$$GITEA_ADMIN_USER" --password "$$GITEA_ADMIN_PASS"
+        --email "$$GITEA_ADMIN_EMAIL" --must-change-password=false || true
+    restart: "no"
+    deploy: *small-deploy
+    logging: *logging
+
+  # see: https://docs.gitlab.com/runner/install/docker/
+  gitlab-runner:
+    image: gitlab/gitlab-runner:${RUNNER_IMAGE:-v19.3.5}
+    # Must run as root: the mounted Docker socket is root-owned on the host.
+    user: '0:0'
+    volumes:
+      - ./runner:/etc/gitlab-runner:rw
+      - /var/run/docker.sock:/var/run/docker.sock
+      - /etc/localtime:/etc/localtime:ro
+    environment:
+      <<: *proxy-env
+      RUNNER_SERVER_URL: ${RUNNER_SERVER_URL:-http://gateway:8064}
+    depends_on:
+      gateway:
+        condition: service_healthy
+    restart: unless-stopped
+    deploy:
+      resources:
+        limits:
+          cpus: '0.5'
+          memory: 256M
+    logging: *logging
+
+  # One-shot: seed the demo repo, store its clone credential and register its webhook.
+  quickstart-init:
+    image: apteno/alpine-jq:latest
+    depends_on:
+      gitea-init:
+        condition: service_completed_successfully
+      console-api:
+        condition: service_healthy
+    volumes:
+      - ./quickstart-init/bootstrap.sh:/bootstrap.sh:ro
+    environment:
+      <<: *proxy-env
+      CONSOLE_URL: http://console-api:8082
+      CONSOLE_UI_URL: http://${CONSOLE_HOST:-localhost}:${CONSOLE_PORT:-8060}
+      GITEA_API_URL: http://gitea:3000
+      GITEA_UI_URL: ${GITEA_ROOT_URL:-http://localhost:3000}
+      GITEA_ADMIN_USER: ${GITEA_ADMIN_USER:-libci-admin}
+      GITEA_ADMIN_PASS: ${GITEA_ADMIN_PASSWORD:-libci}
+      GITEA_ORG: ${GITEA_ORG:-demo}
+      GITEA_REPO: ${GITEA_REPO:-libci-platform}
+      GITEA_OAUTH_APP: ${GITEA_OAUTH_APP:-libci-quickstart}
+      GITEA_BOT_PREFIX: ${GITEA_BOT_PREFIX:-libci-bot-}
+      GITEA_BOT_EMAIL_SUFFIX: ${GITEA_BOT_EMAIL_SUFFIX:-@example.com}
+      GIT_REPO_ID: ${GIT_REPO_ID:-9201}
+      ADMIN_USER: ${ADMIN_USER:-admin}
+      ADMIN_PASS: ${ADMIN_PASS:-admin}
+      PROJECT_ID: ${PROJECT_ID:-1001}
+      WEBHOOK_ID: ${WEBHOOK_ID:-1401}
+      GIT_INSTANCE_ID: ${GIT_INSTANCE_ID:-9101}
+    entrypoint: ["/bin/sh", "-c"]
+    command: ["sh /bootstrap.sh"]
+    restart: "no"
+    deploy: *small-deploy
+    logging: *logging
+
+volumes:
+  postgres-lib:
+  etcd-lib:
+  rabbit-lib:
+  etcd-cdc-config-d:
+  libci-storage:
+  libci-logs:
+  gitea-data:

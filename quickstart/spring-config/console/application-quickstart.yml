@@ -1,0 +1,17 @@
+# Demo trusts private ranges because the compose subnet is auto-assigned; deployments set their own trusted hops.
+app.http.client-ip:
+  trusted-proxies:
+    - 172.16.0.0/12
+    - 10.0.0.0/8
+    - 192.168.0.0/16
+
+# Only safe because the gateway rewrites X-Request-ID.
+# See gateway/conf.d/10-common.conf.
+app.request-id:
+  trusted-path-prefixes:
+    - /api/
+
+app.site:
+  api-base-url: http://${CONSOLE_HOST}:${CONSOLE_PORT}
+  ui-base-url: http://${CONSOLE_HOST}:${CONSOLE_PORT}
+  integration-base-url: http://gateway:8064

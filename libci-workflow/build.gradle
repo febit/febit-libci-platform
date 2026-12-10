@@ -1,0 +1,55 @@
+plugins {
+  id 'java-library'
+  alias libs.plugins.spring.boot
+}
+
+def PKG = "org.febit.libci.platform"
+
+codegenModule {
+  module "${PKG}.LibciWorkflowVersion"
+}
+
+springBoot {
+  mainClass.set "${PKG}.LibciWorkflowApplication"
+}
+
+bootRun {
+  gradle.startParameter.systemPropertiesArgs.each { key, value ->
+    systemProperty(key, value)
+  }
+  [
+      'spring.profiles.active',
+  ].each { key ->
+    def value = providers.systemProperty(key)
+    if (value.present) {
+      systemProperty(key, value.get())
+    }
+  }
+}
+
+bootJar {
+  archiveFileName = "${project.name}.jar"
+  exclude '**/application-local*.yml'
+}
+
+dependencies {
+  api project(':libci-common')
+  api project(':libci-workflow-contract')
+
+  api libs.jetcd.core
+  api libs.jgit.sshd
+
+  implementation project(':libci-boot')
+
+  implementation libs.jetcache.starter.redis
+  implementation 'com.github.ben-manes.caffeine:caffeine'
+  implementation 'io.micrometer:micrometer-core'
+  implementation 'org.febit:febit-commons-etcd'
+  implementation 'org.febit:febit-commons-rabbit'
+
+  compileOnly 'org.springframework:spring-webmvc'
+
+  testImplementation project(':libci-test-support')
+  testImplementation libs.jetcd.core
+  testImplementation libs.jetcd.test
+}

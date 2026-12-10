@@ -1,0 +1,44 @@
+plugins {
+  alias libs.plugins.spring.boot
+}
+
+def PKG = "org.febit.libci.platform"
+
+codegenModule {
+  module "${PKG}.LibciIntegrationVersion"
+}
+
+springBoot {
+  mainClass.set "${PKG}.LibciIntegrationApplication"
+}
+
+bootRun {
+  gradle.startParameter.systemPropertiesArgs.each { key, value ->
+    systemProperty(key, value)
+  }
+  [
+      'spring.profiles.active',
+  ].each { key ->
+    def value = providers.systemProperty(key)
+    if (value.present) {
+      systemProperty(key, value.get())
+    }
+  }
+}
+
+bootJar {
+  archiveFileName = "${project.name}.jar"
+  exclude '**/application-local*.yml'
+}
+
+dependencies {
+  implementation project(':libci-common')
+
+  implementation project(':libci-boot')
+  implementation project(':libci-runner-coordinator')
+  implementation project(':libci-webhook')
+
+  implementation libs.jetcache.starter.redis
+
+  testImplementation project(':libci-test-support')
+}

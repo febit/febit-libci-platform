@@ -1,0 +1,4 @@
+#!/bin/sh
+self="$(readlink -f "$0")"
+here="$(dirname "$self")"
+exec python3 "$here/devkit-cli/cli.py" "$@"

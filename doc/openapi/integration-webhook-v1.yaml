@@ -1,0 +1,289 @@
+# Generated from http://localhost:8054/v3/api-docs/v1 — rerun update.sh after API changes.
+openapi: 3.1.0
+info:
+  title: LibCI Integration OpenAPI
+  version: v1.0.0-SNAPSHOT-2026-12-09T08:05:34Z
+servers:
+  - url: http://localhost:8054
+    description: Generated server url
+paths:
+  /api/v1/integ/webhooks/gitlab:
+    post:
+      tags:
+        - Webhooks
+      description: Handles GitLab webhook receiver.
+      operationId: handle
+      parameters:
+        - name: X-Gitlab-Event
+          in: header
+          required: true
+          schema:
+            type: string
+        - name: Idempotency-Key
+          in: header
+          required: false
+          schema:
+            type: string
+            maxLength: 128
+            minLength: 0
+        - name: X-Gitlab-Event-UUID
+          in: header
+          required: false
+          schema:
+            type: string
+            maxLength: 128
+            minLength: 0
+      responses:
+        '401':
+          description: Webhook token is stale or the subscription no longer exists
+          content:
+            application/json:
+              schema:
+                $ref: '#/components/schemas/IResponse<Void>'
+        '403':
+          description: Webhook is bound to a different repository or scope
+          content:
+            application/json:
+              schema:
+                $ref: '#/components/schemas/IResponse<Void>'
+        '413':
+          description: Payload exceeds the size limit
+          content:
+            application/json:
+              schema:
+                $ref: '#/components/schemas/IResponse<Void>'
+        '422':
+          description: Payload could not be parsed or failed validation
+          content:
+            application/json:
+              schema:
+                $ref: '#/components/schemas/IResponse<Void>'
+        '404':
+          description: Resource not found, or caller has no access
+      security:
+        - Webhook-Token: []
+      x-method-name: handle
+      x-permission:
+        type: ALLOW_LIST
+        items:
+          - libci:any:git-webhook
+  /api/v1/integ/webhooks/gitea:
+    post:
+      tags:
+        - Webhooks
+      description: Handles gitea webhook receiver.
+      operationId: handle_1
+      parameters:
+        - name: X-Gitea-Event-Type
+          in: header
+          required: true
+          schema:
+            type: string
+        - name: X-Gitea-Delivery
+          in: header
+          required: true
+          schema:
+            type: string
+            maxLength: 128
+            minLength: 0
+      responses:
+        '401':
+          description: Webhook token is stale or the subscription no longer exists
+          content:
+            application/json:
+              schema:
+                $ref: '#/components/schemas/IResponse<Void>'
+        '403':
+          description: Webhook is bound to a different repository or scope
+          content:
+            application/json:
+              schema:
+                $ref: '#/components/schemas/IResponse<Void>'
+        '413':
+          description: Payload exceeds the size limit
+          content:
+            application/json:
+              schema:
+                $ref: '#/components/schemas/IResponse<Void>'
+        '422':
+          description: Payload could not be parsed or failed validation
+          content:
+            application/json:
+              schema:
+                $ref: '#/components/schemas/IResponse<Void>'
+        '404':
+          description: Resource not found, or caller has no access
+      security:
+        - Webhook-Token: []
+      x-method-name: handle
+      x-permission:
+        type: ALLOW_LIST
+        items:
+          - libci:any:git-webhook
+  /api/v1/-/who-am-i:
+    get:
+      tags:
+        - Generic
+      description: Returns the current caller identity.
+      operationId: whoAmI
+      responses:
+        '200':
+          description: OK
+          content:
+            application/json:
+              schema:
+                $ref: '#/components/schemas/IResponse<AppAuthImpl>'
+        '404':
+          description: Resource not found, or caller has no access
+        '403':
+          description: Caller is not permitted
+      security:
+        - Webhook-Token: []
+      x-method-name: whoAmI
+      x-permission:
+        type: IGNORED
+        items: []
+  /api/v1/-/ping:
+    get:
+      tags:
+        - Generic
+      description: Returns pong to confirm the service is reachable.
+      operationId: ping
+      responses:
+        '200':
+          description: OK
+          content:
+            application/json:
+              schema:
+                $ref: '#/components/schemas/IResponse<String>'
+        '404':
+          description: Resource not found, or caller has no access
+        '403':
+          description: Caller is not permitted
+      security:
+        - Webhook-Token: []
+      x-method-name: ping
+      x-permission:
+        type: IGNORED
+        items: []
+components:
+  schemas:
+    IResponse<Void>:
+      properties:
+        success:
+          type: boolean
+          x-class: boolean
+        code:
+          type: string
+          x-class: String
+        message:
+          type: string
+          x-class: String
+        timestamp:
+          type: string
+          format: date-time
+          x-class: Instant
+        data:
+          type: object
+          x-class: Void
+    AppAuthImpl:
+      properties:
+        sid:
+          type: integer
+          format: int64
+          x-class: Long
+        identifier:
+          type: string
+          x-class: String
+        displayName:
+          type: string
+          x-class: String
+        kind:
+          type: string
+          enum:
+            - USER
+            - BOT
+            - RUNNER
+            - RUNNER_JOB
+            - INTERNAL
+            - GIT_WEBHOOK
+            - EXTERNAL
+          x-enum-full-class: org.febit.libci.platform.common.domain.auth.SubjectKind
+          x-enum-class: SubjectKind
+          x-class: SubjectKind
+        attrs:
+          $ref: '#/components/schemas/AuthAttrs'
+        expireAt:
+          type: string
+          format: date-time
+          x-class: Instant
+    AuthAttrs:
+      properties:
+        jid:
+          type: integer
+          format: int64
+          x-class: Long
+        jattempt:
+          type: integer
+          format: int32
+          x-class: Integer
+        gitrepo:
+          type: integer
+          format: int64
+          x-class: Long
+        wv:
+          type: integer
+          format: int32
+          x-class: Integer
+        cid:
+          type: integer
+          format: int64
+          x-class: Long
+    IResponse<AppAuthImpl>:
+      properties:
+        success:
+          type: boolean
+          x-class: boolean
+        code:
+          type: string
+          x-class: String
+        message:
+          type: string
+          x-class: String
+        timestamp:
+          type: string
+          format: date-time
+          x-class: Instant
+        data:
+          $ref: '#/components/schemas/AppAuthImpl'
+    IResponse<String>:
+      properties:
+        success:
+          type: boolean
+          x-class: boolean
+        code:
+          type: string
+          x-class: String
+        message:
+          type: string
+          x-class: String
+        timestamp:
+          type: string
+          format: date-time
+          x-class: Instant
+        data:
+          type: string
+          x-class: String
+  securitySchemes:
+    Webhook-Token:
+      type: apiKey
+      name: X-Gitlab-Token
+      in: header
+    Job-Token:
+      type: apiKey
+      name: JOB-TOKEN
+      in: header
+    Runner-Token:
+      type: apiKey
+      name: RUNNER-TOKEN
+      in: header

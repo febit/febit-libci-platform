@@ -1,0 +1,68 @@
+spring.servlet.multipart:
+  max-file-size: 10MB
+  max-request-size: 12MB
+
+spring.rabbitmq:
+  addresses:
+  username:
+  password:
+  virtual-host: libci
+
+spring.rabbitmq.listener.simple:
+  concurrency: 4
+  prefetch: 10
+  missing-queues-fatal: false
+  default-requeue-rejected: false
+  retry:
+    enabled: true
+    max-attempts: 3
+    initial-interval: 1s
+    multiplier: 2.0
+    max-interval: 10s
+
+app.workflow.client:
+  base-url: ${APP_WORKFLOW_BASE_URL:http://127.0.0.1:8051}
+  token: ${APP_WORKFLOW_TOKEN:}
+
+app.cdc.rabbit:
+  queue: workflow.cdc.v1
+  exchange: workflow.cdc.v1
+
+app.site:
+  api-base-url: ${APP_BASE_URL:http://127.0.0.1:${server.port}}
+  # Browser-visible origin for OAuth redirects; split API/UI deployments must set this explicitly.
+  ui-base-url: ${APP_UI_BASE_URL}
+  integration-base-url: ${APP_INTEGRATION_BASE_URL:http://127.0.0.1:8054}
+
+app.user.login:
+  token-expire-seconds: 3600
+  mfa-challenge-expire-seconds: 300
+  mfa-issuer: LibCI
+
+app.runner.tokens:
+  # 90 days: runner auth is a long-lived credential; the job token is the short-lived per-run one
+  runner-expire-seconds: 7776000
+  # Lifetime of a job token; a job that declares a longer timeout extends it up to the ceiling below
+  job-expire-seconds: 3600
+  # Ceiling for a job token: it cannot be revoked, so a weeks-long job timeout must not stretch it that far
+  job-max-expire-seconds: 86400
+
+app.bot.tokens:
+  expire-seconds: 31536000
+
+app.internal.tokens:
+  expire-seconds: 31536000
+  webhook-expire-seconds: 31536000
+
+app.biz.jobs-trace:
+  store-dir: ${app.local-storage.root-dir}/jobs-trace
+  slice-interval-millis: 100
+
+app.biz.jobs-artifacts:
+  store-dir: ${app.local-storage.root-dir}/jobs-artifacts
+
+app.biz.avatars:
+  store-dir: ${app.local-storage.root-dir}/avatars
+  upload-max: 10MB
+  source-max-edge: 8192
+  original-max-edge: 2048

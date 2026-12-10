@@ -1,0 +1,75 @@
+spring.datasource:
+  url: jdbc:postgresql://postgres:5432/${POSTGRES_DB}?currentSchema=public
+  username: ${POSTGRES_USER}
+  password: ${POSTGRES_PASSWORD}
+
+spring.flyway:
+  locations:
+    - filesystem:/app/db/migration
+    - filesystem:/app/db/demo
+
+spring.data.redis:
+  database: 0
+  host: redis
+  port: 6379
+
+app.issued-credential.redis-usage:
+  enabled: true
+
+spring.rabbitmq:
+  addresses: rabbitmq:5672
+  username: ${RABBITMQ_USER}
+  password: ${RABBITMQ_PASSWORD}
+  virtual-host: ${RABBITMQ_VHOST}
+
+logging.level:
+  app: debug
+  delay: debug
+  jooq: info
+
+logging.file.path: /data/logs/${spring.application.name}
+
+app.local-storage:
+  root-dir: /data/local-storage
+
+app.cipher.keys:
+  'ci-variable':
+    active: 1
+    versions:
+      - version: 1
+        key: 'auBun7OUy26puptkcXpPzd+HHa+0P+sikRV/46CswkQ='
+        alg: AES_256_GCM
+  'git-instance':
+    active: 1
+    versions:
+      - version: 1
+        key: 'vWoZ8XEXIEPLY9x+kgz0UKE1KBkffFSCdn0b8XRlNu4='
+        alg: AES_256_GCM
+  'git-repo':
+    active: 1
+    versions:
+      - version: 1
+        key: 'UmCWi5jOau51fSh3REiTYK/osakr1exfOPbF1uO4kOM='
+        alg: AES_256_GCM
+  'job-plan':
+    active: 1
+    versions:
+      - version: 1
+        key: 'Z0N1xH2ZH0t7m5KG5xoSKvhV2m5LboAQIhH2WZtPGD0='
+        alg: AES_256_GCM
+  'account-mfa':
+    active: 1
+    versions:
+      - version: 1
+        key: 'Z0N1xH2ZH0t7m5KG5xoSKvhV2m5LboAQIhH2WZtPGD0='
+        alg: AES_256_GCM
+
+app.auth.jwt:
+  signerKeyId: es1
+  keys:
+    - id: es1
+      algorithm: ES256
+      verifier-key: |-
+        MFkwEwYHKoZIzj0CAQYIKoZIzj0DAQcDQgAEEVs/o5+uQbTjL3chynL4wXgUg2R9q9UU8I5mEovUf86QZ7kOBIjJwqnzD1omageEHWwHdBO6B+dFabmdT9POxg==
+      signer-key: |-
+        MIGHAgEAMBMGByqGSM49AgEGCCqGSM49AwEHBG0wawIBAQQgevZzL1gdAFr88hb2OF/2NxApJCzGCEDdfSp6VQO30hyhRANCAAQRWz+jn65BtOMvdyHKcvjBeBSDZH2r1RTwjmYSi9R/zpBnuQ4EiMnCqfMPWiZqB4QdbAd0E7oH50VpuZ1P087G

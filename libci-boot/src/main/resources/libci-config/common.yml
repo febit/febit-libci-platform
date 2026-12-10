@@ -1,0 +1,133 @@
+spring:
+  lifecycle:
+    timeout-per-shutdown-phase: 10s
+
+server:
+  shutdown: graceful
+  compression:
+    enabled: true
+    min-response-size: 1024
+    mime-types: text/html,text/plain,application/json
+
+spring.threads.virtual:
+  enabled: true
+
+spring.task.scheduling.pool:
+  size: 8
+
+springdoc:
+  api-docs.enabled: false
+  swagger-ui.enabled: false
+
+spring.data.redis:
+  database: 0
+  host: localhost
+  port: 6379
+
+# Credential usage statistics need Valkey 9.x for hash field level expiry; enable per deployment.
+# Keep this flag outside app.issued-credential.usage: strict binding rejects unbound child keys.
+app.issued-credential.redis-usage:
+  enabled: false
+
+app.issued-credential.usage:
+  max-tracked: 100000
+  flush-interval: 30s
+
+app.http.client-ip:
+  trusted-proxies: []
+  header: X-Forwarded-For
+
+app.http.client:
+  connect-timeout: 5s
+  read-timeout: 60s
+
+app.flyway:
+  mode: validate
+
+jetcache:
+  statIntervalMinutes: 15
+  areaInCacheName: false
+  decodeFilterAllowPatterns:
+    - org.febit.libci.platform.
+
+jetcache.local.default:
+  type: caffeine
+  keyConvertor: jackson3
+  limit: 1000
+
+jetcache.remote.default:
+  type: redis
+  keyConvertor: jackson3
+  broadcastChannel: febit-libci-platform
+  valueEncoder: kryo5
+  valueDecoder: kryo5
+  host: ${spring.data.redis.host}
+  port: ${spring.data.redis.port}
+  database: ${spring.data.redis.database}
+  poolConfig:
+    minIdle: 1
+    maxIdle: 5
+    maxTotal: 5
+
+management:
+  server:
+    port: 8999
+  endpoints:
+    web:
+      exposure:
+        include: health,info,prometheus
+  endpoint:
+    health:
+      probes:
+        enabled: true
+        add-additional-paths: true
+  metrics:
+    export:
+      prometheus:
+        enabled: true
+        descriptions: false
+    tags:
+      application: ${spring.application.name}
+
+logging.group:
+  app:
+    - org.febit.libci.platform
+  delay:
+    - org.febit.common.rabbit.delay
+  febit:
+    - org.febit.common
+    - org.febit.lang
+  flyway:
+    - org.flywaydb
+    - org.springframework.boot.flyway
+  jetty:
+    - org.eclipse.jetty
+    - org.springframework.boot.jetty
+  jooq:
+    - org.febit.common.jooq
+    - org.febit.libci.platform.common.jooq
+    - org.jooq
+  jooq-tips:
+    - org.jooq.Constants
+
+logging.level:
+  jakarta.persistence.spi: error
+  app: info
+  jetty: info
+  delay: info
+  febit: info
+  jooq-tips: warn
+  jooq: warn
+
+logging.structured:
+  format.file: ${LOG_STRUCTURED_FORMAT_FILE:ecs}
+  ecs.service.name: ${spring.application.name}
+
+logging.logback.rollingpolicy:
+  max-file-size: ${LOG_MAX_FILE_SIZE:100MB}
+  total-size-cap: ${LOG_TOTAL_SIZE_CAP:0}
+  max-history: ${LOG_MAX_HISTORY:14}
+  clean-history-on-start: ${LOG_CLEAN_HISTORY_ON_START:false}
+
+app.request-id:
+  trusted-path-prefixes: [ ]

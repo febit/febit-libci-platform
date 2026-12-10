@@ -1,0 +1,173 @@
+/*
+ * Copyright 2026-present febit.org (support@febit.org)
+ *
+ * SPDX-License-Identifier: Apache-2.0
+ */
+@keyframes libci-status-spin {
+  to {
+    transform: rotate(360deg);
+  }
+}
+
+@keyframes libci-status-breathe {
+  0%,
+  100% {
+    opacity: 1;
+  }
+
+  50% {
+    opacity: 0.35;
+  }
+}
+
+@keyframes libci-status-pulse {
+  0%,
+  100% {
+    transform: scale(1);
+    opacity: 1;
+  }
+
+  50% {
+    transform: scale(1.35);
+    opacity: 0.55;
+  }
+}
+
+.libci-status-spin {
+  animation: libci-status-spin 1s linear infinite;
+}
+
+.libci-status-breathe {
+  animation: libci-status-breathe 1.4s ease-in-out infinite;
+}
+
+.libci-status-pulse {
+  animation: libci-status-pulse 2s ease-in-out infinite;
+}
+
+@property --libci-rag-angle {
+  syntax: "<angle>";
+  inherits: false;
+  initial-value: 0deg;
+}
+
+@keyframes libci-rag-spin {
+  to {
+    --libci-rag-angle: 360deg;
+  }
+}
+
+@keyframes libci-status-shimmer {
+  from {
+    background-position: 100% 50%;
+  }
+
+  to {
+    background-position: 0 50%;
+  }
+}
+
+@keyframes libci-status-pop {
+  0% {
+    transform: scale(0.7);
+  }
+
+  60% {
+    transform: scale(1.12);
+  }
+
+  100% {
+    transform: scale(1);
+  }
+}
+
+@keyframes libci-status-fade-in {
+  from {
+    opacity: 0;
+  }
+
+  to {
+    opacity: 1;
+  }
+}
+
+.libci-status-fade-in {
+  animation: libci-status-fade-in 0.3s ease;
+}
+
+/* Shell entrance overshoot is clipped by each layout root (height:100vh + overflow:hidden); body-teleported overlays are unaffected. */
+@keyframes libci-enter-top {
+  from {
+    transform: translateY(-100%);
+    opacity: 0;
+  }
+
+  to {
+    transform: translateY(0);
+    opacity: 1;
+  }
+}
+
+@keyframes libci-enter-left {
+  from {
+    transform: translateX(-100%);
+    opacity: 0;
+  }
+
+  to {
+    transform: translateX(0);
+    opacity: 1;
+  }
+}
+
+/* User option: decorative motion only (.libci-status-* kept functional); the prefers-reduced-motion block at the end still wins as hard fallback. */
+.libci-reduced-motion .libci-topbar,
+.libci-reduced-motion .libci-sidebar {
+  animation: none !important;
+}
+
+.libci-reduced-motion .libci-sidebar .n-menu-item {
+  animation: none !important;
+}
+
+.libci-reduced-motion .fade-enter-active,
+.libci-reduced-motion .fade-leave-active,
+.libci-reduced-motion .slide-fade-up-enter-active,
+.libci-reduced-motion .slide-fade-up-leave-active {
+  transition: none !important;
+}
+
+.libci-reduced-motion .n-tab-pane {
+  animation: none !important;
+}
+
+/* Decorative infinite loops; status glyphs and SVG loading spinners stay functional. */
+.libci-reduced-motion .libci-skeleton,
+.libci-reduced-motion .libci-stage-graph__dot.is-active,
+.libci-reduced-motion .libci-pipeline-dag-node--running::after,
+.libci-reduced-motion .libci-lifecycle__icon.is-active,
+.libci-reduced-motion .libci-pull-status.is-pulling .libci-pull-status__arrow-bob,
+.libci-reduced-motion .libci-pull-status.is-armed .libci-pull-status__icon {
+  animation: none !important;
+}
+
+.libci-reduced-motion *,
+.libci-reduced-motion *::before,
+.libci-reduced-motion *::after {
+  animation-delay: 0ms !important;
+  transition-delay: 0ms !important;
+}
+
+/* Hard fallback covering this file and component-inline keyframes. */
+@media (prefers-reduced-motion: reduce) {
+  *,
+  *::before,
+  *::after {
+    animation-delay: 0ms !important;
+    animation-duration: 0.001ms !important;
+    animation-iteration-count: 1 !important;
+    scroll-behavior: auto !important;
+    transition-delay: 0ms !important;
+    transition-duration: 0.001ms !important;
+  }
+}

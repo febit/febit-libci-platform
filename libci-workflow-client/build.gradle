@@ -1,0 +1,41 @@
+plugins {
+  id 'java-library'
+  alias libs.plugins.febit.boot.rest.client
+}
+
+def PKG = "org.febit.libci.platform.workflow"
+
+codegenModule {
+  module "${PKG}.client.WorkflowClientVersion"
+}
+
+codegenRestClient {
+  scan "$PKG"
+
+  sourceProject = project(":libci-workflow")
+
+  client {
+    basePackage = "${PKG}.client"
+  }
+
+  naming {
+    global {
+      replacePackage "${PKG}.api.", "${PKG}.client."
+      replacePackage "${PKG}.model.", "${PKG}.client.model."
+    }
+    pojo {
+    }
+    client {
+      prefix 'Wf'
+    }
+  }
+}
+
+dependencies {
+  api 'org.febit:febit-lang'
+  api 'org.febit:febit-commons-rest-client'
+  api project(':libci-workflow-contract')
+
+  implementation 'org.springframework:spring-web'
+  implementation 'org.springframework.boot:spring-boot'
+}

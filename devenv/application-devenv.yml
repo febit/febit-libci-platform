@@ -1,0 +1,93 @@
+spring.datasource:
+  url: jdbc:postgresql://localhost:54322/libci_dev?currentSchema=public
+  username: libci
+  password: libci
+
+spring.datasource.hikari:
+  maximum-pool-size: 5
+  minimum-idle: 1
+
+spring.flyway:
+  locations:
+    - filesystem:db/migration
+
+spring.data.redis:
+  host: localhost
+  port: 63729
+
+app.issued-credential.redis-usage:
+  enabled: true
+
+app.site:
+  ui-base-url: http://localhost:5173
+
+spring.rabbitmq:
+  addresses: 127.0.0.1:35672
+  username: libci
+  password: libci-pass
+  virtual-host: libci-dev
+
+springdoc:
+  api-docs.enabled: true
+  swagger-ui.enabled: true
+
+logging.level:
+  app: debug
+  delay: debug
+  jooq: info
+
+jetcache.local.default:
+  limit: 1000
+
+app.local-storage:
+  root-dir: .tmp/storage/local-dev
+
+app.etcd:
+  endpoints:
+    - http://127.0.0.1:23729
+  user:
+  password:
+
+app.cipher.keys:
+  'ci-variable':
+    active: 1
+    versions:
+      - version: 1
+        key: '6qJuFSpf4WtAhteFVXdqcdNbdD2R8QZC58MKdbuwHgI='
+        alg: AES_256_GCM
+  'git-instance':
+    active: 1
+    versions:
+      - version: 1
+        key: '6qJuFSpf4WtAhteFVXdqcdNbdD2R8QZC58MKdbuwHgI='
+        alg: AES_256_GCM
+  'git-repo':
+    active: 1
+    versions:
+      - version: 1
+        key: '6qJuFSpf4WtAhteFVXdqcdNbdD2R8QZC58MKdbuwHgI='
+        alg: AES_256_GCM
+  'job-plan':
+    active: 1
+    versions:
+      - version: 1
+        key: '6qJuFSpf4WtAhteFVXdqcdNbdD2R8QZC58MKdbuwHgI='
+        alg: AES_256_GCM
+  'account-mfa':
+    active: 1
+    versions:
+      - version: 1
+        key: '6qJuFSpf4WtAhteFVXdqcdNbdD2R8QZC58MKdbuwHgI='
+        alg: AES_256_GCM
+
+# signer-key must be base64 of PKCS#8 DER (openssl pkcs8 -topk8 -nocrypt); a SEC1 key (EC PRIVATE KEY)
+# fails verification with Curve / public key parameters mismatch
+app.auth.jwt:
+  signerKeyId: es1
+  keys:
+    - id: es1
+      algorithm: ES256
+      verifier-key: |-
+        MFkwEwYHKoZIzj0CAQYIKoZIzj0DAQcDQgAEZHGrBs12u71kFqp6r4Vmeqkb2nZsepi0wVBzyK41tjAhyxBtnSk5FIkK8ENjlx9LfD8UXn8UBvLJ09fMP47nKw==
+      signer-key: |-
+        MIGHAgEAMBMGByqGSM49AgEGCCqGSM49AwEHBG0wawIBAQQgoXrPl5D1yzKt7bZnCvduutQNgYqBvzWlRlEYjx/6/kOhRANCAARkcasGzXa7vWQWqnqvhWZ6qRvadmx6mLTBUHPIrjW2MCHLEG2dKTkUiQrwQ2OXH0t8PxRefxQG8snT18w/jucr

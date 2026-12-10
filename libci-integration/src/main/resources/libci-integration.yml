@@ -1,0 +1,33 @@
+spring.servlet.multipart:
+  max-file-size: 1GB
+  max-request-size: 1GB
+
+spring.rabbitmq:
+  addresses:
+  username:
+  password:
+  virtual-host: libci
+
+spring.rabbitmq.listener.simple:
+  concurrency: 4
+  prefetch: 10
+  missing-queues-fatal: false
+  default-requeue-rejected: false
+  retry:
+    enabled: true
+    max-attempts: 3
+    initial-interval: 1s
+    multiplier: 2.0
+    max-interval: 10s
+
+app.workflow.client:
+  base-url: ${APP_WORKFLOW_BASE_URL:http://127.0.0.1:8051}
+  token: ${APP_WORKFLOW_TOKEN:}
+
+app.runner.tokens:
+  # 90 days: runner auth is a long-lived credential; the job token is the short-lived per-run one
+  runner-expire-seconds: 7776000
+  # Lifetime of a job token; a job that declares a longer timeout extends it up to the ceiling below
+  job-expire-seconds: 3600
+  # Ceiling for a job token: it cannot be revoked, so a weeks-long job timeout must not stretch it that far
+  job-max-expire-seconds: 86400

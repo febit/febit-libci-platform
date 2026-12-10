@@ -1,0 +1,26 @@
+.gradle:
+  lib: |
+    ensure_git() {
+      command -v git > /dev/null || (apt-get update -qq > /dev/null && apt-get install -y -qq --no-install-recommends git > /dev/null)
+    }
+
+    init_gradle_home() {
+      mkdir -p "$GRADLE_USER_HOME"
+      cp "$1" "$GRADLE_USER_HOME/gradle.properties"
+    }
+
+.pnpm:
+  lib: |
+    init_pnpm() {
+      local version
+      version="$(node -p "require('./$1/package.json').packageManager.split('@')[1]")"
+      npm install -g "pnpm@$version" > /dev/null
+    }
+
+    enter_ui() {
+      cd "$1"
+    }
+
+    install_ui_deps() {
+      pnpm install --frozen-lockfile
+    }

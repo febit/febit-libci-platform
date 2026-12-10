@@ -1,0 +1,6 @@
+spring.config.import:
+  - 'file:devenv/application-devenv.yml'
+
+app.fake-auth.enabled: true
+
+management.server.port: 8992

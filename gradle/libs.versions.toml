@@ -1,0 +1,44 @@
+[versions]
+febit-boot = '4.2.0-M2'
+febit-boot-devkit = '4.1.1'
+febit-commons = '4.2.0-M2'
+febit-devkit = '1.7.0'
+libci-core = '1.0.0-M2'
+
+spring-boot = '4.2.0'
+jetcache = '2.8.0.RC'
+jetcd = '0.8.8'
+jgit = "7.8.1.202611041320-r"
+kryo5 = '5.7.1'
+
+lombok = '1.18.48'
+archunit = '1.5.1'
+bcprov = '1.87'
+
+[libraries]
+archunit-junit5 = { module = 'com.tngtech.archunit:archunit-junit5', version.ref = 'archunit' }
+febit-commons-deps = { module = 'org.febit:febit-commons-dependencies', version.ref = 'febit-commons' }
+febit-boot-deps = { module = 'org.febit.boot:febit-boot-dependencies', version.ref = 'febit-boot' }
+spring-boot-deps = { module = 'org.springframework.boot:spring-boot-dependencies', version.ref = 'spring-boot' }
+
+libci-core = { module = 'org.febit.libci:febit-libci-core', version.ref = 'libci-core' }
+jetcache-starter-redis = { module = 'com.alicp.jetcache:jetcache-starter-redis', version.ref = 'jetcache' }
+jetcd-core = { module = 'io.etcd:jetcd-core', version.ref = 'jetcd' }
+jetcd-test = { module = 'io.etcd:jetcd-test', version.ref = 'jetcd' }
+jgit-core = { module = "org.eclipse.jgit:org.eclipse.jgit", version.ref = "jgit" }
+jgit-sshd = { module = "org.eclipse.jgit:org.eclipse.jgit.ssh.apache", version.ref = "jgit" }
+kryo5 = { module = 'com.esotericsoftware.kryo:kryo5', version.ref = 'kryo5' }
+bcprov-jdk18on = { module = 'org.bouncycastle:bcprov-jdk18on', version.ref = 'bcprov' }
+bcpkix-jdk18on = { module = 'org.bouncycastle:bcpkix-jdk18on', version.ref = 'bcprov' }
+
+[plugins]
+febit-bom = { id = 'org.febit.standard-bom', version.ref = 'febit-devkit' }
+febit-boot-rest-client = { id = 'org.febit.boot.rest-client', version.ref = 'febit-boot-devkit' }
+febit-boot-flyway = { id = 'org.febit.boot.flyway', version.ref = 'febit-boot-devkit' }
+febit-boot-jooq = { id = 'org.febit.boot.jooq', version.ref = 'febit-boot-devkit' }
+febit-codegen-module = { id = 'org.febit.codegen-module', version.ref = 'febit-devkit' }
+febit-codegen-manifest = { id = 'org.febit.codegen-manifest', version.ref = 'febit-devkit' }
+febit-java = { id = 'org.febit.standard-java', version.ref = 'febit-devkit' }
+febit-maven-publish = { id = 'org.febit.standard-maven-publish', version.ref = 'febit-devkit' }
+
+spring-boot = { id = 'org.springframework.boot', version.ref = 'spring-boot' }
