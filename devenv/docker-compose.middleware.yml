@@ -41,7 +41,7 @@ services:
       start_period: 10s
 
   redis:
-    image: valkey/valkey:9.1-alpine
+    image: valkey/valkey:9.2.2-alpine3.25
     hostname: redis
     environment:
       <<: *proxy-env
@@ -55,7 +55,7 @@ services:
       start_period: 5s
 
   etcd:
-    image: quay.io/coreos/etcd:v3.7.2
+    image: quay.io/coreos/etcd:v3.7.4
     hostname: etcd
     command:
       - /usr/local/bin/etcd
@@ -82,7 +82,7 @@ services:
       start_period: 10s
 
   rabbitmq:
-    image: rabbitmq:4.3-management
+    image: rabbitmq:4.4.1-management
     hostname: rabbitmq
     environment:
       <<: *proxy-env

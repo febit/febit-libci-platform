@@ -83,7 +83,7 @@ services:
     logging: *logging
 
   redis:
-    image: valkey/valkey:9.1-alpine
+    image: valkey/valkey:9.2.2-alpine3.25
     environment:
       <<: *proxy-env
     healthcheck:
@@ -96,7 +96,7 @@ services:
     logging: *logging
 
   etcd:
-    image: quay.io/coreos/etcd:v3.7.2
+    image: quay.io/coreos/etcd:v3.7.4
     command:
       - /usr/local/bin/etcd
       - --name
@@ -125,7 +125,7 @@ services:
     logging: *logging
 
   rabbitmq:
-    image: rabbitmq:4.3-management
+    image: rabbitmq:4.4.1-management
     environment:
       <<: *proxy-env
       RABBITMQ_DEFAULT_USER: ${RABBITMQ_USER}
@@ -266,7 +266,7 @@ services:
     logging: *logging
 
   gateway:
-    image: nginxinc/nginx-unprivileged:1.30.5-alpine3.24
+    image: nginxinc/nginx-unprivileged:1.31.7-alpine3.24
     ports:
       - '${CONSOLE_PORT}:8060'
       - '${INTEGRATION_API_PORT}:8064'
@@ -323,7 +323,7 @@ services:
 
   # One-shot: create the Gitea admin via the CLI against the shared data volume.
   gitea-init:
-    image: gitea/gitea:28.2.0
+    image: gitea/gitea:28.4.0
     user: "git"
     volumes:
       - gitea-data:/data
@@ -346,7 +346,7 @@ services:
 
   # see: https://docs.gitlab.com/runner/install/docker/
   gitlab-runner:
-    image: gitlab/gitlab-runner:${RUNNER_IMAGE:-v19.3.5}
+    image: gitlab/gitlab-runner:${RUNNER_IMAGE:-v19.6.2}
     # Must run as root: the mounted Docker socket is root-owned on the host.
     user: '0:0'
     volumes:

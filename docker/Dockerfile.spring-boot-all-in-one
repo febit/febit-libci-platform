@@ -1,4 +1,4 @@
-FROM eclipse-temurin:25.0.4.1_1-jre-alpine-3.23 AS builder
+FROM eclipse-temurin:25.0.5.1_2-jre-alpine-3.24 AS builder
 
 WORKDIR /apps
 
@@ -22,7 +22,7 @@ RUN set -eu; \
       rm -f x-workflow/*/lib/"$name"; \
     done
 
-FROM eclipse-temurin:25.0.4.1_1-jre-alpine-3.23 AS runtime
+FROM eclipse-temurin:25.0.5.1_2-jre-alpine-3.24 AS runtime
 
 ARG VERSION=dev
 ARG REVISION=unknown
