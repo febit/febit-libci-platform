@@ -4,12 +4,14 @@
  * SPDX-License-Identifier: Apache-2.0
  */
 import type { ProjectVO } from "@/api/schema";
+import type { AppError } from "@/shared/contract";
 import type { MemberCode } from "@/domain/permission";
 import { roleToCode, toProjMemberCodes } from "@/domain/permission";
 import { computed, onScopeDispose, reactive, ref, watch } from "vue";
 import { useRoute } from "vue-router";
 import { ProjectMembershipsApi, ProjectsApi } from "@/api";
 import { notifyError } from "@/shared/composables/useFeedback";
+import { normalizeError } from "@/shared/http/error";
 import { PROJECT_FULL_PATH_PARAM } from "@/router/projectRoutes";
 import { usePermissionStore } from "@/stores/permission";
 import { useProjectStore } from "@/stores/project";
@@ -20,17 +22,25 @@ interface ProjectScopeOrchestrator {
 }
 
 let orchestrator: ProjectScopeOrchestrator | null = null;
-// Module-level: the orchestrator is a singleton, so every consumer must observe the same resolving flag.
+// Module-level: the orchestrator is a singleton, so every consumer must observe the same flags.
 const resolving = ref(false);
+const error = ref<AppError | null>(null);
+
+function isProjectNotFound(failure: AppError): boolean {
+  return failure.code === "CONSOLE_PROJECT_NOT_FOUND" || failure.httpStatus === 404;
+}
 
 export function resetProjectScope(): void {
   orchestrator?.stop();
+  error.value = null;
 }
 
 export interface ProjectScopeApi {
   resolving: boolean;
   brief: ProjectVO | null;
   can: (code: MemberCode) => boolean;
+  error: AppError | null;
+  notFound: boolean;
 }
 
 export function useProjectScope(): ProjectScopeApi {
@@ -68,6 +78,7 @@ export function useProjectScope(): ProjectScopeApi {
           return;
         }
         restoreAddedCodes();
+        error.value = null;
         resolving.value = true;
         const seq = ++requestSeq;
         try {
@@ -99,7 +110,12 @@ export function useProjectScope(): ProjectScopeApi {
         } catch (e) {
           // A superseded request's error says nothing about the current project: drop it.
           if (seq === requestSeq) {
-            notifyError(e);
+            const failure = normalizeError(e);
+            error.value = failure;
+            // 404 is presented inline by the project shell; toasting it as well would be a second exit.
+            if (!isProjectNotFound(failure)) {
+              notifyError(failure);
+            }
             // Never leave the previous project's brief under the failed project's URL.
             projectStore.reset();
           }
@@ -125,7 +141,13 @@ export function useProjectScope(): ProjectScopeApi {
     onScopeDispose(stop);
   }
 
-  return reactive({ resolving, brief, can });
+  return reactive({
+    resolving,
+    brief,
+    can,
+    error,
+    notFound: computed(() => error.value != null && isProjectNotFound(error.value)),
+  });
 }
 
 // HMR: the old module's route watch may still be alive, so both would orchestrate.

@@ -4,6 +4,7 @@
 -->
 <script lang="ts" setup>
 import type { MenuOption } from "naive-ui";
+import { NResult } from "naive-ui";
 import type { Component } from "vue";
 import { computed } from "vue";
 import type { MemberCode } from "@/domain/permission";
@@ -11,6 +12,7 @@ import { filterByPermission } from "@/domain/permission";
 import { useRoute, useRouter } from "vue-router";
 import IconLucideActivity from "~icons/lucide/activity";
 import IconLucideFolderGit2 from "~icons/lucide/folder-git-2";
+import IconLucideFolderSearch from "~icons/lucide/folder-search";
 import IconLucideLayers from "~icons/lucide/layers";
 import IconLucideLayoutDashboard from "~icons/lucide/layout-dashboard";
 import IconLucideListChecks from "~icons/lucide/list-checks";
@@ -19,6 +21,7 @@ import IconLucideSettings from "~icons/lucide/settings";
 import IconLucideUsers from "~icons/lucide/users";
 import IconLucideVariable from "~icons/lucide/variable";
 import IconLucideWaypoints from "~icons/lucide/waypoints";
+import ActionButton from "@/components/ui/ActionButton.vue";
 import { useProjectScope } from "@/composables";
 import { projectRouteNameOf, projectSectionPath } from "@/router/projectRoutes";
 import { ProjScope } from "@/domain/project-scopes";
@@ -163,13 +166,18 @@ function onSelect(key: string | number) {
   }
   void router.push(projectSectionPath(fullPath, item.section));
 }
+
+function goHome() {
+  return router.push({ name: "landing" });
+}
 </script>
 
 <template>
   <div class="libci-project-layout libci-app-shell">
     <AppTopBar />
-    <NLayout class="libci-shell" has-sider>
+    <NLayout class="libci-shell" :has-sider="!scope.notFound">
       <AppSidebar
+        v-if="!scope.notFound"
         :active-key="activeKey"
         :menu-options="menuOptions"
         :title="t('base.props.project')"
@@ -180,6 +188,23 @@ function onSelect(key: string | number) {
           <div class="libci-route-view">
             <div v-if="scope.resolving" class="libci-project-loading" data-test="project-loading">
               {{ t("cmp.state.loading") }}
+            </div>
+            <div v-else-if="scope.notFound" class="libci-project-missing" data-test="project-not-found">
+              <NResult
+                class="libci-project-missing__result"
+                status="404"
+                :title="t('feat.projectHome.notFoundTitle')"
+                :description="t('feat.projectHome.notFound')"
+              >
+                <template #icon>
+                  <span class="libci-project-missing__icon">
+                    <IconLucideFolderSearch />
+                  </span>
+                </template>
+                <template #footer>
+                  <ActionButton :action="goHome" :label="t('feat.nav.landing')" type="primary" />
+                </template>
+              </NResult>
             </div>
             <router-view v-else v-slot="{ Component: View }">
               <transition mode="out-in" name="slide-fade-up">
@@ -205,5 +230,26 @@ function onSelect(key: string | number) {
   color: var(--libci-color-text-primary);
   opacity: 0.5;
   padding: var(--space-section);
+}
+
+.libci-project-missing {
+  align-items: center;
+  display: flex;
+  flex: 1;
+  justify-content: center;
+  padding: var(--space-48) var(--space-section);
+}
+
+.libci-project-missing__result {
+  max-width: 640px;
+}
+
+.libci-project-missing__icon {
+  display: inline-flex;
+}
+
+.libci-project-missing__icon :deep(svg) {
+  height: 96px;
+  width: 96px;
 }
 </style>

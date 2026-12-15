@@ -75,7 +75,7 @@ export default {
       },
     },
     landing: {
-      emptyActivity: "Shows recent activity from pinned projects, or from other projects when none are pinned.",
+      emptyActivity: "No recent activity",
       tabActivity: "Recent Activity",
       unknownActor: "Unknown actor",
       unknownProject: "Unknown project",

@@ -58,7 +58,8 @@ export default {
     title: "Edit Project · {name}",
   },
   projectHome: {
-    archivedBanner: "Project archived. Only basic info is editable. Deletion is allowed; unarchive for other changes.",
+    archivedBanner:
+      "This project is archived. You can view it, edit its basic information, or delete it, but you cannot change other settings.",
     action: {
       viewAll: {
         label: "View all",
@@ -67,6 +68,8 @@ export default {
     activityCount: "activities",
     activityHeatmap: "Activity",
     activityWindow: "Last 5 months",
+    notFound: "Project not found, or it has moved to another path",
+    notFoundTitle: "Project unavailable",
     recentActivity: "Recent activity",
     recentCommits: "Recent commits",
     recentEmpty: "No commits yet",

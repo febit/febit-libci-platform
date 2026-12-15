@@ -9,7 +9,7 @@ export default {
     status: {
       archived: {
         banner:
-          "Project archived. Only basic info is editable. Deletion is allowed; unarchive to change other settings.",
+          "This project is archived. You can view it, edit its basic information, or delete it, but you cannot change other settings.",
         label: "Archived",
       },
       current: {

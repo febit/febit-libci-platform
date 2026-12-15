@@ -345,7 +345,8 @@ export default {
   projectGitRepoHome: {
     title: "{name}",
     back: "返回仓库列表",
-    archivedBanner: "仓库已归档，处于只读状态。解绑可从项目移除；触发流水线前需解归档。",
+    archivedBanner: "该仓库已于 {date} 归档。您可以查看文件、克隆和解绑，但不能触发流水线或修改仓库设置。",
+    archivedBannerNoDate: "该仓库已归档。您可以查看文件、克隆和解绑，但不能触发流水线或修改仓库设置。",
     archivedReadonly: "仓库已归档，需解归档后编辑",
     header: {
       noDefaultBranch: "未设置",

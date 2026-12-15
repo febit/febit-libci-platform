@@ -8,7 +8,7 @@ export default {
   projectSettings: {
     status: {
       archived: {
-        banner: "项目已归档，仅基本信息可修改。可删除项目，解归档后可修改其他设置。",
+        banner: "该项目已归档。您可以查看项目、修改基本信息或删除项目，但不能修改其他设置。",
         label: "已归档",
       },
       current: {

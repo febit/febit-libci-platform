@@ -75,7 +75,7 @@ export default {
       },
     },
     landing: {
-      emptyActivity: "这里展示置顶项目的最近动态；未置顶时展示其他项目动态。",
+      emptyActivity: "暂无最近动态",
       tabActivity: "最近活动",
       unknownActor: "未知操作者",
       unknownProject: "未知项目",

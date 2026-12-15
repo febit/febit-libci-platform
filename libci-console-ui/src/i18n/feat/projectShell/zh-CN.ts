@@ -58,7 +58,7 @@ export default {
     title: "编辑项目 · {name}",
   },
   projectHome: {
-    archivedBanner: "项目已归档，仅基本信息可修改。可删除项目，其余操作需先解归档。",
+    archivedBanner: "该项目已归档。您可以查看项目、修改基本信息或删除项目，但不能修改其他设置。",
     action: {
       viewAll: {
         label: "查看全部",
@@ -67,6 +67,8 @@ export default {
     activityCount: "条活动",
     activityHeatmap: "活跃度",
     activityWindow: "近 5 个月",
+    notFound: "项目不存在，或已经迁移其他路径",
+    notFoundTitle: "无法打开项目",
     recentActivity: "最近活动",
     recentCommits: "最近提交",
     recentEmpty: "暂无提交记录",

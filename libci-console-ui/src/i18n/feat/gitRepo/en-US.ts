@@ -348,7 +348,9 @@ export default {
     title: "{name}",
     back: "Back to repositories",
     archivedBanner:
-      "Repository archived and read-only. Unlink to remove it from the project; unarchive before triggering pipelines.",
+      "This repository was archived on {date}. You can view files, clone it, and unlink it, but you cannot trigger pipelines or change repository settings.",
+    archivedBannerNoDate:
+      "This repository is archived. You can view files, clone it, and unlink it, but you cannot trigger pipelines or change repository settings.",
     archivedReadonly: "Repository archived. Unarchive to edit.",
     header: {
       noDefaultBranch: "Not set",

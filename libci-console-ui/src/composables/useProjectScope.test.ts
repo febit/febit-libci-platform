@@ -200,6 +200,35 @@ describe("composables/useProjectScope", () => {
     expect(useNotifyStore().notifications).toHaveLength(1);
   });
 
+  it("project 404 exposes notFound for inline presentation without duplicate toast", async () => {
+    mocks.getByFullPath.mockRejectedValue(fakeAppError({ code: "CONSOLE_PROJECT_NOT_FOUND", message: "missing" }));
+
+    const router = makeRouter();
+    await router.push("/projects/missing");
+    await router.isReady();
+    wrapper = mount(Comp, { global: { plugins: [router, pinia] } });
+    await flushPromises();
+
+    expect(scope.notFound).toBe(true);
+    expect(scope.error?.code).toBe("CONSOLE_PROJECT_NOT_FOUND");
+    expect(useNotifyStore().notifications).toHaveLength(0);
+  });
+
+  it("plain HTTP 404 is also classified as notFound", async () => {
+    mocks.getByFullPath.mockRejectedValue(
+      fakeAppError({ code: "HTTP_CLIENT_ERROR", message: "missing", httpStatus: 404 }),
+    );
+
+    const router = makeRouter();
+    await router.push("/projects/missing");
+    await router.isReady();
+    wrapper = mount(Comp, { global: { plugins: [router, pinia] } });
+    await flushPromises();
+
+    expect(scope.notFound).toBe(true);
+    expect(useNotifyStore().notifications).toHaveLength(0);
+  });
+
   it("member permission failure keeps brief and fails closed", async () => {
     mocks.myMembership.mockRejectedValue(fakeAppError({ code: "PERMISSION_LOAD_FAILED", message: "denied" }));
 

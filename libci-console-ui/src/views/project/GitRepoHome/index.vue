@@ -26,6 +26,7 @@ import { useGitRepoStar, useProjectNav, useProjectScope } from "@/composables";
 import { useFeedback } from "@/shared/composables/useFeedback";
 import { useFetch } from "@/shared/composables/useFetch";
 import { usePageTitle } from "@/shared/composables/usePageTitle";
+import { formatDate } from "@/shared/utils/time";
 import { gitInstanceKindMeta } from "@/components/meta/enums";
 import { pipelineTriggeredNotice } from "@/components/meta/pipeline";
 import { projectGitRepoPath, projectSectionPath } from "@/router/projectRoutes";
@@ -107,6 +108,12 @@ const canTrigger = computed<AccessDecision>(() =>
   higherPermissionDecision(project.can(ProjScope.GitRepoTriggerPipeline), t("base.action.higherPermission.tooltip")),
 );
 const isArchived = computed(() => repo.value?.archived === true);
+const archivedBanner = computed(() => {
+  const date = repo.value?.archivedAt ? formatDate(repo.value.archivedAt) : "";
+  return date
+    ? t("feat.projectGitRepoHome.archivedBanner", { date })
+    : t("feat.projectGitRepoHome.archivedBannerNoDate");
+});
 const triggerDecision = computed<AccessDecision>(() =>
   isArchived.value ? t("feat.projectGitRepoHome.archivedReadonly") : canTrigger.value,
 );
@@ -214,7 +221,7 @@ function onTabChange(v: string | number) {
     </PageHeader>
 
     <NAlert v-if="isArchived" :bordered="false" class="repo-home__archived-banner" type="warning">
-      {{ t("feat.projectGitRepoHome.archivedBanner") }}
+      {{ archivedBanner }}
     </NAlert>
 
     <NTabs :value="activeTab" class="repo-home__tabs" type="line" @update:value="onTabChange">
