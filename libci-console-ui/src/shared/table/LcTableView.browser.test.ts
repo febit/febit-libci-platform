@@ -67,8 +67,8 @@ afterEach(() => {
   }
 });
 
-describe("shared/table/LcTableView 布局护栏（真实浏览器）", () => {
-  it("flex 列容器内表格不塌陷：视图高度由 flex 链撑满宿主", async () => {
+describe("shared/table/LcTableView layout guards (real browser)", () => {
+  it("view fills host height in flex column", async () => {
     const { host } = mountInFlexHost(400);
     await settleLayout();
 
@@ -78,7 +78,7 @@ describe("shared/table/LcTableView 布局护栏（真实浏览器）", () => {
     expect(Math.abs(view.clientHeight - host.clientHeight)).toBeLessThanOrEqual(1);
   });
 
-  it("表格本体被撑开：高度远大于表头，且不超出宿主", async () => {
+  it("table stretches beyond header without exceeding host", async () => {
     const { host } = mountInFlexHost(400);
     await settleLayout();
 
@@ -87,7 +87,7 @@ describe("shared/table/LcTableView 布局护栏（真实浏览器）", () => {
     expect(table.getBoundingClientRect().height).toBeLessThanOrEqual(host.clientHeight + 1);
   });
 
-  it("溢出行在表格内部消化：内容高于视口，宿主容器不被撑高", async () => {
+  it("overflow stays inside table, host not stretched", async () => {
     const { host } = mountInFlexHost(320);
     await settleLayout();
 
@@ -102,7 +102,7 @@ describe("shared/table/LcTableView 布局护栏（真实浏览器）", () => {
     expect(host.scrollHeight).toBeLessThanOrEqual(host.clientHeight + 1);
   });
 
-  it("排序列用弱背景提示，单元格边框保持原色", async () => {
+  it("sorted column uses soft background, keeps cell border", async () => {
     const host = document.createElement("div");
     host.className = "libci-app";
     document.body.appendChild(host);

@@ -45,7 +45,7 @@ afterEach(() => {
 });
 
 describe("realtime store", () => {
-  it("断连后按指数退避重连，且不超过上限", async () => {
+  it("reconnects with capped exponential backoff", async () => {
     const captured: number[] = [];
     const orig = globalThis.setTimeout;
     vi.spyOn(globalThis, "setTimeout").mockImplementation((cb, d?: number) => {
@@ -74,7 +74,7 @@ describe("realtime store", () => {
     vi.restoreAllMocks();
   });
 
-  it("鉴权 401 后停止重连", async () => {
+  it("stops reconnect after auth 401", async () => {
     const realtime = useRealtimeStore();
     await realtime.connect();
     const ws = openSocket();
@@ -92,7 +92,7 @@ describe("realtime store", () => {
     expect(realtime.status).toBe("idle");
   });
 
-  it("离线暂停重连，在线后恢复连接", async () => {
+  it("pauses reconnect offline, resumes online", async () => {
     const realtime = useRealtimeStore();
     const ws = await connectAndAuth(realtime);
     expect(realtime.status).toBe("connected");
@@ -110,7 +110,7 @@ describe("realtime store", () => {
     expect(FakeWebSocket.instances.length).toBe(2);
   });
 
-  it("批量订阅按 id 集合部分退订", async () => {
+  it("batch subscribe partially unsubscribes by id set", async () => {
     const realtime = useRealtimeStore();
     const ws = await connectAndAuth(realtime);
 
@@ -135,7 +135,7 @@ describe("realtime store", () => {
     expect(unsub?.params).toEqual({ pipelineIds: [1, 2] });
   });
 
-  it("心跳超时后关闭连接", async () => {
+  it("closes connection on heartbeat timeout", async () => {
     const realtime = useRealtimeStore();
     const ws = await connectAndAuth(realtime);
 
@@ -144,7 +144,7 @@ describe("realtime store", () => {
     expect(ws.readyState).toBe(FakeWebSocket.CLOSED);
   });
 
-  it("服务器错误通知被记录而不是静默丢弃", async () => {
+  it("logs server error notifications", async () => {
     const error = vi.spyOn(console, "error").mockImplementation(() => {});
     const realtime = useRealtimeStore();
     try {

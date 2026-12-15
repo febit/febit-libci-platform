@@ -46,7 +46,8 @@ vi.mock("vue-i18n", async importOriginal => ({
   useI18n: () => ({ t: (key: string) => key }),
 }));
 
-vi.mock("@/shared/composables/useFeedback", () => ({
+vi.mock("@/shared/composables/useFeedback", async importOriginal => ({
+  ...(await importOriginal<typeof import("@/shared/composables/useFeedback")>()),
   useFeedback: () => ({ message: vi.fn(), notify: vi.fn(), modal: vi.fn() }),
 }));
 

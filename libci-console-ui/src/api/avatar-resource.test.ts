@@ -31,7 +31,7 @@ vi.mock("@/api/user", () => ({
 
 const fetchMock = vi.fn(async () => ({ ok: true, blob: async () => ({}) }));
 
-describe("api/avatar-resource（头像读取 / 写入路由）", () => {
+describe("api/avatar-resource (avatar read / write routes)", () => {
   beforeEach(() => {
     vi.clearAllMocks();
     const urlStatics = URL as unknown as {
@@ -44,61 +44,61 @@ describe("api/avatar-resource（头像读取 / 写入路由）", () => {
   });
 
   describe("hasAvatar", () => {
-    it("version 为 0 / undefined / null → 无头像", () => {
+    it("version 0 / undefined / null -> no avatar", () => {
       expect(hasAvatar(0)).toBe(false);
       expect(hasAvatar(undefined)).toBe(false);
       expect(hasAvatar(null)).toBe(false);
     });
-    it("version > 0 → 有头像", () => {
+    it("version > 0 -> has avatar", () => {
       expect(hasAvatar(1)).toBe(true);
       expect(hasAvatar(5)).toBe(true);
     });
   });
 
   describe("avatarTier", () => {
-    it("展示尺寸 < 128 → 取 64", () => {
+    it("display size < 128 -> uses 64", () => {
       expect(avatarTier(64)).toBe(64);
       expect(avatarTier(127)).toBe(64);
     });
-    it("展示尺寸 ≥ 128 → 取 256", () => {
+    it("display size >= 128 -> uses 256", () => {
       expect(avatarTier(128)).toBe(256);
       expect(avatarTier(256)).toBe(256);
     });
   });
 
-  describe("applyAvatar（按 kind 路由写接口）", () => {
+  describe("applyAvatar (routes write by kind)", () => {
     const crop = { x: 0, y: 0, size: 100 } as unknown as AvatarCrop;
     it("account → UserAvatarApi.set", async () => {
       await applyAvatar("account", 1, crop);
       expect(api.setAvatarUser).toHaveBeenCalledWith({ body: { crop } });
     });
-    it("project → ProjectsApi.setAvatar（带 id）", async () => {
+    it("project -> ProjectsApi.setAvatar (with id)", async () => {
       await applyAvatar("project", 1, crop);
       expect(api.setAvatarProject).toHaveBeenCalledWith({ id: 1, body: { crop } });
     });
-    it("project-space → ProjectSpacesApi.setAvatar（带 id）", async () => {
+    it("project-space -> ProjectSpacesApi.setAvatar (with id)", async () => {
       await applyAvatar("project-space", 1, crop);
       expect(api.setAvatarSpace).toHaveBeenCalledWith({ id: 1, body: { crop } });
     });
   });
 
-  describe("removeAvatar（按 kind 路由删接口）", () => {
+  describe("removeAvatar (routes delete by kind)", () => {
     it("account → UserAvatarApi.delete", async () => {
       await removeAvatar("account", 1);
       expect(api.deleteAvatarUser).toHaveBeenCalled();
     });
-    it("project → ProjectsApi.removeAvatar（带 id）", async () => {
+    it("project -> ProjectsApi.removeAvatar (with id)", async () => {
       await removeAvatar("project", 1);
       expect(api.deleteAvatarProject).toHaveBeenCalledWith({ id: 1 });
     });
-    it("project-space → ProjectSpacesApi.removeAvatar（带 id）", async () => {
+    it("project-space -> ProjectSpacesApi.removeAvatar (with id)", async () => {
       await removeAvatar("project-space", 1);
       expect(api.deleteAvatarSpace).toHaveBeenCalledWith({ id: 1 });
     });
   });
 
-  describe("loadAvatarSrc（进程内缓存）", () => {
-    it("同 URL 仅取一次，后续走缓存", async () => {
+  describe("loadAvatarSrc (in-process cache)", () => {
+    it("same URL fetched once, then cached", async () => {
       const a = await loadAvatarSrc("account", 1, 1, 64);
       const b = await loadAvatarSrc("account", 1, 1, 64);
       expect(a).toBe("blob:x");

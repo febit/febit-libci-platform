@@ -31,7 +31,7 @@ function text(vnode: VNode): string {
 
 describe("components/git/gitRepoOption", () => {
   describe("renderBrandIcon", () => {
-    it("按 kind 取对应品牌图标与品牌色", () => {
+    it("uses brand icon and color by kind", () => {
       const github = ENUMS.gitInstanceKind.GITHUB;
       const vnode = renderBrandIcon("GITHUB");
 
@@ -41,7 +41,7 @@ describe("components/git/gitRepoOption", () => {
       expect(vnode.props?.height).toBe(20);
     });
 
-    it("未知 kind 回落到 OTHERS，不产生空图标", () => {
+    it("unknown kind -> falls back to OTHERS, no empty icon", () => {
       const others = ENUMS.gitInstanceKind.OTHERS;
       const vnode = renderBrandIcon("NOT_A_KIND" as never);
 
@@ -51,7 +51,7 @@ describe("components/git/gitRepoOption", () => {
   });
 
   describe("renderRepoLabel", () => {
-    it("命中 repo → 渲染图标 + 名称 + 「实例名 · 路径」", () => {
+    it("matched repo -> shows icon, name, and meta", () => {
       const vnode = renderRepoLabel([repo()], { value: 10001 }) as VNode;
       expect(vnode.props?.class).toBe("libci-pop-node");
 
@@ -65,12 +65,12 @@ describe("components/git/gitRepoOption", () => {
       expect(text(metaSpan!)).toBe("Gitea 自建 · acme/web-api");
     });
 
-    it("未命中 repo → 原样回退为 option.label", () => {
+    it("unmatched repo -> falls back to option.label", () => {
       expect(renderRepoLabel([repo()], { value: "missing", label: "fallback" })).toBe("fallback");
       expect(renderRepoLabel([], { value: 10001, label: "fallback" })).toBe("fallback");
     });
 
-    it("instance 缺失 → 品牌图标回落 OTHERS，meta 只留 path", () => {
+    it("no instance -> brand icon falls back to OTHERS, meta keeps path only", () => {
       const vnode = renderRepoLabel([repo({ instance: null })], { value: 10001 }) as VNode;
       const [iconSpan, bodySpan] = kids(vnode);
 
@@ -78,7 +78,7 @@ describe("components/git/gitRepoOption", () => {
       expect(text(kids(bodySpan!)[1]!)).toBe("acme/web-api");
     });
 
-    it("实例名与路径均为空 → 不渲染 meta 节点", () => {
+    it("empty instance name and path -> no meta node", () => {
       const vnode = renderRepoLabel([repo({ instance: undefined, path: "" })], { value: 10001 }) as VNode;
       const bodySpan = kids(vnode)[1]!;
 

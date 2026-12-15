@@ -45,8 +45,8 @@ afterEach(() => {
   }
 });
 
-describe("抽屉页脚动作区（真实浏览器）", () => {
-  it.each([undefined, "已选 2 项"])("hint=%s 时按钮仍靠右且不散开", async hint => {
+describe("drawer footer actions (real browser)", () => {
+  it.each([undefined, "已选 2 项"])("hint=%s keeps buttons right-aligned", async hint => {
     await mountFooter(hint);
     const { row, actions, buttons } = footerParts();
 

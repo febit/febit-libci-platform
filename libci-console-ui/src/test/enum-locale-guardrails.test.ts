@@ -48,11 +48,11 @@ function registeredKeys(): Set<string> {
   return keys;
 }
 
-describe("enum 词条护栏", () => {
+describe("enum message guardrails", () => {
   const registered = registeredKeys();
   const messages = new Map(LOCALES.map(locale => [locale, enumMessages(locale)] as const));
 
-  it("每个登记的枚举项在两个语言里都有词条（否则界面显示裸 key）", () => {
+  it("every registered enum has messages in both locales", () => {
     const stray: string[] = [];
     for (const locale of LOCALES) {
       const table = messages.get(locale)!;
@@ -65,7 +65,7 @@ describe("enum 词条护栏", () => {
     expect(stray, `枚举项缺词条：\n${stray.join("\n")}`).toEqual([]);
   });
 
-  it("没有孤立的 enum 词条（枚举改名后残留的旧文案）", () => {
+  it("no orphan enum messages", () => {
     const stray: string[] = [];
     for (const locale of LOCALES) {
       for (const key of messages.get(locale)!.keys()) {
@@ -78,7 +78,7 @@ describe("enum 词条护栏", () => {
   });
 
   // `enum` is value display only: a field label filed under it hides from every namespace-ownership audit.
-  it("enum 词条只有两层：enum.{组}.{项}", () => {
+  it("enum messages have two levels: enum.{group}.{item}", () => {
     const stray: string[] = [];
     for (const locale of LOCALES) {
       for (const key of messages.get(locale)!.keys()) {
@@ -90,7 +90,7 @@ describe("enum 词条护栏", () => {
     expect(stray, `enum 下出现多余层级（字段文案应归 entity / feat 命名空间）：\n${stray.join("\n")}`).toEqual([]);
   });
 
-  it("枚举项的词条值非空（空串同样等于不显示）", () => {
+  it("enum message values are non-empty", () => {
     const stray: string[] = [];
     for (const locale of LOCALES) {
       for (const [key, value] of messages.get(locale)!) {
@@ -102,7 +102,7 @@ describe("enum 词条护栏", () => {
     expect(stray, `空词条：\n${stray.join("\n")}`).toEqual([]);
   });
 
-  it("覆盖率自检：注册表与词条表都成规模，且键匹配口径正确", () => {
+  it("scan covers registry and message tables", () => {
     expect(Object.keys(ENUMS).length).toBeGreaterThan(30);
     expect(registered.size).toBeGreaterThan(200);
     for (const locale of LOCALES) {

@@ -14,9 +14,9 @@ const mocks = vi.hoisted(() => ({
   t: vi.fn((key: string) => `T:${key}`),
 }));
 
-vi.mock("vue-i18n", () => ({
+vi.mock("vue-i18n", async importOriginal => ({
+  ...(await importOriginal<typeof import("vue-i18n")>()),
   useI18n: () => ({ t: mocks.t }),
-  createI18n: () => ({ global: { t: mocks.t, notify: vi.fn(), locale: { value: "zh-CN" } } }),
 }));
 
 // Single mount harness: append mode, keyed by `id`, size 50 are the shared fixture config, declared
@@ -43,7 +43,7 @@ describe("shared/table/useCursorTableSource (append)", () => {
     mocks.t.mockClear();
   });
 
-  it("首拉（after=null）作为顶部替换载入第一页", async () => {
+  it("first fetch (after=null) replaces top with page 1", async () => {
     const { src } = setup(planMock([{ rows: [row(1), row(2), row(3)], nextAfter: "a" }]));
     src.reload();
     await flushPromises();
@@ -51,7 +51,7 @@ describe("shared/table/useCursorTableSource (append)", () => {
     expect(src.pager.loadedCount!.value).toBe(3);
   });
 
-  it("loadMore 追加后续页并按 rowKey 去重（keyset 边界重复不翻倍）", async () => {
+  it("loadMore appends and dedupes by rowKey", async () => {
     const { src } = setup(
       planMock([
         { rows: [row(1), row(2), row(3)], nextAfter: "a" }, // id:3 是 keyset 边界重复
@@ -66,7 +66,7 @@ describe("shared/table/useCursorTableSource (append)", () => {
     expect(src.rows.value.map(r => r.id)).toEqual([1, 2, 3, 4]);
   });
 
-  it("翻到游标尽头（nextAfter=null）停止追加且 hasNext 为假，尽头后再 loadMore 为 no-op", async () => {
+  it("at cursor end stops appending, later loadMore is no-op", async () => {
     const { fetchMock, src } = setup(
       planMock([
         { rows: [row(1)], nextAfter: "a" },
@@ -87,7 +87,7 @@ describe("shared/table/useCursorTableSource (append)", () => {
     expect(src.rows.value.map(r => r.id)).toEqual([1, 2]);
   });
 
-  it("refresh 回到顶部重新累积（不重复追加当前已加载内容）", async () => {
+  it("refresh restarts accumulation from top", async () => {
     const { src } = setup(
       planMock([
         { rows: [row(1), row(2)], nextAfter: "a" },
@@ -106,7 +106,7 @@ describe("shared/table/useCursorTableSource (append)", () => {
     expect(src.rows.value.map(r => r.id)).toEqual([1, 2]); // 回顶重置，而非 1,2,3,1,2
   });
 
-  it("首拉失败时进入错误态并触发 onError，且不产生累积行", async () => {
+  it("first fetch failure sets error, fires onError, no rows", async () => {
     const onError = vi.fn();
     const { src } = setup(
       vi.fn(() => fail()),
@@ -119,7 +119,7 @@ describe("shared/table/useCursorTableSource (append)", () => {
     expect(src.rows.value).toEqual([]);
   });
 
-  it("已有累积时 loadMore 失败：错误态触发 onError，且累积行不被清空", async () => {
+  it("loadMore failure keeps accumulated rows, still fires onError", async () => {
     const onError = vi.fn();
     const fetchMock = vi.fn((q: { after: string | number | null }) =>
       q.after == null ? page([row(1), row(2), row(3)], "a") : fail(),
@@ -135,7 +135,7 @@ describe("shared/table/useCursorTableSource (append)", () => {
     expect(src.rows.value.map(r => r.id)).toEqual([1, 2, 3]); // 累积保留，失败不破坏已有数据
   });
 
-  it("错误态 retry 基于上次游标恢复并续加累积", async () => {
+  it("retry resumes from last cursor and keeps accumulating", async () => {
     const onError = vi.fn();
     const fetchMock = vi.fn();
     fetchMock.mockReturnValueOnce(page([row(1), row(2), row(3)], "a"));
@@ -154,7 +154,7 @@ describe("shared/table/useCursorTableSource (append)", () => {
     expect(src.rows.value.map(r => r.id)).toEqual([1, 2, 3, 4]); // 去重追加 row(3),row(4)
   });
 
-  it("同步连续两次 loadMore 只触发一次抓取（busy 同步守卫，避免重复 fetch）", async () => {
+  it("two sync loadMore calls trigger one fetch", async () => {
     const { fetchMock, src } = setup(
       planMock([
         { rows: [row(1), row(2), row(3)], nextAfter: "a" },

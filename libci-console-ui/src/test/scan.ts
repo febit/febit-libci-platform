@@ -12,6 +12,8 @@ export const SRC = join(import.meta.dirname, "..");
 export interface WalkOptions {
   /** File extensions to include, e.g. /\.(?:ts|vue)$/ or /\.(?:css|vue)$/. */
   include: RegExp;
+  /** Include test files (and the test directory), which source scans normally skip. */
+  tests?: boolean;
 }
 
 const SKIP_DIRS = new Set(["node_modules", "dist", ".git"]);
@@ -25,12 +27,12 @@ export function walkSource(options: WalkOptions): string[] {
     for (const entry of readdirSync(dir)) {
       const full = join(dir, entry);
       if (statSync(full).isDirectory()) {
-        if (!SKIP_DIRS.has(entry) && full !== TEST_DIR) {
+        if (!SKIP_DIRS.has(entry) && (options.tests || full !== TEST_DIR)) {
           walk(full);
         }
         continue;
       }
-      if (!options.include.test(entry) || SKIP_TESTS.test(entry) || SKIP_DTS.test(entry)) {
+      if (!options.include.test(entry) || SKIP_DTS.test(entry) || (!options.tests && SKIP_TESTS.test(entry))) {
         continue;
       }
       acc.push(full);

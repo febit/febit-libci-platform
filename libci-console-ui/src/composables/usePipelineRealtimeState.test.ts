@@ -29,7 +29,7 @@ afterEach(() => {
 });
 
 describe("usePipelineRealtimeState", () => {
-  it("immediate：非空 pipelineId 立即订阅并取快照", () => {
+  it("immediate subscribes and loads snapshot for non-empty pipelineId", () => {
     const scope = effectScope();
 
     scope.run(() => {
@@ -40,7 +40,7 @@ describe("usePipelineRealtimeState", () => {
     scope.stop();
   });
 
-  it("null / undefined 委托空列表，快照缺失", () => {
+  it("null / undefined delegates empty list with no snapshot", () => {
     const scope = effectScope();
     let snapshotOf!: ReturnType<typeof usePipelineRealtimeState>["snapshotOf"];
     scope.run(() => {
@@ -51,7 +51,7 @@ describe("usePipelineRealtimeState", () => {
     scope.stop();
   });
 
-  it("pipelineId 切换：委托的 id 列表跟随新值", async () => {
+  it("pipelineId change updates delegated id list", async () => {
     const scope = effectScope();
     const id = ref<number | null>(1);
     scope.run(() => {
@@ -69,7 +69,7 @@ describe("usePipelineRealtimeState", () => {
     scope.stop();
   });
 
-  it("卸载（scope stop）不改变委托调用次数", () => {
+  it("unmount (scope stop) keeps delegate call count", () => {
     const scope = effectScope();
     scope.run(() => {
       usePipelineRealtimeState(1);
@@ -80,7 +80,7 @@ describe("usePipelineRealtimeState", () => {
     expect(mocks.useRealtimePipelines).toHaveBeenCalledTimes(calls);
   });
 
-  it("getter 形式传入 pipelineId 同样订阅", () => {
+  it("pipelineId passed as getter also subscribes", () => {
     const scope = effectScope();
     scope.run(() => {
       usePipelineRealtimeState(() => 1);
@@ -89,7 +89,7 @@ describe("usePipelineRealtimeState", () => {
     scope.stop();
   });
 
-  it("pipelineId 切换后 snapshotOf 反映新 id 状态", async () => {
+  it("snapshotOf reflects new id after pipelineId change", async () => {
     const scope = effectScope();
     const id = ref<number | null>(1);
     scope.run(() => {

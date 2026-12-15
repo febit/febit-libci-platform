@@ -28,10 +28,10 @@ function plain(segments: ReturnType<typeof parseAnsi>): string {
   return segments.map(s => s.text).join("");
 }
 
-describe("真实 Runner 日志解析（fixture: runner-trace-1-1.log）", () => {
+describe("real runner log parsing (fixture: runner-trace-1-1.log)", () => {
   const segments = splitSegments(fixtureLog);
 
-  it("fixture 按段拆分后每段都应能解析出时间戳", () => {
+  it("every split segment parses a timestamp", () => {
     expect(segments.length).toBeGreaterThan(0);
     for (const [i, seg] of segments.entries()) {
       const meta = parseTraceLine(seg);
@@ -39,7 +39,7 @@ describe("真实 Runner 日志解析（fixture: runner-trace-1-1.log）", () => 
     }
   });
 
-  it("每段都应正确分离序号/通道/操作符，且 content 不再含协议标记", () => {
+  it("each segment splits seq/channel/op, content has no protocol marks", () => {
     for (const [i, seg] of segments.entries()) {
       const meta = parseTraceLine(seg);
       expect(meta.seq, `第 ${i} 段: ${JSON.stringify(seg)}`).toBeTruthy();
@@ -48,7 +48,7 @@ describe("真实 Runner 日志解析（fixture: runner-trace-1-1.log）", () => 
     }
   });
 
-  it("剥离 ANSI 后无转义序列残留（控制序列全部被剥离或渲染）", () => {
+  it("no escape sequences remain after ANSI stripping", () => {
     for (const [i, seg] of segments.entries()) {
       const meta = parseTraceLine(seg);
       const text = plain(parseAnsi(meta.content));
@@ -56,7 +56,7 @@ describe("真实 Runner 日志解析（fixture: runner-trace-1-1.log）", () => 
     }
   });
 
-  it("section_start 行精确解析（无 op，操作符位置的空格被吞掉）", () => {
+  it("section_start line parses exactly (no op, space swallowed)", () => {
     const line = "2026-08-09T13:46:03.567613Z 00O section_start:1786283163:prepare_executor\n";
     const meta = parseTraceLine(line);
     expect(meta).toEqual({
@@ -68,7 +68,7 @@ describe("真实 Runner 日志解析（fixture: runner-trace-1-1.log）", () => 
     });
   });
 
-  it("00O+ 追加行精确解析（带 op，无 channel 后空格）", () => {
+  it("00O+ append line parses exactly (with op, no space)", () => {
     const line =
       '2026-08-09T13:46:03.567614Z 00O+\x1B[0K\x1B[0K\x1B[36;1mPreparing the "docker" executor\x1B[0;m\x1B[0;m\n';
     const meta = parseTraceLine(line);
@@ -83,7 +83,7 @@ describe("真实 Runner 日志解析（fixture: runner-trace-1-1.log）", () => 
     expect(segs[0]).toEqual({ text: 'Preparing the "docker" executor', fg: "#11a8cd", bold: true });
   });
 
-  it("01O 多位数序号行精确解析", () => {
+  it("01O two-digit seq line parses exactly", () => {
     const line = "2026-08-09T13:46:07.086313Z 01O Running on runner-eyjrawqio-project-0-concurrent-0 via mf79...\n";
     const meta = parseTraceLine(line);
     expect(meta).toEqual({
@@ -95,7 +95,7 @@ describe("真实 Runner 日志解析（fixture: runner-trace-1-1.log）", () => 
     });
   });
 
-  it("绿色加粗内容（\\x1b[32;1m）渲染为绿色粗体（操作符空格已吞，content 无前导空格）", () => {
+  it("green bold content (\\x1b[32;1m) renders green bold", () => {
     const line =
       "2026-08-09T13:46:07.459559Z 01O \x1B[32;1mGitaly correlation ID: 3e621ed82de443948c571b361bb05994\x1B[0;m\n";
     const meta = parseTraceLine(line);
@@ -107,7 +107,7 @@ describe("真实 Runner 日志解析（fixture: runner-trace-1-1.log）", () => 
     });
   });
 
-  it("每行解析出的时间都可通过 formatTraceTime 格式化", () => {
+  it("every parsed time formats with formatTraceTime", () => {
     const opts = { precision: "ms" as const, zone: "utc" as const, showDate: false };
     const times = segments.map(seg => parseTraceLine(seg).time).filter((t): t is string => t !== null);
     expect(times.length).toBe(segments.length);
@@ -116,7 +116,7 @@ describe("真实 Runner 日志解析（fixture: runner-trace-1-1.log）", () => 
     }
   });
 
-  it("行内 CR + EL 的 section 标记不额外成行且渲染为空", () => {
+  it("inline CR + EL section mark adds no line and renders empty", () => {
     const line = "2026-11-01T11:46:28.522029Z 00O section_start:1793533588:prepare_executor\r\x1B[0K\n";
 
     const segs = splitSegments(line);

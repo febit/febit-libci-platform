@@ -64,7 +64,7 @@ async function connectAndAuth(): Promise<FakeWebSocket> {
 }
 
 describe("realtime transport", () => {
-  it("connect → open → auth ack → status connected 且触发 onOpen", async () => {
+  it("connect -> open -> auth ack -> connected, fires onOpen", async () => {
     const opened: number[] = [];
     transport.onOpen(() => opened.push(1));
 
@@ -76,7 +76,7 @@ describe("realtime transport", () => {
     expect(sentMessages(ws).some(m => m.method === "/v1/auth")).toBe(true);
   });
 
-  it("request 解析结果、notify 直接下发", async () => {
+  it("request resolves result, notify sends directly", async () => {
     const ws = await connectAndAuth();
 
     const pending = transport.request("/v1/state/subscribe/pipelines", { pipelineIds: [1] });
@@ -88,7 +88,7 @@ describe("realtime transport", () => {
     expect(unsub?.params).toEqual({ pipelineIds: [1] });
   });
 
-  it("服务器通知经 onNotification 回调转发", async () => {
+  it("forwards server notifications via onNotification", async () => {
     const got: { method: string; params: unknown }[] = [];
     transport.onNotification((method, params) => got.push({ method, params }));
 
@@ -98,7 +98,7 @@ describe("realtime transport", () => {
     expect(got).toEqual([{ method: "/v1/notification/states/pipeline", params: { pipelineId: 1, status: "success" } }]);
   });
 
-  it("system/unavailable 被 transport 拦截：不转发、重置退避、1001 关闭并优雅重连", async () => {
+  it("system/unavailable intercepted: no forward, reset backoff, 1001 close, reconnect", async () => {
     const got: string[] = [];
     transport.onNotification(method => got.push(method));
 
@@ -137,7 +137,7 @@ describe("realtime transport", () => {
     spy.mockRestore();
   });
 
-  it("连续断连按指数退避重连且不超 30s 上限", async () => {
+  it("reconnects with exponential backoff capped at 30s", async () => {
     const delays: number[] = [];
     const orig = globalThis.setTimeout;
     vi.spyOn(globalThis, "setTimeout").mockImplementation((cb, d?: number) => {
@@ -165,7 +165,7 @@ describe("realtime transport", () => {
     vi.restoreAllMocks();
   });
 
-  it("auth 401 后停止重连并触发 onAuthFailed", async () => {
+  it("auth 401 stops reconnect and fires onAuthFailed", async () => {
     const authFailed: unknown[] = [];
     transport.onAuthFailed(() => authFailed.push("called"));
 
@@ -187,7 +187,7 @@ describe("realtime transport", () => {
     expect(transport.status.value).toBe("idle");
   });
 
-  it("离线暂停重连、在线恢复连接", async () => {
+  it("pauses reconnect offline, resumes online", async () => {
     const ws = await connectAndAuth();
     expect(transport.status.value).toBe("connected");
     expect(transport.isOnline.value).toBe(true);
@@ -206,14 +206,14 @@ describe("realtime transport", () => {
     expect(FakeWebSocket.instances.length).toBe(2);
   });
 
-  it("心跳超时后关闭连接", async () => {
+  it("closes connection on heartbeat timeout", async () => {
     const ws = await connectAndAuth();
     await vi.advanceTimersByTimeAsync(130_000);
     // PONG_TIMEOUT + PING_MISSES_BEFORE_CLOSE consecutive misses tear the socket down.
     expect(ws.readyState).toBe(FakeWebSocket.CLOSED);
   });
 
-  it("reauthenticate 在已连接时重发 /v1/auth", async () => {
+  it("reauthenticate resends /v1/auth when connected", async () => {
     const ws = await connectAndAuth();
     const authCountBefore = sentMessages(ws).filter(m => m.method === "/v1/auth").length;
 
@@ -226,7 +226,7 @@ describe("realtime transport", () => {
     expect(transport.status.value).toBe("connected");
   });
 
-  it("resubscribe failed 的 1001：保留退避档位，不回到 1s", async () => {
+  it("resubscribe failed 1001 keeps backoff, not 1s", async () => {
     await connectAndAuth();
     transport.retryCount.value = 2;
 
@@ -238,7 +238,7 @@ describe("realtime transport", () => {
     expect(FakeWebSocket.instances.length).toBe(2);
   });
 
-  it("server going away 的 1001：重置退避并优雅重连", async () => {
+  it("server going away 1001 resets backoff and reconnects", async () => {
     await connectAndAuth();
     transport.retryCount.value = 2;
 

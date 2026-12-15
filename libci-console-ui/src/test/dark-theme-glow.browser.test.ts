@@ -48,15 +48,15 @@ afterEach(() => {
   }
 });
 
-describe("暗色按钮光晕机制（真实浏览器）", () => {
-  it("文字走 text-shadow：不产生 filter 合成层", () => {
+describe("dark button glow mechanism (real browser)", () => {
+  it("text uses text-shadow: no filter layer", () => {
     const { host } = mountButton("dark", true);
 
     expect(styleOf(host, ".n-button__content").filter).toBe("none");
     expect(styleOf(host, ".n-button__content").textShadow).not.toBe("none");
   });
 
-  it("图标仍走 filter: drop-shadow：SVG 描边只能靠滤镜发光", () => {
+  it("icons use filter: drop-shadow", () => {
     const { host } = mountButton("dark", true);
     const iconOnly = mountButton("dark", false);
 
@@ -64,7 +64,7 @@ describe("暗色按钮光晕机制（真实浏览器）", () => {
     expect(styleOf(iconOnly.host, ".n-button__icon").filter).toContain("drop-shadow");
   });
 
-  it("亮色无光晕：两个属性都回落到 none", () => {
+  it("light theme has no glow", () => {
     const { host } = mountButton("light", true);
 
     expect(styleOf(host, ".n-button__content").textShadow).toBe("none");

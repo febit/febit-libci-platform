@@ -18,7 +18,8 @@ vi.mock("vue-i18n", async importOriginal => ({
   ...(await importOriginal<typeof import("vue-i18n")>()),
   useI18n: () => ({ t: mocks.t }),
 }));
-vi.mock("@/shared/composables/useFeedback", () => ({
+vi.mock("@/shared/composables/useFeedback", async importOriginal => ({
+  ...(await importOriginal<typeof import("@/shared/composables/useFeedback")>()),
   useFeedback: () => ({ message: mocks.message, notify: mocks.notify }),
 }));
 
@@ -51,13 +52,13 @@ function idsOf(pinned: { rows: { value: Row[] } }): (string | null | undefined)[
   return pinned.rows.value.map(r => r.id);
 }
 
-describe("shared/composables/usePinnedRows（置顶行乐观写）", () => {
+describe("shared/composables/usePinnedRows (optimistic pinned-row writes)", () => {
   beforeEach(() => {
     mocks.message.mockReset();
     mocks.notify.mockReset();
   });
 
-  it("load：写入 rows，loading 前后归位", async () => {
+  it("load: writes rows, resets loading around the call", async () => {
     const pinned = usePinnedRows(makeOptions({ list: async () => [{ id: "a", name: "A" }] }));
 
     const done = pinned.load();
@@ -70,7 +71,7 @@ describe("shared/composables/usePinnedRows（置顶行乐观写）", () => {
     expect(pinned.isPinned(null)).toBe(false);
   });
 
-  it("load 失败：抛出（不吞）且 loading 仍归位", async () => {
+  it("load failure: throws (not swallowed) and still resets loading", async () => {
     const pinned = usePinnedRows(
       makeOptions({
         list: async () => {
@@ -83,7 +84,7 @@ describe("shared/composables/usePinnedRows（置顶行乐观写）", () => {
     expect(pinned.loading.value).toBe(false);
   });
 
-  it("置顶：提交「乐观后的完整 id 列表」（不是取反增量）", async () => {
+  it("pin: submits full optimistic id list (not an inverted delta)", async () => {
     const write = vi.fn(async () => undefined);
     const pinned = usePinnedRows(makeOptions({ list: async () => [{ id: "a", name: "A" }], write }));
     await pinned.load();
@@ -94,7 +95,7 @@ describe("shared/composables/usePinnedRows（置顶行乐观写）", () => {
     expect(pinned.isPinned("b")).toBe(true);
   });
 
-  it("取消置顶：提交不含该项的完整列表", async () => {
+  it("unpin: submits full list without the item", async () => {
     const write = vi.fn(async () => undefined);
     const pinned = usePinnedRows(
       makeOptions({
@@ -113,7 +114,7 @@ describe("shared/composables/usePinnedRows（置顶行乐观写）", () => {
     expect(pinned.isPinned("a")).toBe(false);
   });
 
-  it("上限拦截：达 limit 时提示并放弃，不提交、列表不变", async () => {
+  it("limit guard: at limit, notifies and aborts, no submit, list unchanged", async () => {
     const write = vi.fn(async () => undefined);
     const pinned = usePinnedRows(makeOptions({ limit: 1, list: async () => [{ id: "a", name: "A" }], write }));
     await pinned.load();
@@ -125,7 +126,7 @@ describe("shared/composables/usePinnedRows（置顶行乐观写）", () => {
     expect(idsOf(pinned)).toEqual(["a"]);
   });
 
-  it("写失败：错误回执 + 以服务端为准重取，且不发成功回执", async () => {
+  it("write failure: error ack + refetch from server, no success ack", async () => {
     const list = vi.fn(async () => [{ id: "a", name: "A" }]);
     const pinned = usePinnedRows(
       makeOptions({
@@ -148,7 +149,7 @@ describe("shared/composables/usePinnedRows（置顶行乐观写）", () => {
     expect(mocks.message).not.toHaveBeenCalled();
   });
 
-  it("排队写：每笔用入口捕获的 ids 与 ctx，不读执行时的作用域", async () => {
+  it("queued writes: each uses captured ids and ctx, not execution-time scope", async () => {
     const calls: [string, string[]][] = [];
     const write = vi.fn(async (ids: (string | number)[], ctx: string) => {
       calls.push([ctx, ids as string[]]);
@@ -164,7 +165,7 @@ describe("shared/composables/usePinnedRows（置顶行乐观写）", () => {
     ]);
   });
 
-  it("排队两笔：各自按本笔结果回执（前一笔失败不掩盖后一笔成功）", async () => {
+  it("two queued writes: each acks its own result (first failure does not mask second success)", async () => {
     const write = vi.fn().mockRejectedValueOnce(new Error("boom")).mockResolvedValue(undefined);
     const pinned = usePinnedRows(makeOptions({ write }));
 
@@ -177,7 +178,7 @@ describe("shared/composables/usePinnedRows（置顶行乐观写）", () => {
     expect(mocks.message).toHaveBeenCalledWith({ kind: "success", message: "messages.pin" });
   });
 
-  it("成功回执：置顶 / 取消各取对应完成语，kind=success", async () => {
+  it("success ack: pin / unpin use their own completion text, kind=success", async () => {
     const pinned = usePinnedRows(makeOptions());
 
     await pinned.togglePin({ id: "a", name: "A" });
@@ -188,7 +189,7 @@ describe("shared/composables/usePinnedRows（置顶行乐观写）", () => {
     expect(mocks.message).toHaveBeenCalledWith({ kind: "success", message: "messages.unpin" });
   });
 
-  it("id 缺失：不发起任何写、不改列表", async () => {
+  it("missing id: no write, list unchanged", async () => {
     const write = vi.fn(async () => undefined);
     const pinned = usePinnedRows(makeOptions({ write }));
 
@@ -198,7 +199,7 @@ describe("shared/composables/usePinnedRows（置顶行乐观写）", () => {
     expect(pinned.rows.value).toHaveLength(0);
   });
 
-  it("reorder：按传入顺序重排并提交 clean 列表", async () => {
+  it("reorder: rearranges in given order and submits clean list", async () => {
     const write = vi.fn(async () => undefined);
     const pinned = usePinnedRows(
       makeOptions({
@@ -217,7 +218,7 @@ describe("shared/composables/usePinnedRows（置顶行乐观写）", () => {
     expect(write).toHaveBeenCalledWith(["b", "a"], undefined);
   });
 
-  it("reorder 失败：错误回执 + 重新拉取（回到服务端顺序）", async () => {
+  it("reorder failure: error ack + refetch (back to server order)", async () => {
     const list = vi.fn(async () => [
       { id: "a", name: "A" },
       { id: "b", name: "B" },
@@ -241,7 +242,7 @@ describe("shared/composables/usePinnedRows（置顶行乐观写）", () => {
     expect(list).toHaveBeenCalled();
     expect(idsOf(pinned)).toEqual(["a", "b"]);
   });
-  it("并发 load：先发起的旧响应不得覆盖后发起的结果", async () => {
+  it("concurrent load: earlier response must not overwrite later result", async () => {
     const resolvers: Array<(rows: Row[]) => void> = [];
     const pinned = usePinnedRows<Row>({
       ...makeOptions(),

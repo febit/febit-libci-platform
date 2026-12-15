@@ -72,56 +72,56 @@ function mountSelect(options: Record<string, EnumItem>, props: Record<string, un
 const stubOf = (w: ReturnType<typeof mountSelect>) => w.find(".stub-select");
 const valueAttr = (w: ReturnType<typeof mountSelect>) => JSON.parse(stubOf(w).attributes("data-value")!);
 
-describe("shared/components/ui/EnumSelect（枚举下拉）", () => {
-  describe("选项与默认属性", () => {
-    it("选项以 key 为 value、label() 为文案", () => {
+describe("shared/components/ui/EnumSelect (enum select)", () => {
+  describe("options and default props", () => {
+    it("options use key as value, label() as text", () => {
       const w = mountSelect(PLAIN);
       expect(JSON.parse(stubOf(w).attributes("data-options")!)).toEqual(["ONLINE", "OFFLINE"]);
     });
 
-    it("默认可清空 + 可搜索", () => {
+    it("clearable and searchable by default", () => {
       const w = mountSelect(PLAIN);
       expect(stubOf(w).attributes("data-clearable")).toBe("true");
       expect(stubOf(w).attributes("data-filterable")).toBe("true");
     });
 
-    it("未传 placeholder → 回落 i18n 默认占位", () => {
+    it("no placeholder -> falls back to i18n default", () => {
       expect(stubOf(mountSelect(PLAIN)).attributes("data-placeholder")).toBe("T:cmp.enumSelect.placeholder");
     });
 
-    it("自定义 placeholder 优先", () => {
+    it("custom placeholder takes priority", () => {
       expect(stubOf(mountSelect(PLAIN, { placeholder: "请选择" })).attributes("data-placeholder")).toBe("请选择");
     });
 
-    it("multiple / disabled 透传", () => {
+    it("passes multiple / disabled", () => {
       const w = mountSelect(PLAIN, { multiple: true, disabled: true });
       expect(stubOf(w).attributes("data-multiple")).toBe("true");
       expect(stubOf(w).attributes("data-disabled")).toBe("true");
     });
   });
 
-  describe("key ↔ 真实值转换（单选）", () => {
-    it("key 型枚举：真实值即 key", () => {
+  describe("key <-> real value conversion (single)", () => {
+    it("key enum: real value is key", () => {
       expect(valueAttr(mountSelect(PLAIN, { modelValue: "ONLINE" }))).toBe("ONLINE");
     });
 
-    it("数值型枚举：真实值反查回 key 再交给 NSelect", () => {
+    it("numeric enum: maps real value back to key for NSelect", () => {
       expect(valueAttr(mountSelect(NUMERIC, { modelValue: 1 }))).toBe("HIGH");
     });
 
-    it("空值原样透传（null / undefined）", () => {
+    it("empty value passes through (null / undefined)", () => {
       expect(valueAttr(mountSelect(PLAIN, { modelValue: null }))).toBe(null);
       expect(valueAttr(mountSelect(PLAIN, { modelValue: undefined }))).toBe(null);
     });
 
     // Unconvertible values pass through as-is: never throw, never blank the dropdown.
-    it("未知真实值原样传递（降级不崩）", () => {
+    it("unknown real value passes through", () => {
       expect(valueAttr(mountSelect(PLAIN, { modelValue: "GHOST" }))).toBe("GHOST");
     });
   });
 
   // Write-back via a real parent + v-model: wrapper.emitted() is unavailable here.
-  describe("回写（set 方向）", () => {
+  describe("write-back (set direction)", () => {
     /** Mount "host + v-model", trigger one selection, return the parent ref's final value. */
     function host(initial: unknown, emitValue: unknown, props: Record<string, unknown> = {}) {
       const picked = ref<unknown>(initial);
@@ -143,37 +143,37 @@ describe("shared/components/ui/EnumSelect（枚举下拉）", () => {
       return { picked, click: () => w.find(".stub-select").trigger("click") };
     }
 
-    it("单选：key 转回真实值（数值型的关键契约）", async () => {
+    it("single: key converts back to real value", async () => {
       const { picked, click } = host(0, "HIGH");
       await click();
       expect(picked.value).toBe(1);
     });
 
-    it("多选：key 数组转回真实值数组", async () => {
+    it("multiple: key array converts to real value array", async () => {
       const { picked, click } = host([], ["HIGH"], { multiple: true });
       await click();
       expect(picked.value).toEqual([1]);
     });
 
-    it("清空 → 回写 null（而非 undefined 或空串）", async () => {
+    it("clear -> writes back null", async () => {
       const { picked, click } = host(1, null);
       await click();
       expect(picked.value).toBe(null);
     });
 
-    it("未知 key → 回落为该 key 字符串（不静默丢弃）", async () => {
+    it("unknown key -> falls back to key string", async () => {
       const { picked, click } = host(0, "GHOST");
       await click();
       expect(picked.value).toBe("GHOST");
     });
   });
 
-  describe("多选转换", () => {
-    it("真实值数组映射为 key 数组", () => {
+  describe("multiple conversion", () => {
+    it("real value array maps to key array", () => {
       expect(valueAttr(mountSelect(NUMERIC, { multiple: true, modelValue: [0, 1] }))).toEqual(["LOW", "HIGH"]);
     });
 
-    it("未选时为数组（null 不落到 NSelect）", () => {
+    it("unselected -> empty array, not null", () => {
       expect(valueAttr(mountSelect(PLAIN, { multiple: true, modelValue: null }))).toEqual([]);
       expect(valueAttr(mountSelect(PLAIN, { multiple: true, modelValue: undefined }))).toEqual([]);
     });

@@ -19,61 +19,61 @@ import { ProjScope } from "@/domain/project-scopes";
 
 describe("domain/permission", () => {
   describe("higherPermissionDecision", () => {
-    it("允许时返回 true，拒绝时返回提示", () => {
+    it("returns true when allowed, reason when denied", () => {
       expect(higherPermissionDecision(true, "deny")).toBe(true);
       expect(higherPermissionDecision(false, "deny")).toBe("deny");
     });
   });
 
   describe("dirtySaveDecision", () => {
-    it("权限优先：拒绝态不被 dirty 覆盖", () => {
+    it("permission wins: deny not overridden by dirty", () => {
       expect(dirtySaveDecision("deny", true, "no changes")).toBe("deny");
       expect(dirtySaveDecision(false, true, "no changes")).toBe(false);
     });
 
-    it("有权限时：dirty 才放行，否则返回未变更提示", () => {
+    it("with permission: dirty allows save, otherwise returns no-changes reason", () => {
       expect(dirtySaveDecision(true, true, "no changes")).toBe(true);
       expect(dirtySaveDecision(true, false, "no changes")).toBe("no changes");
     });
   });
 
   describe("memberCode", () => {
-    it("整体小写化字符串", () => {
+    it("lowercases whole string", () => {
       expect(memberCode("PROJECT:VIEW")).toBe("project:view");
     });
-    it("已小写保持不变", () => {
+    it("keeps already-lowercase string", () => {
       expect(memberCode("project:view")).toBe("project:view");
     });
   });
 
   describe("adminCode", () => {
-    it("整体小写化字符串", () => {
+    it("lowercases whole string", () => {
       expect(adminCode("ACCESS:MANAGE")).toBe("access:manage");
     });
   });
 
   describe("toMemberCodes", () => {
-    it("缺省前缀自动补 perm: 并小写", () => {
+    it("adds perm: prefix when missing and lowercases", () => {
       expect(toMemberCodes(["PROJECT:VIEW"])).toEqual(["perm:project:view"]);
     });
-    it("已带 perm: 前缀直接小写不重复", () => {
+    it("existing perm: prefix is lowercased, not duplicated", () => {
       expect(toMemberCodes(["perm:x"])).toEqual(["perm:x"]);
     });
-    it("混合项逐项处理", () => {
+    it("handles mixed items one by one", () => {
       expect(toMemberCodes(["a", "perm:b"])).toEqual(["perm:a", "perm:b"]);
     });
   });
 
   describe("toProjMemberCodes", () => {
-    it("pROJECT 模块特判：仅 value（无 module 段）", () => {
+    it("value-only PROJECT case has no module segment", () => {
       expect(toProjMemberCodes([{ module: "PROJECT", value: "VIEW" }])).toEqual(["project:this:view"]);
     });
-    it("非 PROJECT 模块：小写 module + 小写 value", () => {
+    it("non-PROJECT module: lowercases module and value", () => {
       expect(toProjMemberCodes([{ module: "GIT_REPO", value: "MANAGE_INTEGRATION" }])).toEqual([
         "project:this:git_repo:manage_integration",
       ]);
     });
-    it("module 大小写归一后参与拼接", () => {
+    it("module lowercased before joining", () => {
       expect(toProjMemberCodes([{ module: "GIT_REPO", value: "Manage_Integration" }])).toEqual([
         "project:this:git_repo:manage_integration",
       ]);
@@ -81,11 +81,11 @@ describe("domain/permission", () => {
   });
 
   describe("roleToCode", () => {
-    it("生成 project:this:role:<role小写>", () => {
+    it("generates project:this:role:<lowercased role>", () => {
       expect(roleToCode("OWNER")).toBe("project:this:role:owner");
     });
 
-    it("与 ProjScope 的角色项同形，避免两处漂移", () => {
+    it("matches ProjScope role codes", () => {
       expect(roleToCode("viewer")).toBe(ProjScope.RoleViewer);
       expect(roleToCode("developer")).toBe(ProjScope.RoleDeveloper);
       expect(roleToCode("maintainer")).toBe(ProjScope.RoleMaintainer);
@@ -99,7 +99,7 @@ describe("domain/permission", () => {
       { id: 2, code: "b" },
       { id: 3, code: "c" },
     ];
-    it("getCode 命中时按 can 过滤", () => {
+    it("filters by can when getCode matches", () => {
       expect(
         filterByPermission(
           items,
@@ -108,7 +108,7 @@ describe("domain/permission", () => {
         ),
       ).toEqual([{ id: 1, code: "a" }]);
     });
-    it("can 谓词接受多项", () => {
+    it("can predicate accepts multiple items", () => {
       expect(
         filterByPermission(
           items,
@@ -120,7 +120,7 @@ describe("domain/permission", () => {
         { id: 3, code: "c" },
       ]);
     });
-    it("getCode 返回数组：任一命中即保留", () => {
+    it("getCode array: keeps if any matches", () => {
       expect(
         filterByPermission(
           items,
@@ -129,7 +129,7 @@ describe("domain/permission", () => {
         ),
       ).toEqual([{ id: 1, code: "a" }]);
     });
-    it("getCode 返回 undefined → 全部保留（无权限约束）", () => {
+    it("getCode undefined -> keeps all", () => {
       expect(
         filterByPermission(
           items,
@@ -140,42 +140,42 @@ describe("domain/permission", () => {
     });
   });
 
-  describe("扩展场景", () => {
+  describe("extra cases", () => {
     describe("memberCode", () => {
-      it("保留数字与下划线，仅做小写化", () => {
+      it("keeps digits and underscores, only lowercases", () => {
         expect(memberCode("Project:123_VIEW")).toBe("project:123_view");
       });
-      it("空字符串保持为空", () => {
+      it("empty string stays empty", () => {
         expect(memberCode("")).toBe("");
       });
     });
 
     describe("adminCode", () => {
-      it("已小写保持不变", () => {
+      it("keeps already-lowercase string", () => {
         expect(adminCode("access:manage")).toBe("access:manage");
       });
     });
 
     describe("toMemberCodes", () => {
-      it("空数组返回空", () => {
+      it("empty array returns empty", () => {
         expect(toMemberCodes([])).toEqual([]);
       });
-      it("空字符串元素补 perm: 前缀", () => {
+      it("empty string element gets perm: prefix", () => {
         expect(toMemberCodes([""])).toEqual(["perm:"]);
       });
-      it("前缀检测大小写敏感：仅小写 perm: 不重复补前缀", () => {
+      it("prefix check is case-sensitive: only lowercase perm: avoids duplication", () => {
         expect(toMemberCodes(["PERM:X"])).toEqual(["perm:perm:x"]);
       });
-      it("已带 perm: 前缀保持幂等", () => {
+      it("existing perm: prefix stays idempotent", () => {
         expect(toMemberCodes(["perm:a"])).toEqual(["perm:a"]);
       });
     });
 
     describe("toProjMemberCodes", () => {
-      it("空数组返回空", () => {
+      it("empty array returns empty", () => {
         expect(toProjMemberCodes([])).toEqual([]);
       });
-      it("多条目逐项映射", () => {
+      it("maps multiple entries one by one", () => {
         expect(
           toProjMemberCodes([
             { module: "PROJECT", value: "VIEW" },
@@ -183,10 +183,10 @@ describe("domain/permission", () => {
           ]),
         ).toEqual(["project:this:view", "project:this:git_repo:manage"]);
       });
-      it("module 缺失时跳过该条，不生成无法命中的双冒号码", () => {
+      it("skips entries missing module", () => {
         expect(toProjMemberCodes([{ module: undefined, value: "VIEW" }])).toEqual([]);
       });
-      it("value 已小写保持小写", () => {
+      it("keeps lowercase value", () => {
         expect(toProjMemberCodes([{ module: "GIT_REPO", value: "manage_integration" }])).toEqual([
           "project:this:git_repo:manage_integration",
         ]);
@@ -194,20 +194,20 @@ describe("domain/permission", () => {
     });
 
     describe("roleToCode", () => {
-      it("role 已小写时保持", () => {
+      it("keeps lowercase role", () => {
         expect(roleToCode("owner")).toBe("project:this:role:owner");
       });
-      it("role 大写被小写化", () => {
+      it("lowercases uppercase role", () => {
         expect(roleToCode("MAINTAINER")).toBe("project:this:role:maintainer");
       });
     });
 
-    describe("filterByPermission 边界", () => {
+    describe("filterByPermission edge cases", () => {
       const items = [
         { id: 1, code: "a" },
         { id: 2, code: "b" },
       ];
-      it("getCode 返回多项数组：任一命中即保留（OR 语义）", () => {
+      it("getCode array: keeps if any matches (OR)", () => {
         expect(
           filterByPermission(
             items,
@@ -216,7 +216,7 @@ describe("domain/permission", () => {
           ),
         ).toEqual([{ id: 1, code: "a" }]);
       });
-      it("can 全部不匹配 → 空数组", () => {
+      it("no can match -> empty array", () => {
         expect(
           filterByPermission(
             items,
@@ -225,7 +225,7 @@ describe("domain/permission", () => {
           ),
         ).toEqual([]);
       });
-      it("can 全部匹配 → 全保留", () => {
+      it("all can match -> keeps all", () => {
         expect(
           filterByPermission(
             items,
@@ -234,7 +234,7 @@ describe("domain/permission", () => {
           ),
         ).toEqual(items);
       });
-      it("空 items 返回空", () => {
+      it("empty items returns empty", () => {
         expect(
           filterByPermission(
             [] as { id: number; code: string }[],
@@ -243,7 +243,7 @@ describe("domain/permission", () => {
           ),
         ).toEqual([]);
       });
-      it("getCode 混合 undefined 与未命中值：undefined 视为无约束保留，未命中项被筛除", () => {
+      it("mixed undefined and unmatched getCode: keeps undefined, filters unmatched", () => {
         const mixed: { id: number; code?: string }[] = [{ id: 1 }, { id: 2, code: "z" }];
         expect(
           filterByPermission(

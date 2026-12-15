@@ -18,7 +18,7 @@ const Probe = defineComponent({
 });
 
 describe("formScope", () => {
-  it("provide 穿透 slot：子树内的组件能拿到宿主表单的提示", () => {
+  it("provide passes through slot: subtree components get host form hints", () => {
     const wrapper = mount(LcFormScope, {
       props: {
         form: {
@@ -33,7 +33,7 @@ describe("formScope", () => {
     expect(wrapper.text()).toBe("必填");
   });
 
-  it("无 LcFormScope 包裹时，子树内的组件拿不到宿主", () => {
+  it("without LcFormScope, subtree components get no host", () => {
     const wrapper = mount(Probe);
     expect(wrapper.text()).toBe("(none)");
   });

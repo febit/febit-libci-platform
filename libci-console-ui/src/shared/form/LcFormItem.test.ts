@@ -53,7 +53,7 @@ function mountItem(
 }
 
 describe("lcFormItem", () => {
-  it("受控态：error 级提示绑定 feedback / validation-status / show-feedback，且保持必填", () => {
+  it("controlled: error hint binds feedback / validation-status / show-feedback, keeps required", () => {
     const hints = reactive<Record<string, TestHint[]>>({ name: [{ severity: "error", message: "必填" }] });
     const item = mountItem({ ctx: { validation: { hints, required: ["name"] } } }).findComponent(NFormItem);
     expect(item.props("feedback")).toBe("必填");
@@ -62,7 +62,7 @@ describe("lcFormItem", () => {
     expect(item.props("required")).toBe(true);
   });
 
-  it("受控态：无提示时默认不展示反馈占位（show-feedback=false），且保持必填", () => {
+  it("controlled: no hint hides feedback placeholder by default (show-feedback=false), keeps required", () => {
     const hints = reactive<Record<string, TestHint[]>>({});
     const item = mountItem({ ctx: { validation: { hints, required: ["name"] } } }).findComponent(NFormItem);
     expect(item.props("feedback")).toBeUndefined();
@@ -70,7 +70,7 @@ describe("lcFormItem", () => {
     expect(item.props("required")).toBe(true);
   });
 
-  it("display 模式：刻意禁用反馈、不绑定提示、非必填", () => {
+  it("display mode: disables feedback, no hint binding, not required", () => {
     const hints = reactive<Record<string, TestHint[]>>({ name: [{ severity: "error", message: "err" }] });
     const item = mountItem({
       ctx: { validation: { hints } },
@@ -81,7 +81,7 @@ describe("lcFormItem", () => {
     expect(item.props("required")).toBe(false);
   });
 
-  it("highlightChanged：仅在开启且字段脏时挂 changed class", () => {
+  it("highlightChanged: adds changed class only when enabled and field is dirty", () => {
     const changed = mountItem({
       ctx: { validation: { hints: {} }, highlightChanged: true, isDirty: () => true },
     }).findComponent(NFormItem);
@@ -98,7 +98,7 @@ describe("lcFormItem", () => {
     expect(optOut.classes()).not.toContain("libci-input--changed");
   });
 
-  it("抽屉内：表单未开 highlightChanged 时，脏字段也挂 changed class", () => {
+  it("in drawer: dirty fields get changed class even when form highlightChanged is off", () => {
     const changed = mountItem({
       ctx: { validation: { hints: {} }, isDirty: () => true },
       inDrawer: true,
@@ -119,7 +119,7 @@ describe("lcFormItem", () => {
     expect(display.classes()).not.toContain("libci-input--changed");
   });
 
-  it("透传态（无宿主）：保留 $attrs 上的 feedback，display 仍禁用", () => {
+  it("pass-through (no host): keeps feedback in $attrs, display still disabled", () => {
     const item = mountItem({
       feedbackAttrs: { showFeedback: true, feedback: "x", validationStatus: "error" },
     }).findComponent(NFormItem);
@@ -127,7 +127,7 @@ describe("lcFormItem", () => {
     expect(item.props("feedback")).toBe("x");
   });
 
-  it("提示随宿主上下文响应式更新", async () => {
+  it("hints update reactively with host context", async () => {
     const hints = reactive<Record<string, TestHint[]>>({});
     const wrapper = mountItem({ ctx: { validation: { hints, required: ["name"] } } });
     expect(wrapper.findComponent(NFormItem).props("showFeedback")).toBe(false);
@@ -138,7 +138,7 @@ describe("lcFormItem", () => {
     expect(item.props("showFeedback")).toBe(true);
   });
 
-  it("dEV 告警：有 path 但缺宿主表单时发出警告（暴露漏 provide）", () => {
+  it("dev warning: warns when path exists but host form is missing (exposes missing provide)", () => {
     vi.stubEnv("DEV", true);
     const warn = vi.spyOn(console, "warn").mockImplementation(() => {});
     mountItem({ props: { path: "name" } });
@@ -148,8 +148,8 @@ describe("lcFormItem", () => {
   });
 });
 
-describe("lcFormItem 结构化提示（severity 语义）", () => {
-  it("warning 级：出文案且状态为 warning（naive-ui 原生支持）", () => {
+describe("lcFormItem structured hints (severity semantics)", () => {
+  it("warning level: shows text and warning status (naive-ui native support)", () => {
     const item = mountItem({
       ctx: { validation: { hints: { name: [{ severity: "warning", message: "建议缩短" }] } } },
     }).findComponent(NFormItem);
@@ -158,7 +158,7 @@ describe("lcFormItem 结构化提示（severity 语义）", () => {
     expect(item.props("showFeedback")).toBe(true);
   });
 
-  it("info 级：出文案但不给状态色（naive-ui 无 info 状态）", () => {
+  it("info level: shows text but no status color (naive-ui has no info status)", () => {
     const item = mountItem({
       ctx: { validation: { hints: { name: [{ severity: "info", message: "创建后不可修改" }] } } },
     }).findComponent(NFormItem);
@@ -167,7 +167,7 @@ describe("lcFormItem 结构化提示（severity 语义）", () => {
     expect(item.props("showFeedback")).toBe(true);
   });
 
-  it("同字段多条：取最高优先级（error > warning > info）", () => {
+  it("multiple hints on one field: takes highest priority (error > warning > info)", () => {
     const item = mountItem({
       ctx: {
         validation: {
@@ -185,7 +185,7 @@ describe("lcFormItem 结构化提示（severity 语义）", () => {
     expect(item.props("validationStatus")).toBe("error");
   });
 
-  it("非字段路径：取不到提示时仅该字段静默无反馈（show-feedback=false）", () => {
+  it("non-field path: no hint means silent no feedback for that field (show-feedback=false)", () => {
     const item = mountItem({
       ctx: { validation: { hints: { other: [{ severity: "error", message: "e" }] } } },
     }).findComponent(NFormItem);

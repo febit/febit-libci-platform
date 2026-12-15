@@ -39,7 +39,7 @@ function standalone(el: HTMLElement, binding: Partial<DirectiveBinding>) {
   };
 }
 
-describe("directives/v-can（权限显示门控）", () => {
+describe("directives/v-can (permission display gating)", () => {
   beforeEach(() => {
     mocks.can.mockReset();
     mocks.can.mockReturnValue(true);
@@ -49,7 +49,7 @@ describe("directives/v-can（权限显示门控）", () => {
     vi.restoreAllMocks();
   });
 
-  it("单值：有权限保持显示，无权限 display:none", () => {
+  it("single value: shows with permission, display:none without", () => {
     const allowed = mountWith("<div v-can='value'/>", "project:this:repo:view");
     expect(allowed.element.style.display).toBe("");
 
@@ -58,7 +58,7 @@ describe("directives/v-can（权限显示门控）", () => {
     expect(denied.element.style.display).toBe("none");
   });
 
-  it("数组默认 every：全通过才显示", () => {
+  it("array defaults to every: shows only if all pass", () => {
     mocks.can.mockImplementation(code => code !== "b");
     const wrapper = mountWith("<div v-can='value'/>", ["a", "b"]);
     expect(wrapper.element.style.display).toBe("none");
@@ -68,13 +68,13 @@ describe("directives/v-can（权限显示门控）", () => {
     expect(all.element.style.display).toBe("");
   });
 
-  it("修饰符 .any：任一通过即显示", () => {
+  it("modifier .any: shows if any passes", () => {
     mocks.can.mockImplementation(code => code === "b");
     const wrapper = mountWith("<div v-can.any='value'/>", ["a", "b"]);
     expect(wrapper.element.style.display).toBe("");
   });
 
-  it("修饰符 .not：对单值取反", () => {
+  it("modifier .not: inverts single value", () => {
     mocks.can.mockReturnValue(false);
     const shown = mountWith("<div v-can.not='value'/>", "a");
     expect(shown.element.style.display).toBe("");
@@ -84,13 +84,13 @@ describe("directives/v-can（权限显示门控）", () => {
     expect(hidden.element.style.display).toBe("none");
   });
 
-  it("修饰符 .not 与 .any 叠加：先 any 后取反", () => {
+  it("modifiers .not + .any: apply any then invert", () => {
     mocks.can.mockImplementation(code => code === "b");
     const wrapper = mountWith("<div v-can.not.any='value'/>", ["a", "b"]);
     expect(wrapper.element.style.display).toBe("none");
   });
 
-  it("updated：binding 变更后重新计算 display", () => {
+  it("updated: recomputes display after binding change", () => {
     const el = document.createElement("div");
     const hooks = standalone(el, { value: "a", modifiers: {} });
     mocks.can.mockReturnValue(false);
@@ -102,13 +102,13 @@ describe("directives/v-can（权限显示门控）", () => {
     expect(el.style.display).toBe("");
   });
 
-  it("updated：未经 mounted 的元素（无 ctx）安全跳过", () => {
+  it("updated: safely skips element without mounted ctx", () => {
     const el = document.createElement("div");
     expect(() => standalone(el, { value: "a", modifiers: {} }).updated({ value: "a", modifiers: {} })).not.toThrow();
     expect(el.style.display).toBe("");
   });
 
-  it("unmounted：清理 ctx，后续 updated 不再改动元素", () => {
+  it("unmounted: clears ctx, later updated leaves element untouched", () => {
     const el = document.createElement("div");
     const hooks = standalone(el, { value: "a", modifiers: {} });
     hooks.mounted();
@@ -120,7 +120,7 @@ describe("directives/v-can（权限显示门控）", () => {
     expect(el.style.display).toBe("");
   });
 
-  it("unmounted 幂等：未挂载元素卸载不抛错", () => {
+  it("unmounted is idempotent: no throw on unmounted element", () => {
     const el = document.createElement("div");
     expect(() => standalone(el, { value: "a", modifiers: {} }).unmounted()).not.toThrow();
   });

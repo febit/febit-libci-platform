@@ -41,8 +41,8 @@ function envResp(success: boolean, data: unknown, code = "", message = ""): Axio
   } as unknown as AxiosResponse;
 }
 
-describe("normalizeError（请求取消）", () => {
-  it("axios 取消 → CANCELED + inline，不报告为可重试网络错误", () => {
+describe("normalizeError (request cancellation)", () => {
+  it("axios cancel -> CANCELED + inline, not a retryable network error", () => {
     const err = normalizeError(new axios.CanceledError("canceled"));
     expect(err.code).toBe("CANCELED");
     expect(err.channel).toBe("inline");
@@ -50,8 +50,8 @@ describe("normalizeError（请求取消）", () => {
   });
 });
 
-describe("httpErrorMeta（HTTP 状态 → error 元数据）", () => {
-  it("已知状态走精确定义", () => {
+describe("httpErrorMeta (HTTP status -> error metadata)", () => {
+  it("known statuses use exact definitions", () => {
     expect(httpErrorMeta(401)).toEqual({ domain: "transport", severity: "critical" });
     expect(httpErrorMeta(403)).toEqual({ domain: "permission", severity: "warn" });
     expect(httpErrorMeta(404)).toEqual({ domain: "business", severity: "error" });
@@ -60,23 +60,23 @@ describe("httpErrorMeta（HTTP 状态 → error 元数据）", () => {
     expect(httpErrorMeta(422)).toEqual({ domain: "validation", severity: "warn" });
   });
 
-  it("4xx 兜底：business / error", () => {
+  it("4xx fallback: business / error", () => {
     expect(httpErrorMeta(400)).toEqual({ domain: "business", severity: "error" });
     expect(httpErrorMeta(418)).toEqual({ domain: "business", severity: "error" });
   });
 
-  it("5xx 兜底：transport / critical", () => {
+  it("5xx fallback: transport / critical", () => {
     expect(httpErrorMeta(500)).toEqual({ domain: "transport", severity: "critical" });
     expect(httpErrorMeta(503)).toEqual({ domain: "transport", severity: "critical" });
   });
 
-  it("其他（2xx 等）兜底：transport / error", () => {
+  it("others (2xx etc.) fallback: transport / error", () => {
     expect(httpErrorMeta(200)).toEqual({ domain: "transport", severity: "error" });
   });
 });
 
-describe("toAppError（组装 AppError）", () => {
-  it("完整字段组装", () => {
+describe("toAppError (builds AppError)", () => {
+  it("assembles all fields", () => {
     expect(toAppError("CODE", "消息", "business", "warn", 400, false)).toEqual({
       code: "CODE",
       message: "消息",
@@ -87,7 +87,7 @@ describe("toAppError（组装 AppError）", () => {
     });
   });
 
-  it("可选字段缺省时省略 httpStatus / retryable", () => {
+  it("omits httpStatus / retryable when missing", () => {
     const err = toAppError("CODE", "消息", "transport", "error");
     expect(err).toMatchObject({
       code: "CODE",
@@ -100,23 +100,23 @@ describe("toAppError（组装 AppError）", () => {
   });
 });
 
-describe("unwrap（信封 → 业务数据）", () => {
-  it("success 信封 → 返回 data", () => {
+describe("unwrap (envelope -> business data)", () => {
+  it("success envelope -> returns data", () => {
     expect(unwrap(envResp(true, { id: 1 }))).toEqual({ id: 1 });
   });
 
-  it("失败信封 → 抛出业务 AppError", () => {
+  it("failure envelope -> throws business AppError", () => {
     expect(() => unwrap(envResp(false, null, "E_1", "操作失败"))).toThrowError(/操作失败/);
   });
 });
 
-describe("normalizeError（任意异常 → AppError）", () => {
-  it("已是带 code 的对象 → 原样返回", () => {
+describe("normalizeError (arbitrary exception -> AppError)", () => {
+  it("object with code returned as-is", () => {
     const e = asAppError({ code: "X", message: "m" });
     expect(normalizeError(e)).toBe(e);
   });
 
-  it("error 实例 → code=CLIENT_ERROR，message=错误文案", () => {
+  it("error instance -> code=CLIENT_ERROR, message=error text", () => {
     const err = normalizeError(new Error("炸了"));
     expect(err.code).toBe("CLIENT_ERROR");
     expect(err.message).toBe("炸了");
@@ -125,18 +125,18 @@ describe("normalizeError（任意异常 → AppError）", () => {
     expect(err.channel).toBe("notify");
   });
 
-  it("普通字符串 → String 化作为 message", () => {
+  it("plain string -> stringified as message", () => {
     expect(normalizeError("boom").code).toBe("CLIENT_ERROR");
     expect(normalizeError("boom").message).toBe("boom");
   });
 
-  it("空字符串 → 兜底文案（仅 raw 为空时触发）", () => {
+  it("empty string -> fallback text (only when raw empty)", () => {
     expect(normalizeError("").message).toBe("客户端处理失败，请重试");
   });
 });
 
-describe("normalizeError（axios HTTP 错误）", () => {
-  it("无响应（网络中断 / 超时）→ NETWORK_ERROR / transport / notify / 可重试", () => {
+describe("normalizeError (axios HTTP error)", () => {
+  it("no response (network down / timeout) -> NETWORK_ERROR / transport / notify / retryable", () => {
     const err = normalizeError(asAxiosError({}));
     expect(err.code).toBe("NETWORK_ERROR");
     expect(err.domain).toBe("transport");
@@ -146,7 +146,7 @@ describe("normalizeError（axios HTTP 错误）", () => {
     expect(err.httpStatus).toBeUndefined();
   });
 
-  it("5xx → HTTP_SERVER_ERROR / transport / critical，retryable 与拦截器共用同一集合", () => {
+  it("5xx -> HTTP_SERVER_ERROR / transport / critical, retryable shares set with interceptor", () => {
     const err = normalizeError(
       asAxiosError({ status: 500, data: { error: "Internal Server Error" }, headers: { "x-request-id": "r1" } }),
     );
@@ -164,7 +164,7 @@ describe("normalizeError（axios HTTP 错误）", () => {
     expect(isRetryableStatus(408)).toBe(true);
   });
 
-  it("4xx 兜底 → HTTP_CLIENT_ERROR / business / notify（非 403/422）", () => {
+  it("4xx fallback -> HTTP_CLIENT_ERROR / business / notify (not 403/422)", () => {
     const err = normalizeError(asAxiosError({ status: 400, data: {} }));
     expect(err.code).toBe("HTTP_CLIENT_ERROR");
     expect(err.domain).toBe("business");
@@ -184,7 +184,7 @@ describe("normalizeError（axios HTTP 错误）", () => {
     expect(err.channel).toBe("inline");
   });
 
-  it("已是合规 AppError（非 axios）→ 原样返回，不二次包装", () => {
+  it("valid AppError (non-axios) returned as-is, no re-wrap", () => {
     const e = asAppError({ code: "X", message: "m" });
     expect(normalizeError(e)).toBe(e);
   });
@@ -193,7 +193,7 @@ describe("normalizeError（axios HTTP 错误）", () => {
 describe("shared/http/error withRetryAction", () => {
   const retry = () => {};
 
-  it("传输层失败（含 500）→ 附加 onRetry，但不改写 retryable", () => {
+  it("transport failure (incl. 500) -> adds onRetry without changing retryable", () => {
     for (const err of [
       asAppError({ code: "HTTP_SERVER_ERROR", message: "m", domain: "transport", retryable: false }),
       asAppError({ code: "NETWORK_ERROR", message: "m", domain: "transport", retryable: true }),
@@ -204,14 +204,14 @@ describe("shared/http/error withRetryAction", () => {
     }
   });
 
-  it("终态失败不给重试入口（会话失效 / 认证失败 / 已取消）", () => {
+  it("terminal failures give no retry entry (session expired / auth failed / canceled)", () => {
     for (const code of ["AUTH_EXPIRED", "UNAUTHORIZED", "CANCELED"]) {
       const err = asAppError({ code, message: "m", domain: "transport", retryable: false });
       expect(withRetryAction(err, retry).onRetry, code).toBeUndefined();
     }
   });
 
-  it("非传输层失败不改动", () => {
+  it("non-transport failures unchanged", () => {
     const err = asAppError({ code: "BOOM", message: "m", domain: "business" });
     expect(withRetryAction(err, retry)).toBe(err);
   });

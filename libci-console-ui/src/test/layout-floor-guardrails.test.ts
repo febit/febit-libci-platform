@@ -52,10 +52,10 @@ function collectStyleSources(): Array<{ file: string; css: string }> {
   return out;
 }
 
-describe("布局底线 1280px 护栏", () => {
+describe("1280px layout floor guardrails", () => {
   const sources = collectStyleSources();
 
-  it("global.css 用 html{min-width:1280px} 撑住画布（不缩排，改走文档横向滚动）", () => {
+  it("global.css sets html{min-width:1280px}", () => {
     const globalCss = sources.find(source => source.file === "styles/global.css");
     expect(globalCss, "找不到 src/styles/global.css").toBeDefined();
     const rule = new RegExp(String.raw`\bhtml\s*\{[^}]*min-width:\s*${FLOOR_PX}px`);
@@ -65,7 +65,7 @@ describe("布局底线 1280px 护栏", () => {
     ).toBe(true);
   });
 
-  it("不写窄屏视口断点（媒体查询判视口而非布局宽度，窄窗下会把窄版塞进 1280px 画布）", () => {
+  it("no narrow-screen viewport breakpoints", () => {
     const violations: string[] = [];
     for (const { file, css } of sources) {
       for (const prelude of mediaPreludes(css)) {
@@ -80,7 +80,7 @@ describe("布局底线 1280px 护栏", () => {
     ).toEqual([]);
   });
 
-  it("扫描覆盖率自检：仍能读到样式源与 @media（防解析静默失效）", () => {
+  it("scan reads style sources and @media", () => {
     expect(sources.length).toBeGreaterThan(100);
     expect(sources.some(source => mediaPreludes(source.css).length > 0)).toBe(true);
   });

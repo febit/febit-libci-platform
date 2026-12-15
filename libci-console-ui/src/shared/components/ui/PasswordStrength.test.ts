@@ -8,7 +8,8 @@ import { describe, expect, it, vi } from "vitest";
 import PasswordStrength from "./PasswordStrength.vue";
 
 // useI18n() is separate from the shared i18n instance, so both need their own mock.
-vi.mock("vue-i18n", () => ({
+vi.mock("vue-i18n", async importOriginal => ({
+  ...(await importOriginal<typeof import("vue-i18n")>()),
   useI18n: () => ({ t: (key: string) => `T:${key}` }),
 }));
 
@@ -16,13 +17,13 @@ function mountWith(props: { password?: string; personal?: string[] } = {}) {
   return mount(PasswordStrength, { props });
 }
 
-describe("shared/components/ui/PasswordStrength（密码强度评估条）", () => {
-  it("未输入密码时不渲染任何评估", () => {
+describe("shared/components/ui/PasswordStrength (password strength bar)", () => {
+  it("empty password -> no strength display", () => {
     expect(mountWith({ password: "" }).find(".libci-password-strength").exists()).toBe(false);
     expect(mountWith().find(".libci-password-strength").exists()).toBe(false);
   });
 
-  it("段落恒为 4 段，填充段数与等级同源", () => {
+  it("always 4 segments, filled count matches level", () => {
     const weak = mountWith({ password: "123456" });
     expect(weak.findAll(".libci-password-strength__bar")).toHaveLength(4);
     expect(weak.findAll(".libci-password-strength__bar.is-filled")).toHaveLength(1);
@@ -33,20 +34,20 @@ describe("shared/components/ui/PasswordStrength（密码强度评估条）", () 
     expect(fair.classes()).toContain("libci-password-strength--fair");
   });
 
-  it("只显示等级，不显示建议文案", () => {
+  it("shows level only, no hints", () => {
     const wrapper = mountWith({ password: "123456" });
     expect(wrapper.text()).toContain("T:cmp.passwordStrength.level.veryWeak");
     expect(wrapper.text()).not.toContain("T:cmp.passwordStrength.suggestion.");
   });
 
-  it("够强时显示满格等级", () => {
+  it("strong password -> full level", () => {
     const wrapper = mountWith({ password: "Tr0ub4dor&3xyz" });
     expect(wrapper.classes()).toContain("libci-password-strength--strong");
     expect(wrapper.findAll(".libci-password-strength__bar.is-filled")).toHaveLength(4);
     expect(wrapper.text()).toContain("T:cmp.passwordStrength.level.strong");
   });
 
-  it("personal 参与判定：口令含用户名即降级", () => {
+  it("personal info: password containing username lowers level", () => {
     const wrapper = mountWith({ password: "admin2026", personal: ["admin"] });
     expect(wrapper.classes()).toContain("libci-password-strength--veryWeak");
     expect(wrapper.text()).not.toContain("T:cmp.passwordStrength.suggestion.");

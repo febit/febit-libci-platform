@@ -28,7 +28,8 @@ vi.mock("@/stores/bootstrapSession", () => ({
   loadSessionContext: vi.fn().mockResolvedValue(undefined),
   connectRealtime: vi.fn(),
 }));
-vi.mock("@/shared/composables/useFeedback", () => ({
+vi.mock("@/shared/composables/useFeedback", async importOriginal => ({
+  ...(await importOriginal<typeof import("@/shared/composables/useFeedback")>()),
   useFeedback: () => ({ notify: vi.fn(), modal: vi.fn() }),
 }));
 
@@ -47,7 +48,7 @@ describe("composables/useLogin", () => {
 
   afterEach(() => scope.stop());
 
-  it("login：落库后加载会话上下文并连接 realtime", async () => {
+  it("login stores session, loads context and connects realtime", async () => {
     vi.mocked(AuthApi.login).mockResolvedValue({
       token: "t",
       account: { id: 1, username: "alice" },
@@ -64,7 +65,7 @@ describe("composables/useLogin", () => {
     expect(connectRealtime).toHaveBeenCalledOnce();
   });
 
-  it("quickLogin(true) 写入 admin code 且 token 为 Fake 用户名", async () => {
+  it("quickLogin(true) writes admin code and uses fake username as token", async () => {
     const { quickLogin } = scope.run(() => useLogin())!;
     await quickLogin("dev", true);
 
@@ -74,7 +75,7 @@ describe("composables/useLogin", () => {
     expect(connectRealtime).toHaveBeenCalledOnce();
   });
 
-  it("quickLogin(false) 不写入 admin code", async () => {
+  it("quickLogin(false) skips admin code", async () => {
     const { quickLogin } = scope.run(() => useLogin())!;
     await quickLogin("dev", false);
 
@@ -82,7 +83,7 @@ describe("composables/useLogin", () => {
     expect(loadSessionContext).toHaveBeenCalledOnce();
   });
 
-  it("logout：AuthApi.logout 后清空本地会话", async () => {
+  it("logout clears local session after AuthApi.logout", async () => {
     vi.mocked(AuthApi.login).mockResolvedValue({
       token: "t",
       account: { username: "a" },
@@ -98,7 +99,7 @@ describe("composables/useLogin", () => {
     expect(useUserStore().profile).toBeNull();
   });
 
-  it("login 需二次认证：不落会话，暴露挑战令牌与账号名且状态回到 idle", async () => {
+  it("login with MFA required: no session, exposes challenge token and account, returns to idle", async () => {
     vi.mocked(AuthApi.login).mockResolvedValue({
       mfaRequired: true,
       mfaToken: "challenge",
@@ -119,7 +120,7 @@ describe("composables/useLogin", () => {
     expect(loadSessionContext).not.toHaveBeenCalled();
   });
 
-  it("loginMfa：挑战令牌 + 验证码换到会话后清空挑战", async () => {
+  it("loginMfa clears challenge after exchanging token and code for session", async () => {
     vi.mocked(AuthApi.login).mockResolvedValue({
       mfaRequired: true,
       mfaToken: "challenge",
@@ -140,7 +141,7 @@ describe("composables/useLogin", () => {
     expect(connectRealtime).toHaveBeenCalledOnce();
   });
 
-  it("loginMfa 验证码错误：保留挑战，可继续重试", async () => {
+  it("loginMfa keeps challenge on bad code for retry", async () => {
     vi.mocked(AuthApi.login).mockResolvedValue({
       mfaRequired: true,
       mfaToken: "challenge",
@@ -156,7 +157,7 @@ describe("composables/useLogin", () => {
     expect(useAuthStore().token).toBeNull();
   });
 
-  it("cancelMfa：放弃二次认证，回到密码步骤", async () => {
+  it("cancelMfa returns to password step", async () => {
     vi.mocked(AuthApi.login).mockResolvedValue({
       mfaRequired: true,
       mfaToken: "challenge",
@@ -170,7 +171,7 @@ describe("composables/useLogin", () => {
     expect(state.value.kind).toBe("idle");
   });
 
-  it("login 失败：state 置 error，不落库且不加载会话上下文", async () => {
+  it("login failure sets error, stores nothing and skips context load", async () => {
     vi.mocked(AuthApi.login).mockRejectedValue(new Error("401"));
 
     const { login, state } = scope.run(() => useLogin())!;
@@ -182,7 +183,7 @@ describe("composables/useLogin", () => {
     expect(loadSessionContext).not.toHaveBeenCalled();
   });
 
-  it("login 严格模式：上下文加载失败即回滚会话并置 error（不留半登录态）", async () => {
+  it("login strict mode rolls back session and sets error on context failure", async () => {
     vi.mocked(AuthApi.login).mockResolvedValue({
       token: "t",
       account: { username: "alice" },
@@ -199,7 +200,7 @@ describe("composables/useLogin", () => {
     expect(connectRealtime).not.toHaveBeenCalled();
   });
 
-  it("quickLogin 宽松模式：上下文加载失败仍保留本地会话（后端不可用不阻断）", async () => {
+  it("quickLogin lenient mode keeps session on context failure", async () => {
     vi.mocked(loadSessionContext).mockRejectedValue(new Error("404"));
 
     const { quickLogin, state } = scope.run(() => useLogin())!;
@@ -210,7 +211,7 @@ describe("composables/useLogin", () => {
     expect(connectRealtime).toHaveBeenCalledOnce();
   });
 
-  it("上下文加载期间被传输层清会话（401）：两种入口都不得报成功", async () => {
+  it("session cleared by transport (401) during context load: both entries report no success", async () => {
     vi.mocked(loadSessionContext).mockImplementation(async () => {
       // The api client signs out on 401 before the request rejects.
       useAuthStore().logout();
@@ -227,7 +228,7 @@ describe("composables/useLogin", () => {
     expect(useAuthStore().token).toBeNull();
   });
 
-  it("quickLogin 默认 asAdmin=true 写入 admin code", async () => {
+  it("quickLogin defaults asAdmin=true and writes admin code", async () => {
     const { quickLogin } = scope.run(() => useLogin())!;
     await quickLogin("dev");
 
@@ -235,7 +236,7 @@ describe("composables/useLogin", () => {
     expect(loadSessionContext).toHaveBeenCalledOnce();
   });
 
-  it("logout 即使 AuthApi.logout 抛错仍清空本地会话", async () => {
+  it("logout clears local session even when AuthApi.logout throws", async () => {
     vi.mocked(AuthApi.login).mockResolvedValue({
       token: "t",
       account: { username: "a" },

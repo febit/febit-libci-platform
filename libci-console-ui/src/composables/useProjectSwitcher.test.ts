@@ -53,7 +53,8 @@ vi.mock("vue-i18n", async importOriginal => ({
   ...(await importOriginal<typeof import("vue-i18n")>()),
   useI18n: () => ({ t: i18n.t }),
 }));
-vi.mock("@/shared/composables/useFeedback", () => ({
+vi.mock("@/shared/composables/useFeedback", async importOriginal => ({
+  ...(await importOriginal<typeof import("@/shared/composables/useFeedback")>()),
   useFeedback: () => ({ message: feedback.message, notify: feedback.notify }),
 }));
 
@@ -62,8 +63,8 @@ function search(rows: unknown[]): void {
   fetchHandle.run.mockResolvedValue({ rows });
 }
 
-describe("fetchAllProjects（切换器分页拉全）", () => {
-  it("不足一页时只请求一次", async () => {
+describe("fetchAllProjects (switcher paginates all projects)", () => {
+  it("requests once when results fit one page", async () => {
     const search = vi.fn().mockResolvedValue({ rows: [{ id: 1 }], meta: { page: 1, size: 200, total: 1 } });
     const page = await fetchAllProjects(search);
     expect(search).toHaveBeenCalledTimes(1);
@@ -71,7 +72,7 @@ describe("fetchAllProjects（切换器分页拉全）", () => {
     expect(page.meta.total).toBe(1);
   });
 
-  it("第一页满 200 条时继续翻页直到覆盖 total", async () => {
+  it("paginates when first page hits 200 until total is covered", async () => {
     const first = Array.from({ length: 200 }, (_, i) => ({ id: i + 1 }));
     const second = Array.from({ length: 50 }, (_, i) => ({ id: 201 + i }));
     const search = vi
@@ -86,7 +87,7 @@ describe("fetchAllProjects（切换器分页拉全）", () => {
   });
 });
 
-describe("composables/useProjectSwitcher（顶栏项目切换器）", () => {
+describe("composables/useProjectSwitcher (header project switcher)", () => {
   beforeEach(() => {
     vi.clearAllMocks();
     pins.ids = new Set<number>();
@@ -95,23 +96,23 @@ describe("composables/useProjectSwitcher（顶栏项目切换器）", () => {
     fetchHandle.run.mockResolvedValue(undefined);
   });
 
-  it("currentFullPath 反映当前项目 store", () => {
+  it("currentFullPath reflects current project store", () => {
     projectStore.fullPath = "owner/repo";
     const sw = useProjectSwitcher();
     expect(sw.currentFullPath.value).toBe("owner/repo");
   });
 
-  it("setup 即触发 pins.ensureLoaded（幂等装载入口）", () => {
+  it("setup triggers pins.ensureLoaded (idempotent load entry)", () => {
     useProjectSwitcher();
     expect(pins.ensureLoaded).toHaveBeenCalled();
   });
 
-  it("tab 默认 all", () => {
+  it("tab defaults to all", () => {
     const sw = useProjectSwitcher();
     expect(sw.tab.value).toBe("all");
   });
 
-  it("load：经 useFetch 拉取并铺成 otherRows", async () => {
+  it("load fetches via useFetch and fills otherRows", async () => {
     search([{ id: 1, name: "A", fullPath: "o/A", starred: false }]);
     const sw = useProjectSwitcher();
 
@@ -123,7 +124,7 @@ describe("composables/useProjectSwitcher（顶栏项目切换器）", () => {
     expect(sw.otherRows.value[0]).toMatchObject({ id: 1, name: "A", fullPath: "o/A" });
   });
 
-  it("置顶项目（来自 pins store）并入 pinnedRows，且 star 态由 brief 合并", async () => {
+  it("pinned projects from pins store merge into pinnedRows with star state from brief", async () => {
     pins.ids = new Set([2]);
     pins.rows = [{ id: 2, name: "B", fullPath: "o/B" }];
     search([{ id: 2, name: "B", fullPath: "o/B", starred: true }]);
@@ -135,7 +136,7 @@ describe("composables/useProjectSwitcher（顶栏项目切换器）", () => {
     expect(sw.pinnedRows.value[0]).toMatchObject({ id: 2, pinned: true, starred: true });
   });
 
-  it("keyword 过滤：名称 / 全路径不区分大小写", async () => {
+  it("keyword filter is case-insensitive for name / full path", async () => {
     search([
       { id: 1, name: "Alpha", fullPath: "o/Alpha", starred: false },
       { id: 3, name: "Beta", fullPath: "o/Beta", starred: false },
@@ -150,7 +151,7 @@ describe("composables/useProjectSwitcher（顶栏项目切换器）", () => {
     expect(sw.otherRows.value.map(r => r.id)).toEqual([3]);
   });
 
-  it("toggleStar：乐观翻转 + 写走 ProjectStarsApi.add，并进入 starRows", async () => {
+  it("toggleStar flips optimistically, writes via ProjectStarsApi.add, and adds to starRows", async () => {
     search([{ id: 5, name: "X", fullPath: "o/X", starred: false }]);
     const sw = useProjectSwitcher();
     await sw.load();
@@ -162,7 +163,7 @@ describe("composables/useProjectSwitcher（顶栏项目切换器）", () => {
     expect(sw.starRows.value.map(r => r.id)).toContain(5);
   });
 
-  it("togglePin：以基础 lite 形态委派给 pins.togglePin", async () => {
+  it("togglePin delegates to pins.togglePin in lite form", async () => {
     const sw = useProjectSwitcher();
     await sw.togglePin({ id: 9, name: "Z", fullPath: "o/Z", starred: false, pinned: false, archived: false });
 

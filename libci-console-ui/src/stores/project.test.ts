@@ -16,7 +16,7 @@ function brief(id: number): ProjectVO {
 describe("stores/project", () => {
   beforeEach(() => setupPinia());
 
-  it("initFromRoute 设置 projectId / spaceId / name", () => {
+  it("initFromRoute sets projectId / spaceId / name", () => {
     const s = useProjectStore();
     s.initFromRoute(brief(42));
     expect(s.projectId).toBe(42);
@@ -24,7 +24,7 @@ describe("stores/project", () => {
     expect(s.name).toBe("proj-42");
   });
 
-  it("reset 清空上下文", () => {
+  it("reset clears context", () => {
     const s = useProjectStore();
     s.initFromRoute(brief(42));
     s.reset();
@@ -32,7 +32,7 @@ describe("stores/project", () => {
     expect(s.spaceId).toBeNull();
   });
 
-  it("initFromRoute 缺少 name 时 name 置为 null", () => {
+  it("initFromRoute sets name to null when missing", () => {
     const s = useProjectStore();
     s.initFromRoute({ id: 7, spaceId: 1, fullPath: "space/p7" } as ProjectVO);
     expect(s.name).toBeNull();

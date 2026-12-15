@@ -16,8 +16,8 @@ import {
   parseServerValue,
 } from "./ciSettingsFields";
 
-describe("ciSettingsFields（CI 设置页字段映射与解析）", () => {
-  it("每个可编辑选项映射到唯一字段，布尔项与 BOOL_BINDING 一致", () => {
+describe("ciSettingsFields (CI settings field mapping and parsing)", () => {
+  it("each key maps to a unique field, booleans match BOOL_BINDING", () => {
     const fields = Object.values(FIELD_OF_KEY);
 
     expect(fields).toHaveLength(9);
@@ -27,7 +27,7 @@ describe("ciSettingsFields（CI 设置页字段映射与解析）", () => {
     }
   });
 
-  it("默认值映射与后端 CiOption.Defaults 对齐", () => {
+  it("defaults match backend CiOption.Defaults", () => {
     expect(CI_DEFAULTS).toEqual({
       REPO_CONFIG_PATH: ".libci.yaml",
       REPO_DEFAULT_BRANCH: "main",
@@ -36,7 +36,7 @@ describe("ciSettingsFields（CI 设置页字段映射与解析）", () => {
     });
   });
 
-  it("保存回填：文本/数字按服务端归一值落回表单", () => {
+  it("save refill: text/number uses normalized value", () => {
     expect(parseServerValue("REPO_CONFIG_PATH", ".libci.yaml")).toBe(".libci.yaml");
     expect(parseServerValue("REPO_DEFAULT_BRANCH", "main")).toBe("main");
     expect(parseServerValue("REPO_GIT_DEPTH", 50)).toBe(50);
@@ -45,14 +45,14 @@ describe("ciSettingsFields（CI 设置页字段映射与解析）", () => {
     expect(parseServerValue("REPO_GIT_DEPTH", "abc")).toBeNull();
   });
 
-  it("保存回填：布尔按服务端字符串归一，缺值退到该选项默认", () => {
+  it("save refill: boolean uses normalized string, missing uses option default", () => {
     expect(parseServerValue("RUNNERS_SHARED_ENABLED", true)).toBe(true);
     expect(parseServerValue("WORKFLOW_AUTO_CANCEL", "false")).toBe(false);
     expect(parseServerValue("RUNNERS_SHARED_ENABLED", undefined)).toBe(BOOL_BINDING.RUNNERS_SHARED_ENABLED.fallback);
     expect(parseServerValue("FEATURE_AUTO_DEVOPS", undefined)).toBe(false);
   });
 
-  it("保存回填：保护分支按 JSON 解析，脏数据退回默认空项不抛", () => {
+  it("save refill: protected refs parse JSON, bad data falls back without throwing", () => {
     expect(parseServerValue("REPO_PROTECTED_REFS", '[{"pattern":"release/*","matchType":"GLOB"}]')).toEqual([
       { pattern: "release/*", matchType: "GLOB" },
     ]);
@@ -60,7 +60,7 @@ describe("ciSettingsFields（CI 设置页字段映射与解析）", () => {
     expect(parseProtectedRefs("[]")).toEqual([{ pattern: "", matchType: "EXACT" }]);
   });
 
-  it("在飞判定：只有当前值仍是本次提交值才允许回填", () => {
+  it("in-flight check: refill only when value matches submission", () => {
     expect(isSameSubmission("REPO_CONFIG_PATH", "X", "X")).toBe(true);
     expect(isSameSubmission("REPO_CONFIG_PATH", "Y", "X")).toBe(false);
     expect(isSameSubmission("REPO_CONFIG_PATH", "", null)).toBe(true);
@@ -81,7 +81,7 @@ describe("ciSettingsFields（CI 设置页字段映射与解析）", () => {
     );
   });
 
-  it("删除清空：只给可删选项返回默认值，数组每次新实例", () => {
+  it("clear on delete: only deletable keys get defaults, arrays are fresh", () => {
     expect(clearedDefaults("REPO_CONFIG_PATH")).toEqual({ configPath: "" });
     expect(clearedDefaults("REPO_GIT_DEPTH")).toEqual({ gitDepth: null });
     expect(clearedDefaults("RUNNERS_SHARED_ENABLED")).toBeUndefined();

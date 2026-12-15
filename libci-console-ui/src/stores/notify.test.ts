@@ -34,7 +34,7 @@ describe("notify store", () => {
     expect(store.notifications).toHaveLength(0);
   });
 
-  it("队列有上限：超出后丢弃最早的通知", () => {
+  it("drops oldest past queue limit", () => {
     const store = useNotifyStore();
     for (let i = 0; i < 55; i++) {
       store.push({ kind: "info", message: `m${i}`, ttl: 3000 });

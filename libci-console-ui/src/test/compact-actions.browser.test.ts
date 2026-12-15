@@ -49,8 +49,8 @@ afterEach(() => {
   }
 });
 
-describe("操作组按钮尺寸（真实浏览器）", () => {
-  it("紧凑列：26px 高、8px 内边距、10px 图标", () => {
+describe("action group button sizes (real browser)", () => {
+  it("compact column: 26px height, 8px padding, 10px icon", () => {
     const { host } = mountButton(true);
     const button = styleOf(host, ".n-button");
 
@@ -59,7 +59,7 @@ describe("操作组按钮尺寸（真实浏览器）", () => {
     expect(styleOf(host, ".n-button__icon").fontSize).toBe("10px");
   });
 
-  it("普通操作组：30px 高、12px 内边距", () => {
+  it("normal action group: 30px height, 12px padding", () => {
     const { host } = mountButton(false);
     const button = styleOf(host, ".n-button");
 

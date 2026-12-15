@@ -116,7 +116,7 @@ afterEach(() => {
 });
 
 describe("createTraceSource / transport", () => {
-  it("fetchLatest / fetchBefore：透传 before 游标", async () => {
+  it("fetchLatest / fetchBefore: passes through before cursor", async () => {
     const fetchPage = vi.fn(async (before?: number) => slice({ anchor: before ?? 5 }));
     const source = createTraceSource(config({ fetchPage }));
 
@@ -126,7 +126,7 @@ describe("createTraceSource / transport", () => {
     expect(fetchPage).toHaveBeenCalledWith(3);
   });
 
-  it("非终态快照：按游标开流并带鉴权头与超时", async () => {
+  it("non-terminal snapshot: opens stream by cursor with auth headers and timeout", async () => {
     const { sink, sub } = await subscribe(config());
     await vi.waitFor(() => expect(stream).toHaveBeenCalledTimes(1));
 
@@ -141,7 +141,7 @@ describe("createTraceSource / transport", () => {
     sub.dispose();
   });
 
-  it("trace 帧：畸形帧丢弃，合法帧投递并清零重试预算", async () => {
+  it("trace frames: drops malformed, delivers valid, resets retry budget", async () => {
     const { sink, sub } = await subscribe(config());
     await vi.waitFor(() => expect(stream).toHaveBeenCalledTimes(1));
 
@@ -155,7 +155,7 @@ describe("createTraceSource / transport", () => {
     sub.dispose();
   });
 
-  it("finished 事件：结束且不再重连", async () => {
+  it("finished event: ends without reconnecting", async () => {
     const { sink, sub } = await subscribe(config());
     await vi.waitFor(() => expect(stream).toHaveBeenCalledTimes(1));
     vi.useFakeTimers();
@@ -167,7 +167,7 @@ describe("createTraceSource / transport", () => {
     sub.dispose();
   });
 
-  it("server_unavailable：固定间隔优雅重连，不误判 finished", async () => {
+  it("server_unavailable: reconnects at fixed interval, not treated as finished", async () => {
     const { sink, sub } = await subscribe(config());
     await vi.waitFor(() => expect(stream).toHaveBeenCalledTimes(1));
     vi.useFakeTimers();
@@ -187,7 +187,7 @@ describe("createTraceSource / transport", () => {
     sub.dispose();
   });
 
-  it("terminated：走指数退避，abort 触发的 onClose 不重复扣预算", async () => {
+  it("terminated: backs off exponentially, abort onClose does not double-charge budget", async () => {
     const { sub } = await subscribe(config());
     await vi.waitFor(() => expect(stream).toHaveBeenCalledTimes(1));
     vi.useFakeTimers();
@@ -200,7 +200,7 @@ describe("createTraceSource / transport", () => {
     sub.dispose();
   });
 
-  it("重试预算耗尽后：干净 EOF 不再开流", async () => {
+  it("budget exhausted: clean EOF opens no stream", async () => {
     const { sub } = await subscribe(config());
     await vi.waitFor(() => expect(stream).toHaveBeenCalledTimes(1));
     vi.useFakeTimers();
@@ -217,7 +217,7 @@ describe("createTraceSource / transport", () => {
     sub.dispose();
   });
 
-  it("dispose：取消已排定的重试", async () => {
+  it("dispose: cancels scheduled retry", async () => {
     const { sub } = await subscribe(config());
     await vi.waitFor(() => expect(stream).toHaveBeenCalledTimes(1));
     vi.useFakeTimers();
@@ -228,7 +228,7 @@ describe("createTraceSource / transport", () => {
     expect(stream).toHaveBeenCalledTimes(1);
   });
 
-  it("dispose 后迟到的 SSE 帧不再投递", async () => {
+  it("late SSE frame after dispose is dropped", async () => {
     const { sink, sub } = await subscribe(config());
     await vi.waitFor(() => expect(stream).toHaveBeenCalledTimes(1));
 
@@ -237,7 +237,7 @@ describe("createTraceSource / transport", () => {
     expect(sink.calls).toEqual(["snapshot"]);
   });
 
-  it("初始快照失败：上报错误且不开流", async () => {
+  it("initial snapshot failure: reports error, opens no stream", async () => {
     const fetchPage = vi.fn(async () => {
       throw new Error("boom");
     });
@@ -249,7 +249,7 @@ describe("createTraceSource / transport", () => {
     sub.dispose();
   });
 
-  it("401 / 403：登出且不再开流", async () => {
+  it("401 / 403: signs out and opens no stream", async () => {
     for (const status of [401, 403]) {
       vi.clearAllMocks();
       const { sub } = await subscribe(config());
@@ -265,7 +265,7 @@ describe("createTraceSource / transport", () => {
     }
   });
 
-  it("外层异常：上报错误且不重连", async () => {
+  it("outer error: reports error and does not reconnect", async () => {
     stream.mockRejectedValueOnce(new Error("setup"));
     const { sink, sub } = await subscribe(config());
 
@@ -283,7 +283,7 @@ describe("createTraceSource / transport", () => {
 });
 
 describe("createTraceSource / poll", () => {
-  it("probe=live：开流", async () => {
+  it("probe=live: opens stream", async () => {
     const probe = vi.fn(async () => "live" as const);
     const { sub } = await subscribe(config({ poll: { intervalMs: 5_000, probe } }));
 
@@ -292,7 +292,7 @@ describe("createTraceSource / poll", () => {
     sub.dispose();
   });
 
-  it("probe=terminal：取末页快照并结束，不开流", async () => {
+  it("probe=terminal: takes last-page snapshot and ends, no stream", async () => {
     const fetchPage = vi
       .fn<() => Promise<Slice>>()
       .mockResolvedValueOnce(slice())
@@ -307,7 +307,7 @@ describe("createTraceSource / poll", () => {
     sub.dispose();
   });
 
-  it("probe=null：本轮不动作", async () => {
+  it("probe=null: no action this round", async () => {
     const probe = vi.fn(async () => null);
     const { sink, sub } = await subscribe(config({ poll: { intervalMs: 5_000, probe } }));
     vi.useFakeTimers();
@@ -318,7 +318,7 @@ describe("createTraceSource / poll", () => {
     sub.dispose();
   });
 
-  it("probe 抛错：只上报错误，不结束也不开流", async () => {
+  it("probe error: reports error only, no end or stream", async () => {
     const probe = vi.fn(async () => {
       throw new Error("status down");
     });
@@ -330,7 +330,7 @@ describe("createTraceSource / poll", () => {
     sub.dispose();
   });
 
-  it("dispose 后迟到的 probe 不再开流", async () => {
+  it("late probe after dispose opens no stream", async () => {
     let resolveProbe!: (result: TracePollResult) => void;
     const probe = vi.fn(
       () =>

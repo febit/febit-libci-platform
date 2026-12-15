@@ -8,7 +8,7 @@ import { describe, expect, it } from "vitest";
 import { ProjScope } from "@/domain/project-scopes";
 
 describe("domain/project-scopes.ProjScope", () => {
-  it("各作用域码拼接为 project:this:<value>", () => {
+  it("scope codes join as project:this:<value>", () => {
     expect(ProjScope.View).toBe("project:this:view");
     expect(ProjScope.ManageMembers).toBe("project:this:manage_members");
     expect(ProjScope.ManageSettings).toBe("project:this:manage_settings");

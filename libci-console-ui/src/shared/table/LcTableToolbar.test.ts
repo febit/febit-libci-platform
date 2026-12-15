@@ -46,7 +46,7 @@ function mountToolbar(src: TableSource<unknown, Filters>, clearable?: boolean) {
   });
 }
 
-describe("shared/table/LcTableToolbar（表格工具栏）", () => {
+describe("shared/table/LcTableToolbar (table toolbar)", () => {
   beforeEach(() => {
     mocks.warn.mockReset();
   });
@@ -55,7 +55,7 @@ describe("shared/table/LcTableToolbar（表格工具栏）", () => {
     vi.restoreAllMocks();
   });
 
-  it("渲染 filters / actions 两个分区，并分别承载对应插槽", () => {
+  it("renders filters / actions sections with slots", () => {
     const { source } = fakeSource();
     const w = mountToolbar(source);
 
@@ -64,25 +64,25 @@ describe("shared/table/LcTableToolbar（表格工具栏）", () => {
     expect(w.find(".libci-actions .action-slot").exists()).toBe(true);
   });
 
-  it("无生效筛选 → 不渲染清除按钮", () => {
+  it("no active filter -> no clear button", () => {
     const { source } = fakeSource(false);
     const w = mountToolbar(source);
     expect(w.findAll("button.n-button")).toHaveLength(0);
   });
 
-  it("有生效筛选 → 渲染清除按钮（默认 clearable）", () => {
+  it("active filter -> clear button (default clearable)", () => {
     const { source } = fakeSource(true);
     const w = mountToolbar(source);
     expect(w.text()).toContain("T:cmp.tableToolbar.action.clearFilters.label");
   });
 
-  it("clearable=false → 即使有生效筛选也不渲染清除按钮", () => {
+  it("clearable=false -> no clear button even with filter", () => {
     const { source } = fakeSource(true);
     const w = mountToolbar(source, false);
     expect(w.findAll("button.n-button")).toHaveLength(0);
   });
 
-  it("点击清除按钮 → 调用 source.clearFilter()", async () => {
+  it("clear button calls source.clearFilter()", async () => {
     const { source } = fakeSource(true);
     const w = mountToolbar(source);
 
@@ -90,7 +90,7 @@ describe("shared/table/LcTableToolbar（表格工具栏）", () => {
     expect(source.clearFilter).toHaveBeenCalledTimes(1);
   });
 
-  it("清除按钮随 active 响应式出现/消失", async () => {
+  it("clear button appears/disappears with active", async () => {
     const { source, active } = fakeSource(false);
     const w = mountToolbar(source);
     expect(w.findAll("button.n-button")).toHaveLength(0);

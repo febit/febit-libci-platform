@@ -36,8 +36,8 @@ function syntaxErrors(source: string): string[] {
   return errors.map(e => String(e.message));
 }
 
-describe("i18n 词条语法", () => {
-  it.each(localeModules)("$label 全部词条可编译（无语法错误）", ({ messages }) => {
+describe("i18n message syntax", () => {
+  it.each(localeModules)("$label messages all compile", ({ messages }) => {
     const broken = collectMessages(messages)
       .map(([key, value]) => {
         const errors = syntaxErrors(value);
@@ -47,7 +47,7 @@ describe("i18n 词条语法", () => {
     expect(broken, `以下词条存在语法错误（运行时会静默回退成键名）：\n${broken.join("\n")}`).toEqual([]);
   });
 
-  it("覆盖率自检：扫描到全部词条模块并校验大量词条（防扫描器静默失效）", () => {
+  it("scan covers all message modules", () => {
     expect(localeModules.length).toBeGreaterThan(10);
     const total = localeModules.reduce((n, m) => n + collectMessages(m.messages).length, 0);
     expect(total).toBeGreaterThan(300);

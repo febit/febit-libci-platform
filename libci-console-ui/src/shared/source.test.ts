@@ -79,29 +79,29 @@ function recoverThenable(err: AppError, counter: { n: number }, value: number) {
 }
 
 describe("shared/source Source monad", () => {
-  it("成功：next 收到数据且 complete 触发", async () => {
+  it("success: next receives data and complete fires", async () => {
     const r = await runToEnd(fromPromise(Promise.resolve(42)));
     expect(r.value).toBe(42);
     expect(r.completed).toBe(true);
     expect(r.error).toBeUndefined();
   });
 
-  it("map 变换上游数据", async () => {
+  it("map transforms upstream data", async () => {
     const r = await runToEnd(fromPromise(Promise.resolve(2)).map(x => x * 10));
     expect(r.value).toBe(20);
   });
 
-  it("toPromise 正常 resolve 值", async () => {
+  it("toPromise resolves value", async () => {
     await expect(fromPromise(Promise.resolve(7)).toPromise()).resolves.toBe(7);
   });
 
-  it("无 retry 时错误直接透传为 AppError", async () => {
+  it("without retry, error passes through as AppError", async () => {
     const r = await runToEnd(fromPromise(Promise.reject(bizErr())));
     expect(r.error?.code).toBe("BIZ");
     expect(r.value).toBeUndefined();
   });
 
-  it("filter 命中 → 数据通过；filter 不命中 → 静默 SKIP（仅 complete）", async () => {
+  it("filter match -> data passes; no match -> silent SKIP (complete only)", async () => {
     const pass = await runToEnd(fromPromise(Promise.resolve(5)).filter(x => x > 0));
     expect(pass.value).toBe(5);
 
@@ -111,43 +111,43 @@ describe("shared/source Source monad", () => {
     expect(skip.completed).toBe(true);
   });
 
-  it("catchError 恢复为值", async () => {
+  it("catchError recovers with a value", async () => {
     const r = await runToEnd(failSource<number>(bizErr()).catchError(() => 99));
     expect(r.value).toBe(99);
   });
 
-  it("catchError 返回 SKIP → 以 SKIP 符号作为值完成（区别于 filter 静默吞掉）", async () => {
+  it("catchError returns SKIP -> completes with SKIP symbol (unlike filter silent skip)", async () => {
     const r = await runToEnd(failSource<number>(bizErr()).catchError(() => SKIP));
     expect(r.value).toBe(SKIP);
     expect(r.error).toBeUndefined();
     expect(r.completed).toBe(true);
   });
 
-  it("catchError 返回另一个 Source → 恢复为上游结果", async () => {
+  it("catchError returns another Source -> recovers with upstream result", async () => {
     const r = await runToEnd(failSource<number>(bizErr()).catchError(() => fromPromise(Promise.resolve(5))));
     expect(r.value).toBe(5);
   });
 
-  it("transport 错误按 retry 次数重试：retry(1) → 共执行 2 次", async () => {
+  it("transport error retries per count: retry(1) -> 2 runs total", async () => {
     const counter = { n: 0 };
     await runToEnd(fromPromise(rejectThenable(transportErr(), counter)).retry(1));
     expect(counter.n).toBe(2);
   });
 
-  it("retry(2) + transport → 共执行 3 次后报错", async () => {
+  it("retry(2) + transport -> errors after 3 runs", async () => {
     const counter = { n: 0 };
     const r = await runToEnd(fromPromise(rejectThenable(transportErr(), counter)).retry(2));
     expect(counter.n).toBe(3);
     expect(r.error?.code).toBe("NET");
   });
 
-  it("business 错误默认不重试（非 transient）：retry(1) → 仅执行 1 次", async () => {
+  it("business error not retried by default (non-transient): retry(1) -> 1 run", async () => {
     const counter = { n: 0 };
     await runToEnd(fromPromise(rejectThenable(bizErr(), counter)).retry(1));
     expect(counter.n).toBe(1);
   });
 
-  it("retryWhen 命中 → business 错误也进入重试；未命中 → 不重试", async () => {
+  it("retryWhen hit -> business error also retries; no hit -> no retry", async () => {
     const yes = { n: 0 };
     await runToEnd(
       fromPromise(rejectThenable(bizErr(), yes))
@@ -165,7 +165,7 @@ describe("shared/source Source monad", () => {
     expect(no.n).toBe(1);
   });
 
-  it("timeout 将挂起转为 TIMEOUT 错误（transport，可重试）", async () => {
+  it("timeout turns hang into TIMEOUT error (transport, retryable)", async () => {
     vi.useFakeTimers();
     const pending = {
       then() {},
@@ -178,7 +178,7 @@ describe("shared/source Source monad", () => {
     vi.useRealTimers();
   });
 
-  it("suppress(true) 抑制 sink，但错误仍回调 errCb", async () => {
+  it("suppress(true) suppresses sink, error still calls errCb", async () => {
     const sink = vi.fn();
     let errored = false;
     await new Promise<void>(resolve => {
@@ -197,7 +197,7 @@ describe("shared/source Source monad", () => {
     expect(sink).not.toHaveBeenCalled();
   });
 
-  it("未 suppress 时错误回调 sink", async () => {
+  it("without suppress, error calls sink", async () => {
     const sink = vi.fn();
     await new Promise<void>(resolve => {
       fromPromise(Promise.reject(bizErr()))
@@ -207,22 +207,22 @@ describe("shared/source Source monad", () => {
     expect(sink).toHaveBeenCalledOnce();
   });
 
-  describe("await 路径与 subscribe 共用算子", () => {
-    it("await 经过 retry：transport 错误重试到成功后 resolve", async () => {
+  describe("await path shares operators with subscribe", () => {
+    it("await through retry: transport error retries until success then resolves", async () => {
       const counter = { n: 0 };
       const source = fromPromise(recoverThenable(transportErr(), counter, 42)).retry(1);
       await expect(source).resolves.toBe(42);
       expect(counter.n).toBe(2);
     });
 
-    it("await 经过 sink：未 suppress 的错误落到 sink 且 reject", async () => {
+    it("await through sink: non-suppressed error goes to sink and rejects", async () => {
       const sink = vi.fn();
       const source = fromPromise<number>(Promise.reject(bizErr())).present(sink);
       await expect(source).rejects.toMatchObject({ code: "BIZ" });
       expect(sink).toHaveBeenCalledOnce();
     });
 
-    it("await 经过 timeout：挂起被 TIMEOUT 结算而非永久 pending", async () => {
+    it("await through timeout: hang settles as TIMEOUT, not pending forever", async () => {
       vi.useFakeTimers();
       const pending = {
         then() {},
@@ -239,12 +239,12 @@ describe("shared/source Source monad", () => {
       vi.useRealTimers();
     });
 
-    it("await 命中 SKIP 时结算为 undefined，不悬挂", async () => {
+    it("await hitting SKIP settles as undefined, no hang", async () => {
       const skipped = fromPromise(Promise.resolve(5)).filter(() => false);
       await expect(skipped).resolves.toBeUndefined();
     });
 
-    it("await 与 toPromise 共用结算：两者都走 retry", async () => {
+    it("await and toPromise share settling: both go through retry", async () => {
       const counter = { n: 0 };
       const make = () => fromPromise(recoverThenable(transportErr(), counter, 7)).retry(1);
       await expect(make().toPromise()).resolves.toBe(7);

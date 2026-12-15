@@ -76,7 +76,7 @@ afterEach(() => {
 });
 
 describe("adminJobTraceSource", () => {
-  it("fetchLatest / fetchBefore：按 API 取数并透传游标", async () => {
+  it("fetchLatest / fetchBefore: fetches via API and passes cursor through", async () => {
     trace.mockReturnValue(fromPromise(Promise.resolve(tracePage({ startLine: 5, totalLines: 20, nextBefore: 4 }))));
     const source = adminJobTraceSource(1, 2);
 
@@ -95,7 +95,7 @@ describe("adminJobTraceSource", () => {
     expect(trace).toHaveBeenLastCalledWith({ jobId: 1, attempt: 2, before: 3, limit: PAGE_LIMIT });
   });
 
-  it("非终态快照：直接按游标开运维流，无状态轮询", async () => {
+  it("non-terminal snapshot: opens admin stream by cursor, no status polling", async () => {
     const sink = sinkSpy();
     const sub = adminJobTraceSource(1, 2).subscribe(sink);
 
@@ -111,7 +111,7 @@ describe("adminJobTraceSource", () => {
     sub.dispose();
   });
 
-  it("快照已终态：只交付快照与结束帧，不开流", async () => {
+  it("terminal snapshot: delivers snapshot and end frame, no stream", async () => {
     trace.mockReturnValue(fromPromise(Promise.resolve(tracePage({ finished: true }))));
     const sink = sinkSpy();
     const sub = adminJobTraceSource(1, 2).subscribe(sink);

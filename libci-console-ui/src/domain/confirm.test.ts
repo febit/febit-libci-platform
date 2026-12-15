@@ -8,28 +8,28 @@ import { describe, expect, it } from "vitest";
 import { isStrictConfirmMatched } from "@/domain/confirm";
 
 describe("domain/confirm.isStrictConfirmMatched", () => {
-  it("输入与目标完全一致（trim 后）通过", () => {
+  it("matches exact input after trim", () => {
     expect(isStrictConfirmMatched("space/proj", "space/proj")).toBe(true);
   });
 
-  it("首尾空格被忽略后仍匹配", () => {
+  it("ignores surrounding spaces", () => {
     expect(isStrictConfirmMatched("  space/proj  ", "space/proj")).toBe(true);
   });
 
-  it("大小写不同不通过", () => {
+  it("case mismatch fails", () => {
     expect(isStrictConfirmMatched("Space/Proj", "space/proj")).toBe(false);
   });
 
-  it("部分匹配（前缀/后缀）不通过", () => {
+  it("partial match fails", () => {
     expect(isStrictConfirmMatched("space", "space/proj")).toBe(false);
     expect(isStrictConfirmMatched("proj", "space/proj")).toBe(false);
   });
 
-  it("空输入不匹配非空目标", () => {
+  it("empty input fails against non-empty target", () => {
     expect(isStrictConfirmMatched("   ", "space/proj")).toBe(false);
   });
 
-  it("两者皆空时通过", () => {
+  it("both empty matches", () => {
     expect(isStrictConfirmMatched("", "")).toBe(true);
   });
 });

@@ -30,35 +30,35 @@ function mountFilter(options: { active?: (name: string) => boolean; withCtx?: bo
   });
 }
 
-describe("shared/table/LcTableToolbarFilter（筛选字段容器）", () => {
+describe("shared/table/LcTableToolbarFilter (filter field container)", () => {
   beforeEach(() => {
     mocks.warn.mockReset();
   });
 
-  it("渲染 .libci-filter-field 并承载插槽内容", () => {
+  it("renders .libci-filter-field with slot content", () => {
     const w = mountFilter();
     expect(w.find(".libci-filter-field").exists()).toBe(true);
     expect(w.find(".inner").text()).toBe("控件");
   });
 
-  it("未生效 → 无 active 修饰类", () => {
+  it("inactive -> no active class", () => {
     expect(mountFilter().find(".libci-filter-field").classes()).not.toContain("libci-filter-field--active");
   });
 
-  it("该字段生效 → 加 active 描边类", () => {
+  it("active -> adds active outline class", () => {
     const w = mountFilter({ active: name => name === "status" });
     expect(w.find(".libci-filter-field").classes()).toContain("libci-filter-field--active");
     expect(w.find(".libci-filter-field").classes()).toContain("libci-input--changed");
   });
 
   // active derives per name: only the matching field lights up, not the whole row.
-  it("active 按 name 派生：其他字段生效不点亮本字段", () => {
+  it("active derives from name: other fields do not light this one", () => {
     const w = mountFilter({ active: name => name === "keyword" });
     expect(w.find(".libci-filter-field").classes()).not.toContain("libci-filter-field--active");
   });
 
   // active only recomputes on tracked changes: the test needs a real reactive model.
-  it("生效态随上下文变化响应式更新", async () => {
+  it("active state updates with context", async () => {
     const flag = ref(false);
     const w = mountFilter({ active: () => flag.value });
     expect(w.find(".libci-filter-field").classes()).not.toContain("libci-filter-field--active");
@@ -68,7 +68,7 @@ describe("shared/table/LcTableToolbarFilter（筛选字段容器）", () => {
     expect(w.find(".libci-filter-field").classes()).toContain("libci-filter-field--active");
   });
 
-  it("脱离 LcTableToolbar 使用 → 降级不描边并告警（不抛错）", () => {
+  it("outside LcTableToolbar -> warns, no outline, no throw", () => {
     const w = mountFilter({ withCtx: false });
 
     expect(w.find(".libci-filter-field").exists()).toBe(true);

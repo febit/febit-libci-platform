@@ -120,8 +120,8 @@ const CI_OPTIONS = wireValues("api/schema/ci-variable.ts", "CiOption");
 
 const RAG_LEVELS = ["red", "amber", "green", "grey", "blue"];
 
-describe("领域取值域对齐护栏", () => {
-  it("覆盖率自检：四组 wire 联合都被解析出完整取值域", () => {
+describe("domain value alignment guardrails", () => {
+  it("scan parses all four wire unions", () => {
     expect(PIPELINE_STATUSES).toContain("retry_resetting");
     expect(PIPELINE_STATUSES.length).toBeGreaterThan(5);
     expect(JOB_STATUSES).toContain("delayed");
@@ -132,13 +132,13 @@ describe("领域取值域对齐护栏", () => {
     expect(CI_OPTIONS.length).toBeGreaterThan(5);
   });
 
-  describe("执行状态", () => {
-    it("字典与 wire 联合双向对齐（ENUMS）", () => {
+  describe("execution statuses", () => {
+    it("dictionaries align with wire unions (ENUMS)", () => {
       expect(sameSetDiff(Object.keys(ENUMS.pipelineStatus), PIPELINE_STATUSES), "ENUMS.pipelineStatus").toEqual([]);
       expect(sameSetDiff(Object.keys(ENUMS.jobAttemptStatus), JOB_STATUSES), "ENUMS.jobAttemptStatus").toEqual([]);
     });
 
-    it("pipeline 状态分类穷尽且互斥", () => {
+    it("pipeline status groups are exhaustive and disjoint", () => {
       const terminal = [...PIPELINE_TERMINAL_STATUSES];
       const active = new Set<string>(PIPELINE_ACTIVE_STATUSES);
       expect(
@@ -149,7 +149,7 @@ describe("领域取值域对齐护栏", () => {
       expect(strayValues(PIPELINE_RETRYABLE_STATUSES, PIPELINE_STATUSES), "PIPELINE_RETRYABLE_STATUSES").toEqual([]);
     });
 
-    it("job attempt 状态分类穷尽且互斥", () => {
+    it("job attempt status groups are exhaustive and disjoint", () => {
       const groups = [
         new Set<string>(JOB_ATTEMPT_TERMINAL_STATUSES),
         new Set<string>(JOB_ATTEMPT_LIVE_STATUSES),
@@ -166,12 +166,12 @@ describe("领域取值域对齐护栏", () => {
       ).toEqual([]);
     });
 
-    it("旋转集合与图标表只引用合法状态", () => {
+    it("spinning set and icon table use valid statuses", () => {
       expect(strayValues(PIPELINE_STATUS_SPINNING, ALL_STATUSES), "PIPELINE_STATUS_SPINNING").toEqual([]);
       expect(strayValues(Object.keys(PIPELINE_STATUS_ICON), ALL_STATUSES), "PIPELINE_STATUS_ICON").toEqual([]);
     });
 
-    it("每个合法状态都有合法 rag 级别", () => {
+    it("every valid status has a valid rag level", () => {
       for (const status of PIPELINE_STATUSES) {
         expect(RAG_LEVELS).toContain(pipelineRag(status as PipelineStatus));
       }
@@ -181,20 +181,20 @@ describe("领域取值域对齐护栏", () => {
     });
   });
 
-  describe("视图层不得重复登记领域映射", () => {
+  describe("view layer does not re-register domain mappings", () => {
     const viewFiles = () =>
       walkSource({ include: /\.(?:ts|vue)$/ }).filter(file => {
         const rel = relPath(file);
         return rel.startsWith("components/") || rel.startsWith("views/");
       });
 
-    it("扫描覆盖率自检：视图层源码已纳入（防根路径写错后护栏空转）", () => {
+    it("scan covers view layer sources", () => {
       const rels = viewFiles().map(relPath);
       expect(rels.some(rel => rel.startsWith("components/pipeline/"))).toBe(true);
       expect(rels.some(rel => rel.startsWith("views/project/"))).toBe(true);
     });
 
-    it("流水线状态→图标的映射只在 enums 单点登记，视图层不得再写 switch", () => {
+    it("pipeline status-to-icon mapping is registered once in enums", () => {
       const violations: string[] = [];
       for (const file of viewFiles()) {
         const raw = readSource(file);
@@ -221,15 +221,15 @@ describe("领域取值域对齐护栏", () => {
     });
   });
 
-  describe("webhook 事件", () => {
-    it("事件字典与 wire 联合双向对齐", () => {
+  describe("webhook events", () => {
+    it("event dictionary aligns with wire union", () => {
       expect(
         sameSetDiff(Object.keys(ENUMS.activityWebhookEvent), WEBHOOK_ACTIONS),
         "ENUMS.activityWebhookEvent",
       ).toEqual([]);
     });
 
-    it("勾选框、文案与 MR 分组只引用合法动作", () => {
+    it("checkboxes, captions and MR groups use valid actions", () => {
       expect(strayValues(WEBHOOK_EVENT_BOXES, WEBHOOK_ACTIONS), "WEBHOOK_EVENT_BOXES").toEqual([]);
       expect(WEBHOOK_EVENT_BOXES).toContain(MERGE_REQUEST_BOX);
       expect(sameSetDiff(Object.keys(WEBHOOK_EVENT_LABELS), WEBHOOK_EVENT_BOXES), "WEBHOOK_EVENT_LABELS").toEqual([]);
@@ -243,18 +243,18 @@ describe("领域取值域对齐护栏", () => {
       ).toEqual([]);
     });
 
-    it("全量事件经勾选框往返后不丢动作", () => {
+    it("event boxes round-trip all actions", () => {
       const actions = WEBHOOK_ACTIONS as GitEventKind[];
       expect(new Set(withEventBoxes(actions, eventBoxesOf(actions)))).toEqual(new Set(actions));
     });
   });
 
-  describe("ci 配置项映射", () => {
-    it("表单字段映射穷尽 CiOption", () => {
+  describe("ci option mappings", () => {
+    it("form field mapping covers all CiOption values", () => {
       expect(sameSetDiff(Object.keys(FIELD_OF_KEY), CI_OPTIONS), "FIELD_OF_KEY").toEqual([]);
     });
 
-    it("布尔项两张表一致且与字段映射对齐", () => {
+    it("boolean tables agree and align with field mapping", () => {
       expect(sameSetDiff(BOOL_KEYS, Object.keys(BOOL_BINDING)), "BOOL_KEYS / BOOL_BINDING").toEqual([]);
       expect(strayValues(BOOL_KEYS, CI_OPTIONS), "BOOL_KEYS").toEqual([]);
       for (const key of BOOL_KEYS) {
@@ -262,7 +262,7 @@ describe("领域取值域对齐护栏", () => {
       }
     });
 
-    it("每个配置项的服务端读值与提交归一化都不抛错", () => {
+    it("server read and submission normalization never throw", () => {
       for (const key of CI_OPTIONS) {
         expect(() => parseServerValue(key as CiOption, null), `${key} parseServerValue`).not.toThrow();
         expect(() => normalizeSubmission(key as CiOption, null), `${key} normalizeSubmission`).not.toThrow();
@@ -271,24 +271,24 @@ describe("领域取值域对齐护栏", () => {
   });
 });
 
-describe("realtime 错误通知方法名", () => {
+describe("realtime error notification method names", () => {
   const javaMethod = realtimeMethodOf(
     "../../libci-console/src/main/java/org/febit/libci/platform/console/realtime/handlers/RealtimeRpcErrors.java",
     "METHOD_ERROR_NOTIFY",
   );
   const tsMethod = realtimeMethodOf("stores/realtime.ts", "NOTIFY_ERRORS");
 
-  it("两侧方法名都能解析（防正则失效后护栏空转）", () => {
+  it("both method names are parsed", () => {
     expect(javaMethod).toBeTruthy();
     expect(tsMethod).toBeTruthy();
   });
 
-  it("后端通知方法名与前端分发常量一致", () => {
+  it("backend method name matches frontend constant", () => {
     expect(tsMethod).toBe(javaMethod);
   });
 });
 
-describe("avatar owner 四份登记", () => {
+describe("avatar owner registrations", () => {
   const owners = javaAvatarOwners(
     readSource(join(REPO_ROOT, "libci-console/src/main/java/org/febit/libci/platform/console/avatar/AvatarOwner.java")),
   );
@@ -300,14 +300,14 @@ describe("avatar owner 四份登记", () => {
   const kindValues = wireValues("api/schema/avatar.ts", "AvatarKind");
   const endpointKeys = avatarEndpointKeys();
 
-  it("解析覆盖率自检：四份清单都非空且含已知 owner", () => {
+  it("all four lists are parsed and non-empty", () => {
     expect(owners.size).toBeGreaterThanOrEqual(3);
     expect(registered).toContain("ACCOUNT");
     expect(kindValues).toContain("project-space");
     expect(endpointKeys).toContain("project-space");
   });
 
-  it("java 绑定表穷尽 enum 且无重复登记", () => {
+  it("java binding table covers enum without duplicates", () => {
     expect(registered.filter(name => !owners.has(name))).toEqual([]);
     expect(new Set(registered).size).toBe(registered.length);
     expect(
@@ -318,7 +318,7 @@ describe("avatar owner 四份登记", () => {
     ).toEqual([]);
   });
 
-  it("java enum、前端 union、端点表登记同一组 owner", () => {
+  it("java enum, frontend union and endpoint table agree", () => {
     expect(sameSetDiff(kindValues, [...owners.values()])).toEqual([]);
     expect(sameSetDiff(endpointKeys, [...owners.values()])).toEqual([]);
   });

@@ -7,8 +7,8 @@ import { describe, expect, it } from "vitest";
 import { AdminScope } from "@/domain/admin-scopes";
 import { adminCode, memberCode } from "@/domain/permission";
 
-describe("domain/admin-scopes（平台管理权限码常量表）", () => {
-  it("各码等于对应 memberCode / adminCode 字面量（集中表与构建器保持同步）", () => {
+describe("domain/admin-scopes (platform admin scope constants)", () => {
+  it("each code matches its memberCode / adminCode literal", () => {
     expect(AdminScope.PlatformBasic).toBe(memberCode("perm:libci:any:basic"));
     expect(AdminScope.PlatformAdmin).toBe(memberCode("perm:libci:any:admin"));
     expect(AdminScope.PlatformMaintenance).toBe(memberCode("perm:libci:any:maintenance"));
@@ -25,14 +25,14 @@ describe("domain/admin-scopes（平台管理权限码常量表）", () => {
     expect(AdminScope.SysVarsReveal).toBe(adminCode("admin:sys-vars:reveal"));
   });
 
-  it("无任何码为空（防字面量漏填导致权限静默失效）", () => {
+  it("no code is empty", () => {
     for (const code of Object.values(AdminScope)) {
       expect(typeof code).toBe("string");
       expect(code.length).toBeGreaterThan(0);
     }
   });
 
-  it("成员态与管理态命名空间区分（member 走 perm:，admin 走 admin:）", () => {
+  it("member and admin codes use separate namespaces: perm: vs admin:", () => {
     expect(AdminScope.PlatformBasic.startsWith("perm:")).toBe(true);
     expect(AdminScope.GitInstancesManage.startsWith("admin:")).toBe(true);
   });

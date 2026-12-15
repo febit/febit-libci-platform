@@ -9,7 +9,7 @@ import { toUserProfile, useUserStore } from "@/stores/user";
 import { setupPinia } from "@/test-utils/pinia";
 
 describe("stores/user", () => {
-  describe("toUserProfile 字段契约", () => {
+  describe("toUserProfile field contract", () => {
     const vo: AccountVO = {
       id: 7,
       username: "alice",
@@ -27,7 +27,7 @@ describe("stores/user", () => {
       updatedBy: "system",
     };
 
-    it("搬运用户档案字段 id/username/displayName/status/mfa/avatar/createdAt/updatedAt/lastLogin", () => {
+    it("maps profile fields id/username/displayName/status/mfa/avatar/createdAt/updatedAt/lastLogin", () => {
       expect(toUserProfile(vo)).toEqual({
         id: 7,
         username: "alice",
@@ -43,18 +43,18 @@ describe("stores/user", () => {
       });
     });
 
-    it("email / avatarUrl 不存在于 UserProfile（AccountVO 无此字段）", () => {
+    it("email / avatarUrl absent from UserProfile", () => {
       const p = toUserProfile(vo);
       expect("email" in p).toBe(false);
       expect("avatarUrl" in p).toBe(false);
     });
   });
-  describe("store 状态", () => {
+  describe("store state", () => {
     beforeEach(() => {
       setupPinia();
     });
 
-    it("setProfile 写入、clear 复位 profile 与 accessTokens", () => {
+    it("setProfile writes, clear resets profile and accessTokens", () => {
       const s = useUserStore();
       s.setProfile({ id: 1, username: "a" });
       expect(s.profile).toEqual({ id: 1, username: "a" });

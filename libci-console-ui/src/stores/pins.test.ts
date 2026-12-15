@@ -12,19 +12,20 @@ vi.mock("@/api", async importOriginal => {
   const actual = await importOriginal<typeof import("@/api")>();
   return { ...actual, DashboardPinsApi: { ...actual.DashboardPinsApi, list: vi.fn(), set: vi.fn() } };
 });
-vi.mock("@/shared/composables/useFeedback", () => ({
+vi.mock("@/shared/composables/useFeedback", async importOriginal => ({
+  ...(await importOriginal<typeof import("@/shared/composables/useFeedback")>()),
   useFeedback: () => ({ message: vi.fn(), notify: vi.fn() }),
 }));
 
 const list = vi.mocked(DashboardPinsApi.list);
 
-describe("stores/pins（首页置顶装载）", () => {
+describe("stores/pins (dashboard pins loading)", () => {
   beforeEach(() => {
     setupPinia();
     list.mockReset();
   });
 
-  it("ensureLoaded：成功后只拉一次", async () => {
+  it("ensureLoaded fetches once on success", async () => {
     list.mockResolvedValue([]);
     const pins = usePinsStore();
 
@@ -35,7 +36,7 @@ describe("stores/pins（首页置顶装载）", () => {
     expect(pins.loadError).toBeNull();
   });
 
-  it("ensureLoaded：失败记录错误且不记为已装载，下次可重试", async () => {
+  it("ensureLoaded records error and allows retry", async () => {
     list.mockRejectedValueOnce(new Error("boom"));
     const pins = usePinsStore();
 

@@ -62,29 +62,29 @@ afterEach(() => {
   }
 });
 
-describe("shared/components/ui/SegmentedSwitcher（键盘模型）", () => {
-  it("→ 选中下一项并把焦点带过去", async () => {
+describe("shared/components/ui/SegmentedSwitcher (keyboard model)", () => {
+  it("right arrow -> selects next and moves focus", async () => {
     const { wrapper, selected } = mountSwitcher();
     await keydown(wrapper, "ArrowRight");
     expect(selected).toHaveBeenCalledWith("b");
     expect(focusedIndex(wrapper)).toBe(1);
   });
 
-  it("← 在首项回绕到末项", async () => {
+  it("left arrow -> wraps from first to last", async () => {
     const { wrapper, selected } = mountSwitcher();
     await keydown(wrapper, "ArrowLeft");
     expect(selected).toHaveBeenCalledWith("c");
     expect(focusedIndex(wrapper)).toBe(2);
   });
 
-  it("末项 → 回绕到首项", async () => {
+  it("right arrow at last -> wraps to first", async () => {
     const { wrapper, selected } = mountSwitcher(OPTIONS, "c");
     await keydown(wrapper, "ArrowRight");
     expect(selected).toHaveBeenCalledWith("a");
     expect(focusedIndex(wrapper)).toBe(0);
   });
 
-  it("home / end 直取两端", async () => {
+  it("home / end -> jump to ends", async () => {
     const { wrapper, selected } = mountSwitcher(OPTIONS, "b");
     await keydown(wrapper, "Home");
     await keydown(wrapper, "End");
@@ -92,7 +92,7 @@ describe("shared/components/ui/SegmentedSwitcher（键盘模型）", () => {
     expect(focusedIndex(wrapper)).toBe(2);
   });
 
-  it("其它按键不拦截（Tab / Enter 仍走原生行为）", async () => {
+  it("other keys not intercepted (Tab / Enter native)", async () => {
     const { wrapper, selected } = mountSwitcher();
     await keydown(wrapper, "Tab");
     await keydown(wrapper, "Enter");
@@ -100,7 +100,7 @@ describe("shared/components/ui/SegmentedSwitcher（键盘模型）", () => {
   });
 
   // A popselect's text input in the slot owns the arrow keys (it moves the caret): never switch the view there.
-  it("焦点不在 tab 上时不接管方向键", async () => {
+  it("no arrow handling when focus outside tab", async () => {
     const { wrapper, selected } = mountSwitcher();
     const input = document.createElement("input");
     wrapper.find('[role="tablist"]').element.appendChild(input);
@@ -109,7 +109,7 @@ describe("shared/components/ui/SegmentedSwitcher（键盘模型）", () => {
     expect(selected).not.toHaveBeenCalled();
   });
 
-  it("选中值与任何选项都不匹配时，→ 落到首项而不是原地不动", async () => {
+  it("unmatched value + right arrow -> first item", async () => {
     const { wrapper, selected } = mountSwitcher(OPTIONS, "unknown");
     await keydown(wrapper, "ArrowRight");
     expect(selected).toHaveBeenCalledWith("a");
@@ -117,7 +117,7 @@ describe("shared/components/ui/SegmentedSwitcher（键盘模型）", () => {
   });
 
   // An unavailable option must stay visible (greyed + reason) but never become the selection.
-  it("置灰项点击不派发选中", async () => {
+  it("disabled item click -> no selection", async () => {
     const { wrapper, selected } = mountSwitcher([
       { value: "a", label: "A" },
       { value: "b", label: "B", disabled: true, reason: "不可用" },
@@ -126,7 +126,7 @@ describe("shared/components/ui/SegmentedSwitcher（键盘模型）", () => {
     expect(selected).not.toHaveBeenCalled();
   });
 
-  it("方向键跳过置灰项", async () => {
+  it("arrow keys skip disabled items", async () => {
     const { wrapper, selected } = mountSwitcher([
       { value: "a", label: "A" },
       { value: "b", label: "B", disabled: true, reason: "不可用" },
@@ -137,7 +137,7 @@ describe("shared/components/ui/SegmentedSwitcher（键盘模型）", () => {
     expect(focusedIndex(wrapper)).toBe(2);
   });
 
-  it("composite 变体：焦点顺序与 options 渲染顺序一致", async () => {
+  it("composite variant: focus order matches options", async () => {
     const selected = vi.fn();
     const wrapper = mount(SegmentedSwitcher, {
       attachTo: document.body,
@@ -151,7 +151,7 @@ describe("shared/components/ui/SegmentedSwitcher（键盘模型）", () => {
   });
 
   // A second switcher beside a real tab bar must look secondary: the modifier class carries that difference.
-  it("outline 变体带专属修饰类，默认不带", () => {
+  it("outline variant has modifier class", () => {
     const plain = mount(SegmentedSwitcher, { props: { modelValue: "a", options: OPTIONS } });
     const outline = mount(SegmentedSwitcher, { props: { modelValue: "a", options: OPTIONS, variant: "outline" } });
     mounted.push(plain, outline);
@@ -159,7 +159,7 @@ describe("shared/components/ui/SegmentedSwitcher（键盘模型）", () => {
     expect(outline.classes()).toContain("libci-segmented--outline");
   });
 
-  it("filter 变体带专属修饰类，不叠 outline", () => {
+  it("filter variant has modifier class, no outline", () => {
     const plain = mount(SegmentedSwitcher, { props: { modelValue: "a", options: OPTIONS } });
     const filter = mount(SegmentedSwitcher, { props: { modelValue: "a", options: OPTIONS, variant: "filter" } });
     mounted.push(plain, filter);
@@ -168,7 +168,7 @@ describe("shared/components/ui/SegmentedSwitcher（键盘模型）", () => {
     expect(filter.classes()).not.toContain("libci-segmented--outline");
   });
 
-  it("filter 变体的选项用按钮类型：选中 primary、其余 default", () => {
+  it("filter variant uses button types: primary selected, default others", () => {
     const filter = mount(SegmentedSwitcher, { props: { modelValue: "a", options: OPTIONS, variant: "filter" } });
     mounted.push(filter);
     const tabs = filter.findAll('[role="tab"]');

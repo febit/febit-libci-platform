@@ -7,7 +7,7 @@ import { describe, expect, it } from "vitest";
 import { PERMISSION_CATALOG } from "./permissionCatalog";
 
 describe("pERMISSION_CATALOG", () => {
-  it("非空数组，且每一项为合法的权限码字符串", () => {
+  it("non-empty array of valid permission code strings", () => {
     expect(Array.isArray(PERMISSION_CATALOG)).toBe(true);
     expect(PERMISSION_CATALOG.length).toBeGreaterThan(0);
     for (const code of PERMISSION_CATALOG) {
@@ -16,7 +16,7 @@ describe("pERMISSION_CATALOG", () => {
     }
   });
 
-  it("无重复权限码（防止树渲染出现重复叶子）", () => {
+  it("no duplicate codes (prevents duplicate leaves in tree)", () => {
     expect(new Set(PERMISSION_CATALOG).size).toBe(PERMISSION_CATALOG.length);
   });
 });

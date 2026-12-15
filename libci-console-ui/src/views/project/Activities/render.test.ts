@@ -76,20 +76,20 @@ function hasClass(vnode: VNode, needle: string): boolean {
   return classOf(vnode).split(/\s+/).includes(needle);
 }
 
-describe("severityGutterStyle（严重度色条）", () => {
-  it("颜色直接来自 ENUMS，新增成员也可见", () => {
+describe("severityGutterStyle (severity color bar)", () => {
+  it("colors come from ENUMS, new members work", () => {
     expect(severityGutterStyle("CRITICAL").background).toBe(ENUMS.operationSeverity.CRITICAL.color);
     expect(severityGutterStyle("ELEVATED").background).toBe(ENUMS.operationSeverity.ELEVATED.color);
   });
 
-  it("缺失严重度回落 normal", () => {
+  it("missing severity falls back to normal", () => {
     expect(severityGutterStyle(null).background).toBe(ENUMS.operationSeverity.NORMAL.color);
     expect(severityGutterStyle(undefined).background).toBe(ENUMS.operationSeverity.NORMAL.color);
   });
 });
 
-describe("renderActor（操作者列）", () => {
-  it("操作者为 USER 且带 actorRef（账号）→ 包 NPopover，hover 展示 ID", () => {
+describe("renderActor (actor column)", () => {
+  it("wraps NPopover for USER with actorRef, shows ID on hover", () => {
     const vnode = renderActor(vo({ actorType: "USER", actorRef: "user:7", actorName: "bob" }));
     expect(vnode.type).toBe(NPopover);
 
@@ -99,7 +99,7 @@ describe("renderActor（操作者列）", () => {
     expect(kids(cell).length).toBeGreaterThan(0);
   });
 
-  it("操作者为 EXTERNAL → 不包 Popover，追加「外部」徽标", () => {
+  it("adds external tag for EXTERNAL, no Popover", () => {
     const vnode = renderActor(vo({ actorType: "EXTERNAL", actorRef: null }));
     expect(vnode.type).toBe("div");
 
@@ -108,12 +108,12 @@ describe("renderActor（操作者列）", () => {
     expect(tags[0]!.props?.class).toBe("libci-stream-actor-tag");
   });
 
-  it("操作者为 USER 但无 actorRef → 不包 Popover（无可解析的 ID）", () => {
+  it("no Popover for USER without actorRef", () => {
     const vnode = renderActor(vo({ actorType: "USER", actorRef: null }));
     expect(vnode.type).toBe("div");
   });
 
-  it("actorName 缺失 → 回落未知占位", () => {
+  it("missing actorName -> falls back to unknown", () => {
     const vnode = renderActor(vo({ actorType: null, actorName: null }));
     const nameSpan = kids(vnode).find(c => hasClass(c, "libci-stream-actor"));
     expect(nameSpan!.children as string).toBe("T:entity.projectActivity.props.unknown.label");
@@ -121,8 +121,8 @@ describe("renderActor（操作者列）", () => {
   });
 });
 
-describe("renderSummary（摘要列）", () => {
-  it("含色条 + 动词 + 补充（补充带全角括号）", () => {
+describe("renderSummary (summary column)", () => {
+  it("shows color bar + verb + parenthesized suffix", () => {
     const vnode = renderSummary(vo({ type: "SETTING_CHANGED", severity: "CRITICAL", data: { scope: "x" } }));
     const spans = kids(vnode);
 
@@ -132,25 +132,25 @@ describe("renderSummary（摘要列）", () => {
     expect(spans[1]!.children).toBe("Changed setting");
   });
 
-  it("无补充时不产生 suffix 节点（filter(Boolean) 移除 null）", () => {
+  it("no suffix node without a suffix (filter(Boolean) drops null)", () => {
     const vnode = renderSummary(vo({ data: {} }));
     expect(kids(vnode)).toHaveLength(2);
   });
 });
 
-describe("renderExpand（展开明细）", () => {
+describe("renderExpand (expanded details)", () => {
   beforeEach(() => {
     mocks.buildDetails.mockReset();
     mocks.buildDetails.mockReturnValue([]);
   });
 
-  it("data 为空 → 渲染空态，不含明细列表", () => {
+  it("empty data -> empty state, no detail list", () => {
     const vnode = renderExpand(vo({ data: null }));
     expect(kids(vnode).some(c => hasClass(c, "libci-activity-detail__empty"))).toBe(true);
     expect(kids(vnode).some(c => hasClass(c, "libci-stream-detail__list"))).toBe(false);
   });
 
-  it("有明细条目 → 渲染列表，逐条产出 item", () => {
+  it("with details -> renders list of items", () => {
     mocks.buildDetails.mockReturnValue([
       { key: "scope", label: "Scope", kind: "text", value: "project" },
       { key: "setting", label: "Setting", kind: "text", value: "x" },
@@ -160,7 +160,7 @@ describe("renderExpand（展开明细）", () => {
     expect(kids(list!)).toHaveLength(2);
   });
 
-  it("失败原因置顶于明细列表之前", () => {
+  it("failure reason comes before the detail list", () => {
     mocks.buildDetails.mockReturnValue([{ key: "a", label: "A", kind: "text", value: "1" }] as DetailEntry[]);
     const vnode = renderExpand(vo({ data: { reason: "disk full" } }));
     const parts = kids(vnode);
@@ -169,25 +169,25 @@ describe("renderExpand（展开明细）", () => {
     expect(hasClass(parts[2]!, "libci-stream-detail__list")).toBe(true);
   });
 
-  it("reason 为空串时不渲染原因行", () => {
+  it("empty reason shows no reason row", () => {
     const vnode = renderExpand(vo({ data: { reason: "" } }));
     expect(kids(vnode).some(c => hasClass(c, "libci-activity-detail__reason"))).toBe(false);
   });
 
-  it("审计元信息：仅渲染非空项", () => {
+  it("audit meta: only non-empty items", () => {
     const vnode = renderExpand(vo({ sourceIp: "10.0.0.1", actorRef: "user:5", objectId: null }));
     const meta = kids(vnode).find(c => hasClass(c, "libci-stream-detail__meta"));
 
     expect(kids(meta!)).toHaveLength(3);
   });
 
-  it("审计元信息全空 → 不渲染 meta 区块", () => {
+  it("all-empty audit meta -> no meta block", () => {
     const vnode = renderExpand(vo({ sourceIp: null, actorRef: null, objectId: null }));
     expect(kids(vnode).some(c => hasClass(c, "libci-stream-detail__meta"))).toBe(false);
   });
 });
 
-describe("明细值渲染（空值占位）", () => {
+describe("detail values (empty placeholders)", () => {
   beforeEach(() => {
     mocks.buildDetails.mockReset();
   });
@@ -200,13 +200,13 @@ describe("明细值渲染（空值占位）", () => {
     return (Array.isArray(raw) ? raw[0] : raw) as VNode;
   }
 
-  it("文本明细空值 → 占位「—」", () => {
+  it("empty text detail -> placeholder", () => {
     mocks.buildDetails.mockReturnValue([{ key: "branch", label: "Branch", kind: "text", value: "" }] as DetailEntry[]);
 
     expect(entryValue(renderExpand(vo())).children).toBe("—");
   });
 
-  it("文本明细有值 → 原样渲染", () => {
+  it("text detail with value -> renders as-is", () => {
     mocks.buildDetails.mockReturnValue([
       { key: "branch", label: "Branch", kind: "text", value: "main" },
     ] as DetailEntry[]);
@@ -214,7 +214,7 @@ describe("明细值渲染（空值占位）", () => {
     expect(entryValue(renderExpand(vo())).children).toBe("main");
   });
 
-  it("枚举明细空值 → 占位「—」", () => {
+  it("empty enum detail -> placeholder", () => {
     mocks.buildDetails.mockReturnValue([
       { key: "accessLevel", label: "Access level", kind: "enum", value: "", enumOpts: {} },
     ] as DetailEntry[]);
@@ -222,7 +222,7 @@ describe("明细值渲染（空值占位）", () => {
     expect(entryValue(renderExpand(vo())).children).toBe("—");
   });
 
-  it("标签明细空数组 → 占位「—」", () => {
+  it("empty tags detail -> placeholder", () => {
     mocks.buildDetails.mockReturnValue([
       { key: "changes", label: "Changes", kind: "tags", value: [], enumOpts: {} },
     ] as DetailEntry[]);

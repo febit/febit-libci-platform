@@ -48,7 +48,7 @@ function storageEvent(key: string | null, newValue: string | null): void {
 }
 
 describe("stores/session", () => {
-  it("在剩余有效期过半时续期（60min token → 30min 续期一次）", async () => {
+  it("renews after half the lifetime (60min -> renew at 30min)", async () => {
     login(3_600_000);
     await vi.advanceTimersByTimeAsync(0);
 
@@ -60,7 +60,7 @@ describe("stores/session", () => {
     expect(renew).toHaveBeenCalledTimes(1);
   });
 
-  it("续期成功后按新有效期的一半重新排程", async () => {
+  it("reschedules at half the new lifetime", async () => {
     login(3_600_000);
     await vi.advanceTimersByTimeAsync(0);
     // Renewals issue tokens with a fresh lifetime: expiry must be computed at call time, not preset.
@@ -76,7 +76,7 @@ describe("stores/session", () => {
     expect(renew).toHaveBeenCalledTimes(2);
   });
 
-  it("续期成功后替换 token 与过期时间", async () => {
+  it("renewal replaces token and expiry", async () => {
     login(100_000);
     await vi.advanceTimersByTimeAsync(0);
     const nextExpireAt = Date.now() + 3_600_000;
@@ -88,7 +88,7 @@ describe("stores/session", () => {
     expect(useAuthStore().expireAt).toBe(nextExpireAt);
   });
 
-  it("可重试的续期失败保留登录态并在 30s 后重试", async () => {
+  it("retryable renewal failure keeps login, retries in 30s", async () => {
     login(3_600_000);
     await vi.advanceTimersByTimeAsync(0);
     renew.mockRejectedValueOnce({ code: "NETWORK_ERROR", message: "network", domain: "transport", retryable: true });
@@ -103,7 +103,7 @@ describe("stores/session", () => {
     expect(useAuthStore().token).toBe("t2");
   });
 
-  it("连续可重试失败按指数退避（30s → 60s）", async () => {
+  it("retries back off exponentially (30s -> 60s)", async () => {
     login(3_600_000);
     await vi.advanceTimersByTimeAsync(0);
     renew.mockRejectedValue({ code: "NETWORK_ERROR", message: "network", domain: "transport", retryable: true });
@@ -122,7 +122,7 @@ describe("stores/session", () => {
     expect(renew).toHaveBeenCalledTimes(3);
   });
 
-  it("限流（429）续期失败：不登出，按重试间隔再试", async () => {
+  it("429 renewal failure: no logout, retries", async () => {
     login(3_600_000);
     await vi.advanceTimersByTimeAsync(0);
     renew
@@ -138,7 +138,7 @@ describe("stores/session", () => {
     expect(useAuthStore().token).toBe("t2");
   });
 
-  it("5xx 续期失败（transport 但 retryable=false）：不登出，保留会话并重试", async () => {
+  it("5xx renewal failure: keeps session, retries", async () => {
     login(3_600_000);
     await vi.advanceTimersByTimeAsync(0);
     renew.mockRejectedValueOnce({
@@ -156,7 +156,7 @@ describe("stores/session", () => {
     expect(renew).toHaveBeenCalledTimes(2);
   });
 
-  it("续期被判定令牌失效（401）：立即登出，不再轮询", async () => {
+  it("401 renewal: logs out immediately", async () => {
     login(3_600_000);
     await vi.advanceTimersByTimeAsync(0);
     renew.mockRejectedValueOnce({
@@ -174,7 +174,7 @@ describe("stores/session", () => {
     expect(renew).toHaveBeenCalledTimes(1);
   });
 
-  it("不可重试的续期失败：不再轮询并登出", async () => {
+  it("non-retryable renewal failure: logs out", async () => {
     login(3_600_000);
     await vi.advanceTimersByTimeAsync(0);
     renew.mockRejectedValueOnce({ code: "ACCOUNT_NOT_FOUND", message: "gone", domain: "business", retryable: false });
@@ -187,7 +187,7 @@ describe("stores/session", () => {
     expect(renew).toHaveBeenCalledTimes(1);
   });
 
-  it("无过期时间（Fake 登录）不调度续期", async () => {
+  it("no expiry -> no renewal scheduled", async () => {
     useAuthStore().setSession("Fake alice", { projectId: "" } as never, undefined, true, "alice");
     await vi.advanceTimersByTimeAsync(0);
 
@@ -196,7 +196,7 @@ describe("stores/session", () => {
     expect(renew).not.toHaveBeenCalled();
   });
 
-  it("登出后取消定时器", async () => {
+  it("logout cancels the timer", async () => {
     login(100_000);
     await vi.advanceTimersByTimeAsync(0);
 
@@ -207,7 +207,7 @@ describe("stores/session", () => {
     expect(renew).not.toHaveBeenCalled();
   });
 
-  it("续期响应返回前已登出：丢弃结果，不恢复登录", async () => {
+  it("logout before renewal returns -> drops result", async () => {
     login(100_000);
     await vi.advanceTimersByTimeAsync(0);
     const auth = useAuthStore();
@@ -228,7 +228,7 @@ describe("stores/session", () => {
     expect(auth.token).toBeNull();
   });
 
-  it("续期触发时令牌已过期：明确登出", async () => {
+  it("token already expired at renewal -> logs out", async () => {
     login(1_000);
     await vi.advanceTimersByTimeAsync(0);
 
@@ -238,7 +238,7 @@ describe("stores/session", () => {
     expect(useAuthStore().token).toBeNull();
   });
 
-  it("非法过期时间不调度续期", async () => {
+  it("invalid expiry -> no renewal", async () => {
     useAuthStore().setSession("t1", { projectId: "" } as never, Number.NaN, true, "alice");
     await vi.advanceTimersByTimeAsync(0);
 
@@ -247,7 +247,7 @@ describe("stores/session", () => {
     expect(renew).not.toHaveBeenCalled();
   });
 
-  it("其他标签页续期：本页同步 token 与过期时间", async () => {
+  it("other tab renewal syncs token and expiry", async () => {
     login(100_000);
     await vi.advanceTimersByTimeAsync(0);
     const nextExpireAt = Date.now() + 7_200_000;
@@ -258,7 +258,7 @@ describe("stores/session", () => {
     expect(useAuthStore().expireAt).toBe(nextExpireAt);
   });
 
-  it("其他标签页写入无过期时间的会话：保留本页过期时间并继续续期", async () => {
+  it("other tab session without expiry keeps local expiry", async () => {
     login(3_600_000);
     await vi.advanceTimersByTimeAsync(0);
     const kept = useAuthStore().expireAt;
@@ -273,7 +273,7 @@ describe("stores/session", () => {
     expect(renew).toHaveBeenCalledTimes(1);
   });
 
-  it("其他标签页登出：本页同步登出", async () => {
+  it("other tab logout syncs logout", async () => {
     login(100_000);
     await vi.advanceTimersByTimeAsync(0);
 
@@ -282,7 +282,7 @@ describe("stores/session", () => {
     expect(useAuthStore().token).toBeNull();
   });
 
-  it("其他标签页切换账号：本页登出避免权限快照错配", async () => {
+  it("other tab account switch logs out locally", async () => {
     login(100_000);
     await vi.advanceTimersByTimeAsync(0);
 
@@ -295,7 +295,7 @@ describe("stores/session", () => {
     expect(localStorage.getItem("libci-auth")).toContain("other");
   });
 
-  it("采纳他标签页会话后触发上下文重载钩子（权限快照不能停留在旧账号）", async () => {
+  it("adopting other tab session fires reload hook", async () => {
     login(100_000);
     await vi.advanceTimersByTimeAsync(0);
     const adopted = vi.fn();
@@ -308,7 +308,7 @@ describe("stores/session", () => {
     setSessionAdoptedHook(null);
   });
 
-  it("无关 key 的 storage 事件被忽略", async () => {
+  it("storage events for other keys ignored", async () => {
     login(100_000);
     await vi.advanceTimersByTimeAsync(0);
 
@@ -317,13 +317,13 @@ describe("stores/session", () => {
     expect(useAuthStore().token).toBe("t1");
   });
 
-  it("未登录时显式 renew 不发请求", async () => {
+  it("renew while logged out -> no request", async () => {
     await useSessionStore().renew();
 
     expect(renew).not.toHaveBeenCalled();
   });
 
-  it("续期响应缺 token / 过期时间：不覆盖现有会话，按失败重试", async () => {
+  it("renewal missing token/expiry -> keeps session, retries", async () => {
     login(3_600_000);
     await vi.advanceTimersByTimeAsync(0);
     renew.mockResolvedValueOnce({ token: "t2" } as unknown as AuthTokenVO);

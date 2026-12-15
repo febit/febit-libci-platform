@@ -13,7 +13,10 @@ const mocks = vi.hoisted(() => ({
   t: vi.fn((key: string, named?: Record<string, unknown>) => `T:${key}:${named?.total ?? ""}`),
 }));
 
-vi.mock("vue-i18n", () => ({ useI18n: () => ({ t: mocks.t }) }));
+vi.mock("vue-i18n", async importOriginal => ({
+  ...(await importOriginal<typeof import("vue-i18n")>()),
+  useI18n: () => ({ t: mocks.t }),
+}));
 
 interface PagerShape {
   busy: boolean;
@@ -55,24 +58,24 @@ function mountInTable(pager: FakePager) {
   return mount(Host);
 }
 
-describe("shared/table/LcCursorLoadMore（内联滚动加载状态）", () => {
+describe("shared/table/LcCursorLoadMore (inline scroll load state)", () => {
   beforeEach(() => {
     mocks.t.mockClear();
   });
 
-  it("累计为 0 且无更多时整体隐藏（v-show）", () => {
+  it("hides when empty with no more (v-show)", () => {
     const { wrapper } = mountFooter({ loadedCount: 0, hasNext: false });
     expect((wrapper.find(".libci-table-view__pager").element as HTMLElement).style.display).toBe("none");
   });
 
-  it("累计为 0 但还有更多时显示状态行，避免「有可加载却无提示」", () => {
+  it("shows state row when empty but has more", () => {
     const { wrapper } = mountFooter({ loadedCount: 0, hasNext: true });
     const root = wrapper.find(".libci-table-view__pager");
     expect((root.element as HTMLElement).style.display).not.toBe("none");
     expect(root.classes()).toContain("libci-table-view__pager--inline");
   });
 
-  it("有数据且可加载：只显示已加载计数，不渲染固定按钮或下拉提示", () => {
+  it("shows only loaded count, no button or hint", () => {
     const { wrapper } = mountFooter({ loadedCount: 42, hasNext: true });
     const root = wrapper.find(".libci-table-view__pager");
     expect(root.isVisible()).toBe(true);
@@ -82,20 +85,20 @@ describe("shared/table/LcCursorLoadMore（内联滚动加载状态）", () => {
     expect(root.text()).not.toContain("cmp.state.loading");
   });
 
-  it("busy 时显示加载 glyph 与「加载中」文案", () => {
+  it("busy shows loading glyph and label", () => {
     const { wrapper } = mountFooter({ loadedCount: 42, hasNext: true, busy: true });
     expect(wrapper.find(".libci-loading-dots-fade").exists()).toBe(true);
     expect(wrapper.text()).toContain("T:cmp.state.loading");
   });
 
-  it("到底（无更多）显示已加载全部且按钮不存在", () => {
+  it("at end shows all loaded, no button", () => {
     const { wrapper } = mountFooter({ loadedCount: 42, hasNext: false });
     expect(wrapper.find(".libci-table-view__pager button").exists()).toBe(false);
     expect(wrapper.find(".libci-table-view__pager-suffix").text()).toBe("T:cmp.tableView.cursorEnd:42");
     expect(wrapper.find(".libci-table-view__pager").classes()).toContain("libci-table-view__pager--end");
   });
 
-  it("挂载不触发 loadMore；用户滚动到底才触发（受控加载）", async () => {
+  it("loadMore only on scroll to bottom", async () => {
     const pager = fakePager({ loadedCount: 42, hasNext: true });
     const wrapper = mountInTable(pager);
     await wrapper.vm.$nextTick();
@@ -105,7 +108,7 @@ describe("shared/table/LcCursorLoadMore（内联滚动加载状态）", () => {
     expect(pager.loadMore).toHaveBeenCalledTimes(1);
   });
 
-  it("busy 或无更多时滚动不重复触发", async () => {
+  it("scroll does not trigger when busy or at end", async () => {
     const busyPager = fakePager({ loadedCount: 42, hasNext: true, busy: true });
     const busyWrapper = mountInTable(busyPager);
     await busyWrapper.vm.$nextTick();
@@ -119,7 +122,7 @@ describe("shared/table/LcCursorLoadMore（内联滚动加载状态）", () => {
     expect(endPager.loadMore).not.toHaveBeenCalled();
   });
 
-  it("pager 状态变化响应式驱动后缀", async () => {
+  it("pager state changes update suffix", async () => {
     const { pager, wrapper } = mountFooter({ loadedCount: 42, hasNext: true });
     expect(wrapper.find(".libci-table-view__pager-suffix").text()).toContain("cursorLoaded");
 

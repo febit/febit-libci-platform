@@ -31,8 +31,8 @@ const SAMPLES = [
 ];
 
 describe("avatarColors", () => {
-  describe("兜底", () => {
-    it("空名称/纯空白回退色板首项（确定）", () => {
+  describe("fallback", () => {
+    it("empty/blank name uses first palette entry", () => {
       const a = avatarColors("");
       const b = avatarColors("   ");
       expect(a).toEqual(b);
@@ -41,16 +41,16 @@ describe("avatarColors", () => {
     });
   });
 
-  describe("确定性", () => {
-    it("同名称同输出", () => {
+  describe("determinism", () => {
+    it("same name gives same colors", () => {
       for (const name of SAMPLES) {
         expect(avatarColors(name)).toEqual(avatarColors(name));
       }
     });
   });
 
-  describe("对比度", () => {
-    it("色板每一项在亮暗主题均满足 WCAG AA（>=4.5）", () => {
+  describe("contrast", () => {
+    it("every palette entry meets WCAG AA (>=4.5)", () => {
       for (const theme of ["light", "dark"] as const) {
         for (const c of AVATAR_PALETTES[theme]) {
           const contrast = wcagContrast(c.color, c.backgroundColor);
@@ -60,8 +60,8 @@ describe("avatarColors", () => {
     });
   });
 
-  describe("色板气质", () => {
-    it("背景色保持低彩度，列表里成片头像不形成彩虹噪点", () => {
+  describe("palette tone", () => {
+    it("background stays low-chroma", () => {
       for (const theme of ["light", "dark"] as const) {
         for (const c of AVATAR_PALETTES[theme]) {
           expect(oklch(c.backgroundColor)?.c, `[${theme}] ${c.backgroundColor}`).toBeLessThanOrEqual(0.12);
@@ -70,27 +70,27 @@ describe("avatarColors", () => {
     });
   });
 
-  describe("分布", () => {
-    it("样例名称产生多种背景色（hash 分散，不扎堆）", () => {
+  describe("distribution", () => {
+    it("sample names produce varied backgrounds", () => {
       const bgs = new Set(SAMPLES.map(n => avatarColors(n).backgroundColor));
       expect(bgs.size).toBeGreaterThan(6);
     });
 
-    it("色板数量克制，不铺满彩虹色相", () => {
+    it("palette size stays small", () => {
       expect(AVATAR_PALETTES.light.length).toBeGreaterThanOrEqual(12);
       expect(AVATAR_PALETTES.light.length).toBeLessThanOrEqual(14);
       expect(AVATAR_PALETTES.dark.length).toBeGreaterThanOrEqual(12);
       expect(AVATAR_PALETTES.dark.length).toBeLessThanOrEqual(14);
     });
 
-    it("亮暗主题共用同一前景色", () => {
+    it("both themes share one foreground", () => {
       const colors = new Set([...AVATAR_PALETTES.light, ...AVATAR_PALETTES.dark].map(c => c.color));
       expect(colors.size).toBe(1);
     });
   });
 
-  describe("主题", () => {
-    it("暗色派生不同于亮色", () => {
+  describe("themes", () => {
+    it("dark differs from light", () => {
       for (const name of SAMPLES.slice(0, 4)) {
         expect(avatarColors(name, "dark")).not.toEqual(avatarColors(name, "light"));
       }
@@ -99,25 +99,25 @@ describe("avatarColors", () => {
 });
 
 describe("avatarText", () => {
-  it("空名称/纯空白回退 ?", () => {
+  it("empty/blank name falls back to ?", () => {
     expect(avatarText("")).toBe("?");
     expect(avatarText("   ")).toBe("?");
   });
 
-  it("多词名取各词首字母缩写（≤3）", () => {
+  it("multi-word name uses initials (≤3)", () => {
     expect(avatarText("alice bob")).toBe("AB");
     expect(avatarText("alice bob carol")).toBe("ABC");
     expect(avatarText("li ci platform")).toBe("LCP");
     expect(avatarText("alice bob carol dave")).toBe("ABC");
   });
 
-  it("连字符/下划线/点视为分词分隔符", () => {
+  it("hyphen/underscore/dot split words", () => {
     expect(avatarText("ci-platform")).toBe("CP");
     expect(avatarText("my_project_name")).toBe("MPN");
     expect(avatarText("v1.2.3")).toBe("V23");
   });
 
-  it("单词/中文取前 2 字符：首字母大写、第二个字母小写", () => {
+  it("word/CJK takes first 2 chars: first upper, second lower", () => {
     expect(avatarText("demo")).toBe("De");
     expect(avatarText("libci")).toBe("Li");
     expect(avatarText("alice")).toBe("Al");
@@ -125,11 +125,11 @@ describe("avatarText", () => {
     expect(avatarText("数据库迁移")).toBe("数据");
   });
 
-  it("单字符名称仅保留首字母大写", () => {
+  it("single char keeps uppercase first", () => {
     expect(avatarText("a")).toBe("A");
   });
 
-  it("多词缩写保持各词首字母大写", () => {
+  it("multi-word initials stay uppercase", () => {
     expect(avatarText("alice bob")).toBe("AB");
     expect(avatarText("li ci platform")).toBe("LCP");
   });

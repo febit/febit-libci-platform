@@ -16,7 +16,7 @@ describe("validateEnv", () => {
     vi.restoreAllMocks();
   });
 
-  it("空串 VITE_API_BASE 进入错误分支，不再静默回退", async () => {
+  it("empty VITE_API_BASE errors instead of silent fallback", async () => {
     vi.stubEnv("VITE_APP_ENV", "development");
     vi.stubEnv("VITE_API_BASE", "");
     vi.stubEnv("PROD", true);
@@ -39,25 +39,25 @@ describe("validateEnv", () => {
 });
 
 describe("resolveDevkitEnabled", () => {
-  it("生产构建忽略 ?devkit", () => {
+  it("production build ignores ?devkit", () => {
     expect(resolveDevkitEnabled("production", "false", true)).toBe(false);
   });
 
-  it("build:test 与 development 保留 ?devkit", () => {
+  it("build:test and development keep ?devkit", () => {
     expect(resolveDevkitEnabled("test", "false", true)).toBe(true);
     expect(resolveDevkitEnabled("development", "false", true)).toBe(true);
   });
 
-  it("无 query 且未显式开启时不启用", () => {
+  it("no query and not enabled explicitly -> off", () => {
     expect(resolveDevkitEnabled("production", "false", false)).toBe(false);
     expect(resolveDevkitEnabled("test", "false", false)).toBe(false);
   });
 
-  it("构建期开关 VITE_DEVKIT=true 在任何模式生效", () => {
+  it("works in any mode with VITE_DEVKIT=true", () => {
     expect(resolveDevkitEnabled("production", "true", false)).toBe(true);
   });
 
-  it("自定义 mode 不开放 query 覆盖", () => {
+  it("custom mode does not allow query override", () => {
     expect(resolveDevkitEnabled("staging", "false", true)).toBe(false);
   });
 });

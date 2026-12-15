@@ -14,23 +14,23 @@ const OPTIONS = {
 } as unknown as Record<string, EnumItem>;
 
 describe("domain/enums", () => {
-  it("key 直取优先于 value 反查", () => {
+  it("key lookup takes priority over value reverse lookup", () => {
     expect(enumKeyOf(OPTIONS, "ONLINE")).toBe("ONLINE");
   });
 
-  it("真实值反查到 key", () => {
+  it("reverse lookup finds key from value", () => {
     expect(enumKeyOf(OPTIONS, 10)).toBe("NUMERIC");
     expect(enumKeyOf(OPTIONS, 0)).toBe("ZERO");
     expect(enumKeyOf(OPTIONS, false)).toBe("OFF");
   });
 
-  it("数值与字符串形式解析一致", () => {
+  it("numeric and string forms resolve alike", () => {
     expect(enumKeyOf(OPTIONS, "10")).toBe("NUMERIC");
     expect(enumKeyOf(OPTIONS, "0")).toBe("ZERO");
     expect(enumKeyOf(OPTIONS, "false")).toBe("OFF");
   });
 
-  it("空值与未知值返回 null", () => {
+  it("empty and unknown values return null", () => {
     expect(enumKeyOf(OPTIONS, null)).toBeNull();
     expect(enumKeyOf(OPTIONS, undefined)).toBeNull();
     expect(enumKeyOf(OPTIONS, "GHOST")).toBeNull();

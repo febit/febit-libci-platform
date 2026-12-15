@@ -44,7 +44,7 @@ function mountTime(props: Record<string, unknown> = {}) {
   return wrapper;
 }
 
-describe("shared/components/ui/RelativeTime（相对时间）", () => {
+describe("shared/components/ui/RelativeTime (relative time)", () => {
   beforeEach(() => {
     vi.useFakeTimers();
     vi.setSystemTime(new Date("2026-03-10T12:00:00"));
@@ -58,13 +58,13 @@ describe("shared/components/ui/RelativeTime（相对时间）", () => {
     vi.restoreAllMocks();
   });
 
-  it("有值 → 渲染相对时间文本，不显示空占位", () => {
+  it("with value -> shows relative time, no placeholder", () => {
     const wrapper = mountTime({ value: "2026-03-10T11:55:00" as TimeInput });
     expect(wrapper.find(".libci-relative-time").text()).toBe("5 分钟前");
     expect(wrapper.find(".libci-relative-time--empty").exists()).toBe(false);
   });
 
-  it("相对时间在整分边界推进", async () => {
+  it("relative time advances at minute boundary", async () => {
     const wrapper = mountTime({ value: "2026-03-10T12:00:00" as TimeInput });
     expect(wrapper.find(".libci-relative-time").text()).toBe("刚刚");
 
@@ -75,7 +75,7 @@ describe("shared/components/ui/RelativeTime（相对时间）", () => {
     expect(wrapper.find(".libci-relative-time").text()).toBe("2 分钟前");
   });
 
-  it("live=false → 不注册定时器，文本冻结在挂载时刻", async () => {
+  it("live=false -> no timer, text frozen at mount", async () => {
     const wrapper = mountTime({ value: "2026-03-10T12:00:00" as TimeInput, live: false });
     expect(vi.getTimerCount()).toBe(0);
     expect(wrapper.find(".libci-relative-time").text()).toBe("刚刚");
@@ -84,7 +84,7 @@ describe("shared/components/ui/RelativeTime（相对时间）", () => {
     expect(wrapper.find(".libci-relative-time").text()).toBe("刚刚");
   });
 
-  it("未到边界不刷新，定点只用一个定时器", async () => {
+  it("no refresh before boundary, uses one timer", async () => {
     const wrapper = mountTime({ value: "2026-03-10T11:59:55" as TimeInput });
     expect(wrapper.find(".libci-relative-time").text()).toBe("刚刚");
 
@@ -98,7 +98,7 @@ describe("shared/components/ui/RelativeTime（相对时间）", () => {
   });
 
   // Emptiness is detected by the --empty modifier (the base class is always present) and the missing tooltip.
-  it("空值 → 渲染破折号空态（无 tooltip 精确时间）", () => {
+  it("empty value -> dash placeholder, no tooltip", () => {
     for (const value of [undefined, null, "", "not-a-date"]) {
       const wrapper = mountTime({ value: value as TimeInput });
       expect(wrapper.text()).toBe("—");
@@ -108,7 +108,7 @@ describe("shared/components/ui/RelativeTime（相对时间）", () => {
   });
 
   // NTooltip produces no DOM: inheritAttrs: false + manual v-bind must still forward external class/attrs.
-  it("外部 attrs 透传到实际文本元素（含空态分支）", () => {
+  it("external attrs pass to text element", () => {
     const filled = mountTime({ value: "2026-03-10T11:00:00" as TimeInput });
     const text = filled.find(".libci-relative-time");
     expect(text.classes()).toContain("from-attrs");
@@ -119,12 +119,12 @@ describe("shared/components/ui/RelativeTime（相对时间）", () => {
     expect(empty.attributes("data-x")).toBe("1");
   });
 
-  it("tooltip 内容携带精确时间（hover 可读绝对值）", () => {
+  it("tooltip shows exact time", () => {
     const wrapper = mountTime({ value: "2026-03-10T11:00:00" as TimeInput });
     expect(wrapper.find(".stub-content").text()).toBe("2026-03-10 11:00:00");
   });
 
-  it("卸载后清理定时器（不泄漏 interval）", () => {
+  it("clears timer on unmount", () => {
     expect(vi.getTimerCount()).toBe(0);
     const wrapper = mountTime({ value: "2026-03-10T12:00:00" as TimeInput });
     expect(vi.getTimerCount()).toBe(1);

@@ -25,7 +25,7 @@ describe("stores/auth", () => {
   });
 
   describe("setSession", () => {
-    it("记录 token / expireAt / memberCtx / username", () => {
+    it("records token / expireAt / memberCtx / username", () => {
       const s = useAuthStore();
       const ctx = { projectId: "1" } as never;
       s.setSession("tok", ctx, Date.now() + 10_000, false, "alice");
@@ -35,7 +35,7 @@ describe("stores/auth", () => {
       expect(s.username).toBe("alice");
     });
 
-    it("persistEnabled 是实例状态：另一个 pinia root 不继承本实例的 logout", () => {
+    it("persistEnabled is per-instance", () => {
       const first = useAuthStore();
       first.setSession("tok", { projectId: "1" } as never, undefined, true);
       expect(first.persistEnabled).toBe(true);
@@ -48,28 +48,28 @@ describe("stores/auth", () => {
       expect(useAuthStore().persistEnabled).toBe(true);
     });
 
-    it("remember=false 不写 localStorage", () => {
+    it("remember=false -> no localStorage write", () => {
       const s = useAuthStore();
       s.setSession("tok", { projectId: "1" } as never, Date.now() + 10_000, false, "alice");
       expect(localStorage.getItem("libci-auth")).toBeNull();
     });
 
-    it("remember=false 不删除其他标签页已持久化的会话", () => {
+    it("remember=false keeps other tabs' sessions", () => {
       localStorage.setItem("libci-auth", JSON.stringify({ token: "other", expireAt: 1, username: "bob" }));
       const s = useAuthStore();
       s.setSession("tok", { projectId: "1" } as never, Date.now() + 10_000, false, "alice");
       expect(localStorage.getItem("libci-auth")).toContain("other");
     });
 
-    it("remember=true 建立会话（persist 由插件异步落盘）", () => {
+    it("remember=true starts session", () => {
       const s = useAuthStore();
       s.setSession("tok", { projectId: "1" } as never, Date.now() + 10_000, true, "alice");
       expect(s.token).toBe("tok");
     });
   });
 
-  describe("过期与登录态", () => {
-    it("isExpired：expireAt 过期为 true，null 为 false", () => {
+  describe("expiry and login state", () => {
+    it("isExpired: true past expireAt, false for null", () => {
       const s = useAuthStore();
       s.setSession("tok", { projectId: "1" } as never, Date.now() - 1000);
       expect(s.isExpired).toBe(true);
@@ -77,7 +77,7 @@ describe("stores/auth", () => {
       expect(s.isExpired).toBe(false);
     });
 
-    it("isLoggedIn：有 token 且未过期为 true", () => {
+    it("isLoggedIn: true with valid token", () => {
       const s = useAuthStore();
       expect(s.isLoggedIn).toBe(false);
       s.setSession("tok", { projectId: "1" } as never, Date.now() + 10_000);
@@ -86,7 +86,7 @@ describe("stores/auth", () => {
       expect(s.isLoggedIn).toBe(false);
     });
 
-    it("超长有效期分段续排：超过 setTimeout 上限也不误判过期", () => {
+    it("long expiry scheduled in segments beyond setTimeout cap", () => {
       vi.useFakeTimers();
       try {
         const s = useAuthStore();
@@ -103,7 +103,7 @@ describe("stores/auth", () => {
       }
     });
 
-    it("跨过到期点后自动失效，续期后恢复", () => {
+    it("expires at deadline, recovers on renewal", () => {
       vi.useFakeTimers();
       try {
         const s = useAuthStore();
@@ -124,7 +124,7 @@ describe("stores/auth", () => {
   });
 
   describe("applyRemoteSession", () => {
-    it("远端缺过期时间：保留本页有效值（置 null 会让续期调度停摆）", () => {
+    it("missing remote expiry keeps local value", () => {
       const s = useAuthStore();
       const at = Date.now() + 60_000;
       s.setSession("t1", { projectId: "1" } as never, at, true, "alice");
@@ -136,7 +136,7 @@ describe("stores/auth", () => {
       expect(s.isLoggedIn).toBe(true);
     });
 
-    it("远端缺过期时间且本页留存的已过期：退回无过期时间，不把新令牌锁在过期态", () => {
+    it("missing remote expiry with stale local -> clears expiry", () => {
       const s = useAuthStore();
       s.setSession("t1", { projectId: "1" } as never, Date.now() - 1_000, true, "alice");
       expect(s.isExpired).toBe(true);
@@ -148,7 +148,7 @@ describe("stores/auth", () => {
       expect(s.isLoggedIn).toBe(true);
     });
 
-    it("远端带过期时间：以远端为准", () => {
+    it("remote expiry wins", () => {
       const s = useAuthStore();
       s.setSession("t1", { projectId: "1" } as never, Date.now() + 60_000, true, "alice");
       const remoteAt = Date.now() + 7_200_000;
@@ -160,7 +160,7 @@ describe("stores/auth", () => {
   });
 
   describe("isAdmin", () => {
-    it("依赖 perm:libci:any:admin code", () => {
+    it("depends on perm:libci:any:admin code", () => {
       const s = useAuthStore();
       const perm = usePermissionStore();
       expect(s.isAdmin).toBe(false);
@@ -170,7 +170,7 @@ describe("stores/auth", () => {
   });
 
   describe("logout", () => {
-    it("清空本地会话、权限、用户并移除持久化", () => {
+    it("clears session, permissions, user, persistence", () => {
       const s = useAuthStore();
       const perm = usePermissionStore();
       const user = useUserStore();
@@ -191,7 +191,7 @@ describe("stores/auth", () => {
       expect(localStorage.getItem("libci-auth")).toBeNull();
     });
 
-    it("logout 清理凭据草稿与两家 Git 会话残留，保留无关数据", () => {
+    it("logout clears credential drafts and Git leftovers", () => {
       sessionStorage.clear();
       localStorage.setItem("libci:draft:v1:admin-account:new", JSON.stringify({ data: { password: "secret" } }));
       sessionStorage.setItem("libci.gitea.token.1", JSON.stringify({ accessToken: "tok" }));
@@ -214,7 +214,7 @@ describe("stores/auth", () => {
       expect(sessionStorage.getItem("unrelated")).toBe("keep");
     });
 
-    it("logout 在尚未登录时调用不抛错，且保持空态", () => {
+    it("logout before login -> no throw, stays empty", () => {
       const s = useAuthStore();
       const perm = usePermissionStore();
       const user = useUserStore();
@@ -225,7 +225,7 @@ describe("stores/auth", () => {
       expect(localStorage.getItem("libci-auth")).toBeNull();
     });
 
-    it("logout 可重复调用（幂等）", () => {
+    it("logout is idempotent", () => {
       const s = useAuthStore();
       s.setSession("tok", { projectId: "1" } as never, Date.now() + 10_000, false, "alice");
       expect(() => {
@@ -236,14 +236,14 @@ describe("stores/auth", () => {
     });
   });
 
-  describe("setSession 细节", () => {
-    it("不传 name → username 为 null", () => {
+  describe("setSession details", () => {
+    it("no name -> username null", () => {
       const s = useAuthStore();
       s.setSession("tok", { projectId: "1" } as never, Date.now() + 10_000, false);
       expect(s.username).toBeNull();
     });
 
-    it("二次调用覆盖上一次会话", () => {
+    it("second call overwrites session", () => {
       const s = useAuthStore();
       s.setSession("t1", { projectId: "1" } as never, Date.now() + 10_000, false, "a");
       s.setSession("t2", { projectId: "2" } as never, Date.now() + 10_000, false, "b");
@@ -251,7 +251,7 @@ describe("stores/auth", () => {
       expect(s.username).toBe("b");
     });
 
-    it("isExpired 边界：expireAt 等于当前时刻即过期", () => {
+    it("isExpired boundary: expireAt equal to now is expired", () => {
       const s = useAuthStore();
       const now = Date.now();
       s.setSession("tok", { projectId: "1" } as never, now);
@@ -259,7 +259,7 @@ describe("stores/auth", () => {
     });
   });
 
-  it("初始状态为空：token/username/memberCtx 为 null，未登录、非管理员", () => {
+  it("initial state is empty", () => {
     const s = useAuthStore();
     expect(s.token).toBeNull();
     expect(s.username).toBeNull();

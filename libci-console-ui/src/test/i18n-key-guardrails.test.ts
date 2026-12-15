@@ -63,23 +63,23 @@ function knownKeys(locale: string): Set<string> {
   );
 }
 
-describe("i18n 键使用审计", () => {
+describe("i18n key usage audit", () => {
   const knownZh = knownKeys("zh-CN");
   const knownEn = knownKeys("en-US");
 
   const usages = collectUsages();
 
-  it("所有静态 t('a.b.c') 字面量键均在词条目录中（zh-CN）", () => {
+  it("all static t('a.b.c') keys exist in zh-CN", () => {
     const violations = usages.filter(u => !knownZh.has(u.key)).map(u => `${u.at} → ${u.key}`);
     expect(violations, `以下 i18n 键在 zh-CN 词条中不存在（会静默回退成键名）：\n${violations.join("\n")}`).toEqual([]);
   });
 
-  it("同上，en-US 亦不缺键", () => {
+  it("same for en-US", () => {
     const violations = usages.filter(u => !knownEn.has(u.key)).map(u => `${u.at} → ${u.key}`);
     expect(violations, `以下 i18n 键在 en-US 词条中不存在：\n${violations.join("\n")}`).toEqual([]);
   });
 
-  it("覆盖率自检：扫描器仍能命中大量调用点（防静默失效）", () => {
+  it("scan finds many call sites", () => {
     expect(usages.length).toBeGreaterThan(100);
     expect(knownZh.size).toBeGreaterThan(100);
   });

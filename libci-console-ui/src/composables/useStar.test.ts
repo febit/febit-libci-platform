@@ -18,7 +18,8 @@ vi.mock("vue-i18n", async importOriginal => ({
   ...(await importOriginal<typeof import("vue-i18n")>()),
   useI18n: () => ({ t: mocks.t }),
 }));
-vi.mock("@/shared/composables/useFeedback", () => ({
+vi.mock("@/shared/composables/useFeedback", async importOriginal => ({
+  ...(await importOriginal<typeof import("@/shared/composables/useFeedback")>()),
   useFeedback: () => ({ message: mocks.message, notify: mocks.notify }),
 }));
 
@@ -49,13 +50,13 @@ function deferred() {
   return { pending, release };
 }
 
-describe("composables/useStar（星标乐观更新）", () => {
+describe("composables/useStar (optimistic star updates)", () => {
   beforeEach(() => {
     mocks.message.mockReset();
     mocks.notify.mockReset();
   });
 
-  it("乐观翻转：write 未返回前本地已点亮，成功后保持", async () => {
+  it("optimistic flip lights up locally before write returns and keeps it on success", async () => {
     const { pending, release } = deferred();
     const row: Row = { id: 1 };
     const { toggle } = useStarToggle(
@@ -71,7 +72,7 @@ describe("composables/useStar（星标乐观更新）", () => {
     expect(row.starred).toBe(true);
   });
 
-  it("成功回执显式带 kind=success，文案随方向取 starred / unstarred", async () => {
+  it("success toast sets kind=success with starred / unstarred text by direction", async () => {
     const row: Row = { id: 1 };
     const { toggle } = useStarToggle(
       makeAccess(async () => undefined),
@@ -87,7 +88,7 @@ describe("composables/useStar（星标乐观更新）", () => {
     expect(mocks.message).toHaveBeenCalledWith({ kind: "success", message: "feedback.unstarred" });
   });
 
-  it("失败：回滚本地值，且不误发成功回执（错误呈现归 useMutation）", async () => {
+  it("failure rolls back local value without success toast", async () => {
     const row: Row = { id: 1 };
     const { toggle } = useStarToggle(
       makeAccess(async () => {
@@ -101,7 +102,7 @@ describe("composables/useStar（星标乐观更新）", () => {
     expect(mocks.message).not.toHaveBeenCalled();
   });
 
-  it("并发守卫：上一次未落地时忽略新请求（避免本地翻两次、服务端只写一次）", async () => {
+  it("concurrency guard ignores new requests while previous is in flight", async () => {
     const { pending, release } = deferred();
     const writes: boolean[] = [];
     const row: Row = { id: 1 };
@@ -122,7 +123,7 @@ describe("composables/useStar（星标乐观更新）", () => {
     expect(row.starred).toBe(true);
   });
 
-  it("不同条目并发：两次写入都执行，不因另一行在飞行而被丢弃", async () => {
+  it("concurrent different items both write without dropping either", async () => {
     const { pending, release } = deferred();
     const writes: number[] = [];
     const first: Row = { id: 1 };
@@ -145,7 +146,7 @@ describe("composables/useStar（星标乐观更新）", () => {
     expect(second.starred).toBe(true);
   });
 
-  it("缺省 messages：即使成功也不弹回执", async () => {
+  it("missing messages shows no toast even on success", async () => {
     const row: Row = { id: 1 };
     const { toggle } = useStarToggle(makeAccess(async () => undefined));
 

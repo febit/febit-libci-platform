@@ -25,7 +25,7 @@ describe("useProjectNav", () => {
     mocks.brief.value = null;
   });
 
-  it("go 按当前项目 fullPath 推送字符串路径", () => {
+  it("go pushes string path from current project fullPath", () => {
     mocks.brief.value = { fullPath: "acme/web" };
     const { go } = useProjectNav();
 
@@ -33,7 +33,7 @@ describe("useProjectNav", () => {
     expect(mocks.push).toHaveBeenCalledWith("/projects/acme/web/-/pipelines");
   });
 
-  it("pathOf 与 go 同源：同一路由名得到同一路径", () => {
+  it("pathOf and go share source: same route name yields same path", () => {
     mocks.brief.value = { fullPath: "acme/group/sub" };
     const { pathOf } = useProjectNav();
 
@@ -41,7 +41,7 @@ describe("useProjectNav", () => {
     expect(pathOf("home")).toBe("/projects/acme/group/sub/-");
   });
 
-  it("goPipeline 走流水线详情路径", () => {
+  it("goPipeline uses pipeline detail path", () => {
     mocks.brief.value = { fullPath: "acme/web" };
     const { goPipeline } = useProjectNav();
 
@@ -49,7 +49,7 @@ describe("useProjectNav", () => {
     expect(mocks.push).toHaveBeenCalledWith("/projects/acme/web/-/pipelines/12");
   });
 
-  it("brief 未加载 → 静默忽略，不推送路由", () => {
+  it("brief not loaded: silently ignores without pushing route", () => {
     const { go, goPipeline } = useProjectNav();
 
     go("pipelines");

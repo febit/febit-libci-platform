@@ -64,7 +64,7 @@ describe("components/ui/LcStrictConfirmModal", () => {
     document.body.innerHTML = "";
   });
 
-  it("未匹配时确认按钮禁用，逐字匹配后才可点击并调用 action", async () => {
+  it("confirm disabled until exact match, then calls action", async () => {
     const { action } = mountModal();
 
     expect(confirmButton()?.disabled).toBe(true);
@@ -82,7 +82,7 @@ describe("components/ui/LcStrictConfirmModal", () => {
     expect(action).toHaveBeenCalledOnce();
   });
 
-  it("after-error 插槽在服务端错误下方渲染（后台删除的“去成员页”入口）", () => {
+  it("after-error slot renders below server error", () => {
     mountModal(
       // A code without an error.* entry falls back to its message, easy to assert.
       { error: toAppError("SOME_BUSINESS_CODE", "项目仍有成员", "business", "error") },
@@ -96,7 +96,7 @@ describe("components/ui/LcStrictConfirmModal", () => {
     expect(errorText).toBeTruthy();
   });
 
-  it("插槽不改变匹配门槛：带插槽时仍要求逐字匹配", async () => {
+  it("slot does not change match threshold", async () => {
     const { action } = mountModal({}, { "after-error": '<button data-test="extra-action">go</button>' });
 
     expect(confirmButton()?.disabled).toBe(true);
@@ -105,7 +105,7 @@ describe("components/ui/LcStrictConfirmModal", () => {
     expect(action).not.toHaveBeenCalled();
   });
 
-  it("action 返回 false 时不闪成功态", async () => {
+  it("action returns false -> no success flash", async () => {
     mountModal({ action: vi.fn(async () => false) });
 
     await typeText("a/b");

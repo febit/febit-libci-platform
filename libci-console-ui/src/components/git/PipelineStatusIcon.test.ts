@@ -16,19 +16,19 @@ function mountIcon(status?: PipelineStatus) {
 }
 
 describe("components/git/PipelineStatusIcon", () => {
-  it("无流水线时渲染占位图标且不转", () => {
+  it("no pipeline -> placeholder icon, no spin", () => {
     const w = mountIcon();
     expect(w.find(".libci-pipeline-status--none").exists()).toBe(true);
     expect(w.find("svg").exists()).toBe(true);
   });
 
-  it("进度态图标带旋转类（含流水线独有的 retry_resetting）", () => {
+  it("running status -> spin class (incl. pipeline-only retry_resetting)", () => {
     for (const status of ["running", "canceling", "retry_resetting"] as PipelineStatus[]) {
       expect(mountIcon(status).find(".libci-status-spin").exists(), status).toBe(true);
     }
   });
 
-  it("终态图标不旋转", () => {
+  it("final status -> no spin", () => {
     for (const status of ["success", "failed", "canceled", "created"] as PipelineStatus[]) {
       expect(mountIcon(status).find(".libci-status-spin").exists(), status).toBe(false);
     }

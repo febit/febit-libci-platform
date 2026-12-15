@@ -60,7 +60,7 @@ function lastChannel(): BroadcastChannelMock {
   return ch;
 }
 
-describe("useGiteaAuthRelay（跨标签回传归属）", () => {
+describe("useGiteaAuthRelay (cross-tab callback ownership)", () => {
   let handlers: ReturnType<typeof makeHandlers>;
   let relay: ReturnType<typeof useGiteaAuthRelay>;
 
@@ -76,7 +76,7 @@ describe("useGiteaAuthRelay（跨标签回传归属）", () => {
     relay.abandon(); // clear the 3-minute timer, or tests hang.
   });
 
-  it("未 reserve 在飞 state：回传消息被 isOwnGiteaHandoff 拒收，不触发 onCode", () => {
+  it("no reserved state: isOwnGiteaHandoff rejects callback, no onCode", () => {
     relay.waitOn(null);
     lastChannel().onmessage!({ data: HANDOFF } as MessageEvent);
 
@@ -85,7 +85,7 @@ describe("useGiteaAuthRelay（跨标签回传归属）", () => {
     expect(handlers.onTimeout).not.toHaveBeenCalled();
   });
 
-  it("reserve 后在飞 state：匹配回传触发 onCode（state 一致）", () => {
+  it("reserved state: matching callback triggers onCode (state matches)", () => {
     relay.reserve("s1");
     relay.waitOn(null);
     lastChannel().onmessage!({ data: HANDOFF } as MessageEvent);
@@ -93,7 +93,7 @@ describe("useGiteaAuthRelay（跨标签回传归属）", () => {
     expect(handlers.onCode).toHaveBeenCalledWith("c1", "s1", expect.objectContaining({ gitInstanceId: "g1" }));
   });
 
-  it("reserve 的 state 与回传不一致：拒收（防跨标签串流 / 伪造）", () => {
+  it("reserved state mismatch -> rejected (prevents cross-tab spoofing)", () => {
     relay.reserve("other");
     relay.waitOn(null);
     lastChannel().onmessage!({ data: HANDOFF } as MessageEvent);
@@ -101,7 +101,7 @@ describe("useGiteaAuthRelay（跨标签回传归属）", () => {
     expect(handlers.onCode).not.toHaveBeenCalled();
   });
 
-  it("非 gitea-oauth-code 信封：直接忽略", () => {
+  it("non gitea-oauth-code envelope -> ignored", () => {
     relay.reserve("s1");
     relay.waitOn(null);
     lastChannel().onmessage!({ data: { type: "other" } } as MessageEvent);
@@ -109,7 +109,7 @@ describe("useGiteaAuthRelay（跨标签回传归属）", () => {
     expect(handlers.onCode).not.toHaveBeenCalled();
   });
 
-  it("广播丢失：tab 关闭时从邮箱认领 code，不报超时", async () => {
+  it("lost broadcast: claims code from mailbox on tab close, no timeout", async () => {
     vi.useFakeTimers();
     try {
       // First claim (on waitOn) misses; the second (on tab close) finds the mailed code.
@@ -128,7 +128,7 @@ describe("useGiteaAuthRelay（跨标签回传归属）", () => {
     }
   });
 
-  it("waitOn 时邮箱已有 code：立即认领，不等广播", async () => {
+  it("waitOn with code already in mailbox: claims immediately, no wait", async () => {
     mail.claim.mockReturnValue("c1");
     relay.reserve("s1");
     relay.waitOn(null);

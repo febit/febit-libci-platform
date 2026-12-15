@@ -53,8 +53,8 @@ function deleteButtons(w: VueWrapper): VueWrapper[] {
   return w.findAll('button[aria-label="T:base.action.delete.label"]') as unknown as VueWrapper[];
 }
 
-describe("components/business/BranchMatchInput（分支匹配规则）", () => {
-  it("每条规则渲染一行，行数随 modelValue 变化", () => {
+describe("components/business/BranchMatchInput (branch match rules)", () => {
+  it("renders one row per rule, follows modelValue", () => {
     expect(host([{ pattern: "main", matchType: "EXACT" }]).w.findAll(".libci-branch-match__row")).toHaveLength(1);
     expect(
       host([
@@ -64,7 +64,7 @@ describe("components/business/BranchMatchInput（分支匹配规则）", () => {
     ).toHaveLength(2);
   });
 
-  it("新增：追加一条默认规则（pattern 空 + EXACT），不修改原数组", async () => {
+  it("add: appends default rule, keeps original array", async () => {
     const initial: Rule[] = [{ pattern: "main", matchType: "EXACT" }];
     const { w, picked } = host(initial);
 
@@ -77,7 +77,7 @@ describe("components/business/BranchMatchInput（分支匹配规则）", () => {
     expect(initial).toHaveLength(1);
   });
 
-  it("删除：移除对应索引，保留其余顺序", async () => {
+  it("delete: removes index, keeps others in order", async () => {
     const { w, picked } = host([
       { pattern: "a", matchType: "EXACT" },
       { pattern: "b", matchType: "GLOB" },
@@ -94,7 +94,7 @@ describe("components/business/BranchMatchInput（分支匹配规则）", () => {
     ]);
   });
 
-  it("disabled：新增与删除按钮均置灰", () => {
+  it("disabled: add and delete buttons are disabled", () => {
     const { w } = host([{ pattern: "main", matchType: "EXACT" }], { disabled: true });
 
     expect((addButton(w).element as HTMLButtonElement).disabled).toBe(true);

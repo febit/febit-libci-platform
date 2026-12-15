@@ -54,12 +54,12 @@ function messages(): Message[] {
 
 const suffixOf = (key: string): string => key.split(".").at(-1) ?? "";
 
-describe("i18n 文案排版护栏", () => {
+describe("i18n copy formatting guardrails", () => {
   const all = messages();
   const zh = all.filter(m => m.locale === "zh-CN");
   const en = all.filter(m => m.locale === "en-US");
 
-  it("文案首尾不得有空白（英文前缀式 label 的分隔空格除外）", () => {
+  it("messages have no leading or trailing spaces", () => {
     const stray = all
       .filter(m => m.text !== m.text.trim())
       .filter(m => !(m.locale === "en-US" && EN_SEPARATOR_LABELS.has(m.key)))
@@ -67,7 +67,7 @@ describe("i18n 文案排版护栏", () => {
     expect(stray, `首尾空白会在 DOM 里撑开对齐，也会让拼接结果多一个空格：\n${stray.join("\n")}`).toEqual([]);
   });
 
-  it("label / placeholder 不以句号结尾（英文缩写除外）", () => {
+  it("labels and placeholders do not end with a period", () => {
     const stray = all
       .filter(m => CAPTION_SUFFIXES.has(suffixOf(m.key)))
       .filter(m => SENTENCE_END.test(m.text.trim()))
@@ -76,14 +76,14 @@ describe("i18n 文案排版护栏", () => {
     expect(stray, `标签/占位符带句末句号，读起来像半句话：\n${stray.join("\n")}`).toEqual([]);
   });
 
-  it("中文文案不使用半角括号", () => {
+  it("zh messages use full-width parentheses", () => {
     const stray = zh
       .filter(m => /[\u4E00-\u9FA5]\(|\)[\u4E00-\u9FA5]/.test(m.text))
       .map(m => `${m.locale} ${m.key} :: ${JSON.stringify(m.text)}`);
     expect(stray, `中文里的半角括号应改全角：\n${stray.join("\n")}`).toEqual([]);
   });
 
-  it("覆盖率自检：两个语言都被扫到，且规则本身能命中反例", () => {
+  it("scan covers both locales and rules catch examples", () => {
     expect(zh.length).toBeGreaterThan(1500);
     expect(en.length).toBeGreaterThan(1500);
     expect(EN_SEPARATOR_LABELS.size + EN_ABBREVIATION_LABELS.size).toBeLessThan(6);

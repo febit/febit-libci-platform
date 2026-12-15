@@ -9,7 +9,7 @@ import { useTraceSourceMemo } from "@/composables/useTraceSourceMemo";
 import { jobTraceSource } from "@/domain/job-trace-source";
 
 describe("useTraceSourceMemo", () => {
-  it("相同 (id, attempt)：复用同一实例且只构造一次", () => {
+  it("same (id, attempt) reuses one instance and constructs once", () => {
     const jobId = ref<number | null | undefined>(1);
     const attempt = ref(1);
     const create = vi.fn(jobTraceSource);
@@ -21,7 +21,7 @@ describe("useTraceSourceMemo", () => {
     expect(create).toHaveBeenCalledTimes(1);
   });
 
-  it("attempt 变化：生成新实例", () => {
+  it("attempt change creates new instance", () => {
     const jobId = ref(1);
     const attempt = ref(1);
     const create = vi.fn(jobTraceSource);
@@ -32,7 +32,7 @@ describe("useTraceSourceMemo", () => {
     expect(create).toHaveBeenCalledTimes(2);
   });
 
-  it("jobId 变化：生成新实例", () => {
+  it("jobId change creates new instance", () => {
     const jobId = ref(1);
     const attempt = ref(1);
     const create = vi.fn(jobTraceSource);
@@ -43,7 +43,7 @@ describe("useTraceSourceMemo", () => {
     expect(create).toHaveBeenCalledTimes(2);
   });
 
-  it("jobId 为 null/undefined：返回 null 并清空缓存，恢复后重新构造", () => {
+  it("jobId null/undefined returns null, clears cache, and rebuilds on restore", () => {
     const jobId = ref<number | null | undefined>(1);
     const attempt = ref(1);
     const create = vi.fn(jobTraceSource);
@@ -56,7 +56,7 @@ describe("useTraceSourceMemo", () => {
     expect(create).toHaveBeenCalledTimes(2);
   });
 
-  it("attempt 为 null/undefined：返回 null，恢复后重新构造", () => {
+  it("attempt null/undefined returns null and rebuilds on restore", () => {
     const jobId = ref(1);
     const attempt = ref<number | null>(1);
     const create = vi.fn(jobTraceSource);

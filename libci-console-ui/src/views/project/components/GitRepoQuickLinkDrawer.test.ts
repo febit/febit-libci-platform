@@ -39,8 +39,14 @@ const repo = {
 let instanceKind = "GITEA_CE";
 let fetchedRepo: unknown = repo;
 
-vi.mock("@/composables", () => {
-  const auth = () => ({
+vi.mock("@/composables/useProjectScope", async importOriginal => ({
+  ...(await importOriginal<typeof import("@/composables/useProjectScope")>()),
+  useProjectScope: () => ({ brief: { id: 1, fullPath: "acme/project" } }),
+}));
+
+vi.mock("@/composables/useGiteaDelegateAuth", async importOriginal => ({
+  ...(await importOriginal<typeof import("@/composables/useGiteaDelegateAuth")>()),
+  useGiteaDelegateAuth: () => ({
     token: ref("delegate-token"),
     loading: ref(false),
     error: ref(undefined),
@@ -49,13 +55,22 @@ vi.mock("@/composables", () => {
     abandon: vi.fn(),
     forget: vi.fn(),
     reset: vi.fn(),
-  });
-  return {
-    useProjectScope: () => ({ brief: { id: 1, fullPath: "acme/project" } }),
-    useGiteaDelegateAuth: auth,
-    useGitLabDelegateAuth: auth,
-  };
-});
+  }),
+}));
+
+vi.mock("@/composables/useGitLabDelegateAuth", async importOriginal => ({
+  ...(await importOriginal<typeof import("@/composables/useGitLabDelegateAuth")>()),
+  useGitLabDelegateAuth: () => ({
+    token: ref("delegate-token"),
+    loading: ref(false),
+    error: ref(undefined),
+    restore: () => "delegate-token",
+    authorize: vi.fn(async () => {}),
+    abandon: vi.fn(),
+    forget: vi.fn(),
+    reset: vi.fn(),
+  }),
+}));
 
 const feedback = vi.hoisted(() => ({
   message: vi.fn(),
@@ -63,7 +78,8 @@ const feedback = vi.hoisted(() => ({
   modal: vi.fn(async () => true),
 }));
 
-vi.mock("@/shared/composables/useFeedback", () => ({
+vi.mock("@/shared/composables/useFeedback", async importOriginal => ({
+  ...(await importOriginal<typeof import("@/shared/composables/useFeedback")>()),
   useFeedback: () => feedback,
 }));
 
@@ -157,7 +173,7 @@ describe("views/project/components/GitRepoQuickLinkDrawer", () => {
     vi.restoreAllMocks();
   });
 
-  it("确认并授权进入确认凭据，抽屉保持打开", async () => {
+  it("confirm and authorize advances to credentials, drawer stays open", async () => {
     const warn = vi.spyOn(console, "warn").mockImplementation(() => {});
     const wrapper = mount(GitRepoQuickLinkDrawer, {
       props: { show: true, gitInstanceId: "instance-1" },
@@ -184,7 +200,7 @@ describe("views/project/components/GitRepoQuickLinkDrawer", () => {
     expect(document.body.textContent).toContain("once-token");
   });
 
-  it("webhook 对账失败时留在凭据页，重试不重复创建仓库", async () => {
+  it("webhook reconcile failure stays on credentials, retry does not re-create repo", async () => {
     const warn = vi.spyOn(console, "warn").mockImplementation(() => {});
     vi.mocked(GiteaWebhooksApi.reconcile).mockRejectedValueOnce(new Error("reconcile failed"));
     const wrapper = mount(GitRepoQuickLinkDrawer, {
@@ -216,7 +232,7 @@ describe("views/project/components/GitRepoQuickLinkDrawer", () => {
     expect(warn.mock.calls.some(args => String(args[0]).includes("Failed to resolve component"))).toBe(false);
   });
 
-  it("关闭重开后旧的开通响应不写回新会话", async () => {
+  it("stale provisioning response ignored after reopen", async () => {
     const warn = vi.spyOn(console, "warn").mockImplementation(() => {});
     const gate = deferred<void>();
     vi.mocked(GiteaBotsApi.add).mockReturnValueOnce(gate.promise);
@@ -246,7 +262,7 @@ describe("views/project/components/GitRepoQuickLinkDrawer", () => {
     expect(warn.mock.calls.some(args => String(args[0]).includes("Failed to resolve component"))).toBe(false);
   });
 
-  it("协作者开通失败时不进入凭据页", async () => {
+  it("collaborator provisioning failure stays off credentials", async () => {
     vi.spyOn(console, "warn").mockImplementation(() => {});
     vi.mocked(GiteaBotsApi.add).mockRejectedValueOnce(new Error("collaborator failed"));
     mount(GitRepoQuickLinkDrawer, {
@@ -267,7 +283,7 @@ describe("views/project/components/GitRepoQuickLinkDrawer", () => {
     expect(document.querySelector(".libci-form-error-tip")).not.toBeNull();
   });
 
-  it("gitLab 实例走 project access token 分支，不调用 Gitea 端点", async () => {
+  it("gitLab uses project access token, no Gitea calls", async () => {
     vi.spyOn(console, "warn").mockImplementation(() => {});
     instanceKind = "GITLAB_CE";
     const gitLabRepo = {
@@ -312,7 +328,7 @@ describe("views/project/components/GitRepoQuickLinkDrawer", () => {
     expect(document.body.textContent).toContain("project_7_bot_libci");
   });
 
-  it("不支持的 kind 立即关闭抽屉且不调用任何 provider 端点", async () => {
+  it("unsupported kind closes drawer, no provider calls", async () => {
     instanceKind = "GITHUB";
     mount(GitRepoQuickLinkDrawer, {
       props: { show: true, gitInstanceId: "instance-1" },

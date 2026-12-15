@@ -34,12 +34,12 @@ function withScope<T>(fn: () => T): T {
   return result;
 }
 
-describe("useFormAction（表单 × 写操作）", () => {
+describe("useFormAction (form x write)", () => {
   beforeEach(() => {
     setupPinia();
   });
 
-  it("校验不过：不发起写操作，且返回 false", async () => {
+  it("invalid: no write and returns false", async () => {
     const submit = vi.fn(async () => "ok");
     const { form, action } = withScope(() => {
       const f = useFormModel<Sample>({ defaultValues: () => ({ name: "" }), schema: nameSchema });
@@ -51,7 +51,7 @@ describe("useFormAction（表单 × 写操作）", () => {
     expect(form.validation.hints.name?.[0]?.severity).toBe("error");
   });
 
-  it("校验通过且写成功 → true", async () => {
+  it("valid and write succeeds -> true", async () => {
     const submit = vi.fn(async (v: Sample) => v.name);
     const { action } = withScope(() => {
       const f = useFormModel<Sample>({ defaultValues: () => ({ name: "ok" }), schema: nameSchema });
@@ -62,7 +62,7 @@ describe("useFormAction（表单 × 写操作）", () => {
     expect(submit).toHaveBeenCalledWith({ name: "ok" });
   });
 
-  it("写操作失败 → false（ActionButton 据此不闪成功）", async () => {
+  it("write failure -> false (ActionButton does not flash success)", async () => {
     const submit = vi.fn(async () => {
       throw fakeAppError({ code: "BOOM", message: "boom", domain: "business" });
     });
@@ -75,7 +75,7 @@ describe("useFormAction（表单 × 写操作）", () => {
     expect(action.error.value).toBeDefined();
   });
 
-  it("提交进行中再次提交 → 不发起第二次写操作", async () => {
+  it("resubmit while submitting -> no second write", async () => {
     let release!: (value: string) => void;
     const submit = vi.fn(
       () =>
@@ -96,7 +96,7 @@ describe("useFormAction（表单 × 写操作）", () => {
     expect(await first).toBe(true);
   });
 
-  it("build 自定义载荷构造", async () => {
+  it("build custom payload construction", async () => {
     const submit = vi.fn(async (v: string) => v);
     const { action } = withScope(() => {
       const f = useFormModel<Sample>({ defaultValues: () => ({ name: "  spaced  " }), schema: nameSchema });
@@ -107,7 +107,7 @@ describe("useFormAction（表单 × 写操作）", () => {
     expect(submit).toHaveBeenCalledWith("spaced");
   });
 
-  it("extraValidate 的错误参与判定并阻止提交", async () => {
+  it("extraValidate errors count and block submission", async () => {
     const submit = vi.fn(async () => "ok");
     const { form, action } = withScope(() => {
       const f = useFormModel<Sample>({ defaultValues: () => ({ name: "bad" }), schema: {} });
@@ -122,7 +122,7 @@ describe("useFormAction（表单 × 写操作）", () => {
     expect(form.validation.hintOf("name")?.message).toBe("nope");
   });
 
-  it("后端字段错误自动落表单（fieldSink 内建接线）", async () => {
+  it("backend field errors land in form automatically (built-in fieldSink wiring)", async () => {
     const submit = vi.fn(async () => {
       throw fakeAppError({ code: "INVALID", domain: "validation", fieldErrors: { name: "taken" } });
     });
@@ -135,7 +135,7 @@ describe("useFormAction（表单 × 写操作）", () => {
     expect(form.validation.hints.name).toEqual([{ severity: "error", message: "taken", source: "backend" }]);
   });
 
-  it("reset 一并清表单与写状态", async () => {
+  it("reset clears both form and write state", async () => {
     const submit = vi.fn(async () => {
       throw fakeAppError({ code: "BOOM", domain: "business" });
     });
@@ -153,7 +153,7 @@ describe("useFormAction（表单 × 写操作）", () => {
     expect(form.dirty).toBe(false);
   });
 
-  it("提交在途的用户输入不会被成功回调当作已保存清稿", async () => {
+  it("user input during submit is not cleared as saved by success callback", async () => {
     stubLocalStorage();
     let release!: (value: string) => void;
     const submit = vi.fn(() => new Promise<string>(r => (release = r)));

@@ -37,7 +37,7 @@ function requiredRule(): FieldRule {
 const nameSchema = { name: [requiredRule()] };
 
 describe("injectFormValue", () => {
-  it("返回宿主 provide 的表单模型", () => {
+  it("returns the form model provided by the host", () => {
     const form = useFormModel<Sample>({ defaultValues: createSample });
     let seen: Sample | undefined;
     const child = defineComponent({
@@ -58,7 +58,7 @@ describe("injectFormValue", () => {
     expect(seen).toBe(form.value);
   });
 
-  it("宿主未 provide 时抛错，而非静默产出 undefined", () => {
+  it("throws without a host", () => {
     const orphan = defineComponent({
       setup() {
         injectFormValue<Sample>();
@@ -71,7 +71,7 @@ describe("injectFormValue", () => {
 });
 
 describe("useFormModel", () => {
-  it("初始化来自 defaultValues，reset 产出全新对象且不共享嵌套引用", () => {
+  it("initializes from defaultValues, reset creates a fresh object with no shared nested refs", () => {
     const form = useFormModel({ defaultValues: createSample });
     expect(form.value).toEqual({ name: "", tags: [] });
 
@@ -84,7 +84,7 @@ describe("useFormModel", () => {
     expect(form.value.tags).not.toBe(before);
   });
 
-  it("reset(values) 装载数据并更新默认态（重置与装载是同一件事）", () => {
+  it("reset(values) loads data and updates defaults (reset and load are the same)", () => {
     const form = useFormModel({ defaultValues: createSample });
     form.reset({ name: "loaded", tags: ["a"] });
     expect(form.value.name).toBe("loaded");
@@ -93,7 +93,7 @@ describe("useFormModel", () => {
     expect(form.value.name).toBe("loaded");
   });
 
-  it("dirty 为 compare 语义：改回原值即回到 pristine", async () => {
+  it("dirty uses compare semantics: reverting to the original value returns to pristine", async () => {
     const form = useFormModel({ defaultValues: createSample });
     expect(form.dirty).toBe(false);
 
@@ -108,7 +108,7 @@ describe("useFormModel", () => {
     expect(form.dirtyFields.size).toBe(0);
   });
 
-  it("markClean 把当前值设为基线", async () => {
+  it("markClean sets the current value as baseline", async () => {
     const form = useFormModel({ defaultValues: createSample });
     form.value.name = "edited";
     await nextTick();
@@ -119,7 +119,7 @@ describe("useFormModel", () => {
     expect(form.value.name).toBe("edited");
   });
 
-  it("keepDirty：覆盖 pristine 字段、保留脏字段，且脏字段仍为 dirty", async () => {
+  it("keepDirty: overwrites pristine fields, keeps dirty fields, dirty stays dirty", async () => {
     const form = useFormModel({ defaultValues: createSample });
     form.value.name = "user-edit";
     await nextTick();
@@ -133,7 +133,7 @@ describe("useFormModel", () => {
     expect(form.dirtyFields.has("tags")).toBe(false);
   });
 
-  it("validate 全量产出 hints，并据此判定 valid", () => {
+  it("validate produces all hints and determines valid from them", () => {
     const form = useFormModel({ defaultValues: createSample, validators: { change: nameSchema } });
     expect(form.validation.validate()).toBe(false);
     expect(form.validation.hints.name?.[0]?.severity).toBe("error");
@@ -144,7 +144,7 @@ describe("useFormModel", () => {
     expect(form.validation.valid).toBe(true);
   });
 
-  it("schema 等价于 change / submit 共用同一份规则", () => {
+  it("schema shares rules between change / submit", () => {
     const viaSchema = useFormModel({ defaultValues: createSample, schema: nameSchema });
     const viaValidators = useFormModel({
       defaultValues: createSample,
@@ -160,7 +160,7 @@ describe("useFormModel", () => {
     expect(viaSchema.validation.validate()).toBe(true);
   });
 
-  it("schema 也会挂早期校验（等同只给 change）", async () => {
+  it("schema also attaches early validation (same as change only)", async () => {
     vi.useFakeTimers();
     try {
       const form = useFormModel({ defaultValues: createSample, schema: nameSchema, debounce: 250 });
@@ -179,7 +179,7 @@ describe("useFormModel", () => {
     }
   });
 
-  it("动态 schema 新增字段后，新字段也挂早期校验", async () => {
+  it("dynamically added schema fields also attach early validation", async () => {
     vi.useFakeTimers();
     try {
       const schema = ref<Record<string, FieldRule[]>>({ name: [requiredRule()] });
@@ -203,7 +203,7 @@ describe("useFormModel", () => {
     }
   });
 
-  it("动态 schema 移除字段后，残留的 schema 错误不再挡住提交", async () => {
+  it("after dynamic schema removes a field, stale schema errors no longer block submit", async () => {
     vi.useFakeTimers();
     try {
       const schema = ref<Record<string, FieldRule[]>>({
@@ -230,7 +230,7 @@ describe("useFormModel", () => {
     }
   });
 
-  it("动态 schema 移除字段时保留 backend 来源的错误", async () => {
+  it("dynamic schema removal keeps backend-sourced errors", async () => {
     const schema = ref<Record<string, FieldRule[]>>({
       name: [requiredRule()],
       tags: [requiredRule()],
@@ -247,7 +247,7 @@ describe("useFormModel", () => {
     expect(form.validation.valid).toBe(false);
   });
 
-  it("validators 优先于 schema：submit 被覆盖后按覆盖规则判定", () => {
+  it("validators take precedence over schema: overridden submit uses override rules", () => {
     const lenient = { name: [{ required: false, validate: () => undefined }] };
     const viaSchemaOnly = useFormModel({ defaultValues: createSample, schema: nameSchema });
     const viaOverride = useFormModel({
@@ -260,7 +260,7 @@ describe("useFormModel", () => {
     expect(viaOverride.validation.validate()).toBe(true);
   });
 
-  it("validation.reset 只丢弃校验产出，不动数据", () => {
+  it("validation.reset discards validation output only, leaves data untouched", () => {
     const form = useFormModel({ defaultValues: createSample, validators: { change: nameSchema } });
     form.value.name = "keep-me";
     form.validation.validate();
@@ -273,7 +273,7 @@ describe("useFormModel", () => {
     expect(form.value.name).toBe("");
   });
 
-  it("reset 使校验产出随数据一并失效（派生随源失效）", () => {
+  it("reset clears validation", () => {
     const form = useFormModel({ defaultValues: createSample, validators: { change: nameSchema } });
     form.validation.validate();
     expect(form.validation.valid).toBe(false);
@@ -282,7 +282,7 @@ describe("useFormModel", () => {
     expect(form.validation.hints.name).toBeUndefined();
   });
 
-  it("report 按字段覆盖，未提及字段保持", () => {
+  it("report overrides per field, unmentioned fields stay", () => {
     const form = useFormModel({ defaultValues: createSample });
     form.validation.report({ name: [{ severity: "error", message: "a", source: "manual" }] });
     form.validation.report({ tags: [{ severity: "warning", message: "b", source: "manual" }] });
@@ -295,13 +295,13 @@ describe("useFormModel", () => {
     expect(form.validation.hints.tags?.[0]?.message).toBe("b");
   });
 
-  it("fieldSink 把后端字段错误转为 backend 来源的提示", () => {
+  it("fieldSink turns backend field errors into backend-sourced hints", () => {
     const form = useFormModel({ defaultValues: createSample });
     form.validation.fieldSink({ fieldErrors: { name: "taken" } } as never);
     expect(form.validation.hints.name).toEqual([{ severity: "error", message: "taken", source: "backend" }]);
   });
 
-  it("约束字段的后端错误在输入后自动清除", async () => {
+  it("backend errors on constrained fields clear on input", async () => {
     const form = useFormModel({ defaultValues: createSample });
     form.validation.fieldSink({ fieldErrors: { confirm: "mismatch" } } as never);
     expect(form.validation.hints.confirm?.[0]?.message).toBe("mismatch");
@@ -311,7 +311,7 @@ describe("useFormModel", () => {
     expect(form.validation.hints.confirm).toBeUndefined();
   });
 
-  it("reportErrors 清空某一来源时不抹掉 schema 错误", () => {
+  it("reportErrors clearing one source does not erase schema errors", () => {
     const form = useFormModel({ defaultValues: createSample, schema: nameSchema });
     expect(form.validation.validate()).toBe(false);
     expect(form.validation.hints.name?.[0]?.source).toBe("schema");
@@ -321,7 +321,7 @@ describe("useFormModel", () => {
     expect(form.validation.valid).toBe(false);
   });
 
-  it("constraints 支持跨字段约束（字段规则只见单值）", () => {
+  it("constraints support cross-field rules (field rules see single values)", () => {
     const matchConfirm: ConstraintRule<Sample> = {
       id: "match",
       validate: (data): FieldHints =>
@@ -339,7 +339,7 @@ describe("useFormModel", () => {
     expect(form.validation.validate()).toBe(true);
   });
 
-  it("constraint 误标 schema 来源时，动态字段移除仍保留该错误", async () => {
+  it("mislabeled constraint source keeps the error on dynamic field removal", async () => {
     const schema = ref<Record<string, FieldRule[]>>({
       name: [requiredRule()],
       tags: [],
@@ -363,7 +363,7 @@ describe("useFormModel", () => {
     expect(form.validation.valid).toBe(false);
   });
 
-  it("labels 单一声明：经 ctx.label 注入消息，未声明时回落字段名", () => {
+  it("single labels declaration: injects messages via ctx.label, falls back to field name", () => {
     const withLabels = useFormModel({
       defaultValues: createSample,
       validators: { change: nameSchema },
@@ -380,7 +380,7 @@ describe("useFormModel", () => {
     expect(without.validation.hints.name?.[0]?.message).toBe("required:name");
   });
 
-  it("早期校验：字段变更先清错，防抖后再单字段校验", async () => {
+  it("early validation: clears errors on change, validates the field after debounce", async () => {
     vi.useFakeTimers();
     try {
       const form = useFormModel({
@@ -403,7 +403,7 @@ describe("useFormModel", () => {
     }
   });
 
-  it("只给 submit 不给 change：输入时不校验，提交时才校验", async () => {
+  it("submit only: no validation on input, validates on submit", async () => {
     const form = useFormModel({
       defaultValues: createSample,
       validators: { submit: nameSchema },
@@ -422,7 +422,7 @@ describe("useFormModel", () => {
   });
 });
 
-it("加载不满足校验的已有值时不自动报红（加载不是用户编辑）", async () => {
+it("loading invalid existing values does not auto-flag errors (load is not user edit)", async () => {
   vi.useFakeTimers();
   try {
     const form = useFormModel({
@@ -439,7 +439,7 @@ it("加载不满足校验的已有值时不自动报红（加载不是用户编�
   }
 });
 
-it("reset 之后上一次编辑排队的校验不会落地（代次守卫）", async () => {
+it("queued validation from before reset does not land (generation guard)", async () => {
   vi.useFakeTimers();
   try {
     const form = useFormModel({
@@ -459,7 +459,7 @@ it("reset 之后上一次编辑排队的校验不会落地（代次守卫）", a
   }
 });
 
-it("作用域停止后无残留：排队中的防抖校验不落地", async () => {
+it("no residue after scope stops: queued debounced validation does not land", async () => {
   // useDebounceFn does not cancel pending timers on scope dispose: only the generation bump stops them.
   vi.useFakeTimers({ toFake: ["setTimeout", "clearTimeout"] });
   try {
@@ -497,7 +497,7 @@ it("作用域停止后无残留：排队中的防抖校验不落地", async () =
   }
 });
 
-it("reportErrors 声明扁平错误表：空值字段被清除，valid 随之变化", () => {
+it("reportErrors with flat error map: empty fields cleared, valid updates accordingly", () => {
   const form = useFormModel<Sample>({ defaultValues: createSample });
 
   form.validation.reportErrors({ name: "必填", tags: "" });
@@ -510,14 +510,14 @@ it("reportErrors 声明扁平错误表：空值字段被清除，valid 随之变
   expect(form.validation.valid).toBe(true);
 });
 
-it("fieldSink 复用 reportErrors，来源标记为 backend", () => {
+it("fieldSink reuses reportErrors, marks source as backend", () => {
   const form = useFormModel<Sample>({ defaultValues: createSample });
   form.validation.fieldSink({ fieldErrors: { name: "已存在" } } as never);
   expect(form.validation.hints.name).toEqual([{ severity: "error", message: "已存在", source: "backend" }]);
 });
 
 describe("topHint", () => {
-  it("按 error > warning > info 取最高优先级，同级取首条", () => {
+  it("takes highest priority error > warning > info, first one on ties", () => {
     expect(topHint(undefined)).toBeUndefined();
     expect(topHint([])).toBeUndefined();
     expect(
@@ -536,7 +536,7 @@ describe("topHint", () => {
   });
 });
 
-describe("markFieldClean（逐字段保存推进基线）", () => {
+describe("markFieldClean (per-field save advances baseline)", () => {
   interface Pair {
     title: string;
     desc: string;
@@ -544,7 +544,7 @@ describe("markFieldClean（逐字段保存推进基线）", () => {
 
   const createPair = () => useFormModel<Pair>({ defaultValues: () => ({ title: "", desc: "" }) });
 
-  it("只把该字段并入基线，其它字段保持脏、值不变", async () => {
+  it("only merges that field into baseline, other fields stay dirty with unchanged values", async () => {
     const form = createPair();
     form.value.title = "t";
     form.value.desc = "d";
@@ -558,21 +558,21 @@ describe("markFieldClean（逐字段保存推进基线）", () => {
     expect(form.dirty).toBe(true);
   });
 
-  it("同步重算 dirty：调用方紧接着就能据此判断能否清草稿", () => {
+  it("recomputes dirty synchronously: caller can immediately decide whether to clear the draft", () => {
     const form = createPair();
     form.value.title = "t";
     form.markFieldClean("title");
     expect(form.dirty).toBe(false);
   });
 
-  it("值未变时幂等，不制造脏标记", () => {
+  it("idempotent when value unchanged, no dirty mark", () => {
     const form = createPair();
     form.markFieldClean("title");
     expect(form.dirty).toBe(false);
     expect(form.dirtyFields.size).toBe(0);
   });
 
-  it("基线存深拷贝：后续就地修改数组仍会被判脏", async () => {
+  it("baseline stores deep copy: later in-place array edits are still detected as dirty", async () => {
     const form = useFormModel<{ tags: string[] }>({ defaultValues: () => ({ tags: [] }) });
     form.value.tags = ["a"];
     await nextTick();
@@ -585,12 +585,12 @@ describe("markFieldClean（逐字段保存推进基线）", () => {
   });
 });
 
-describe("isDirty（字段路径变更检测）", () => {
+describe("isDirty (field path change detection)", () => {
   interface Nested {
     sourceAttrs: { homeUrl?: string; repoId?: number };
   }
 
-  it("支持点路径：只点亮真正变更的嵌套字段", () => {
+  it("supports dot paths: only genuinely changed nested fields are marked", () => {
     const form = useFormModel<Nested>({
       defaultValues: () => ({ sourceAttrs: { homeUrl: "https://old", repoId: 1 } }),
       highlightChanged: true,
@@ -604,7 +604,7 @@ describe("isDirty（字段路径变更检测）", () => {
     expect(form.isDirty("sourceAttrs.repoId")).toBe(false);
   });
 
-  it("markFieldClean 后对应路径恢复干净", () => {
+  it("markFieldClean cleans the corresponding path", () => {
     const form = useFormModel<Nested>({
       defaultValues: () => ({ sourceAttrs: { homeUrl: "https://old", repoId: 1 } }),
     });
@@ -616,7 +616,7 @@ describe("isDirty（字段路径变更检测）", () => {
     expect(form.isDirty("sourceAttrs.homeUrl")).toBe(false);
   });
 
-  it("markFieldClean 支持嵌套路径，不误清同级字段", () => {
+  it("markFieldClean supports nested paths, does not clear sibling fields", () => {
     const form = useFormModel<Nested>({
       defaultValues: () => ({ sourceAttrs: { homeUrl: "https://old", repoId: 1 } }),
     });
@@ -630,13 +630,13 @@ describe("isDirty（字段路径变更检测）", () => {
   });
 });
 
-describe("normalize（字段值归一化）", () => {
+describe("normalize (field value normalization)", () => {
   interface OptionalText {
     description?: string | null;
     keepEmpty?: string;
   }
 
-  it("载入时归一：undefined / null / 空串都落到空串，且不产生脏标记", async () => {
+  it("normalizes on load: undefined / null / empty string all become empty string, no dirty mark", async () => {
     const form = useFormModel<OptionalText>({
       defaultValues: () => ({ description: undefined }),
       normalize: { description: emptyText },
@@ -652,7 +652,7 @@ describe("normalize（字段值归一化）", () => {
     expect(form.dirty).toBe(false);
   });
 
-  it("emptyTextToUndefined：PUT 语义字段归一到 undefined，由提交侧表达清空", async () => {
+  it("emptyTextToUndefined: PUT-semantic fields normalize to undefined, clearing expressed on submit", async () => {
     const form = useFormModel<OptionalText>({
       defaultValues: () => ({ description: undefined }),
       normalize: { description: emptyTextToUndefined },
@@ -668,7 +668,7 @@ describe("normalize（字段值归一化）", () => {
     expect(form.dirty).toBe(false);
   });
 
-  it("未声明字段保持严格比较", async () => {
+  it("undeclared fields use strict comparison", async () => {
     const form = useFormModel<OptionalText>({
       defaultValues: () => ({ description: undefined, keepEmpty: undefined }),
       normalize: { description: emptyText },
@@ -681,7 +681,7 @@ describe("normalize（字段值归一化）", () => {
     expect(form.dirty).toBe(true);
   });
 
-  it("嵌套字段声明：只归一声明的叶子", async () => {
+  it("nested field declaration: normalizes only declared leaves", async () => {
     interface Nested {
       sourceAttrs: { homeUrl?: string | null; repoId?: number };
     }

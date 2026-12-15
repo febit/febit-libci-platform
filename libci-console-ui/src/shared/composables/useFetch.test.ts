@@ -23,12 +23,12 @@ function withScope<T>(fn: () => T): T {
 
 const boom = fakeAppError({ code: "BOOM", message: "boom", severity: "error", channel: "notify" });
 
-describe("useFetch（读侧状态机）", () => {
+describe("useFetch (read state machine)", () => {
   beforeEach(() => {
     setupPinia();
   });
 
-  it("run 成功 → success 态 + lastData + error undefined", async () => {
+  it("successful run -> success state + lastData + error undefined", async () => {
     const factory = vi.fn(() => fromPromise(Promise.resolve([1, 2])));
     const { state, error, loading, lastData, run } = withScope(() => useFetch(factory));
     expect(state.value.kind).toBe("idle");
@@ -41,14 +41,14 @@ describe("useFetch（读侧状态机）", () => {
     expect(lastData.value).toEqual([1, 2]);
   });
 
-  it("空数组 → empty 态", async () => {
+  it("empty array -> empty state", async () => {
     const factory = vi.fn(() => fromPromise(Promise.resolve([])));
     const { state, run } = withScope(() => useFetch(factory));
     await run();
     expect(state.value).toEqual({ kind: "empty", data: [] });
   });
 
-  it("初始加载失败 → error 态（无旧数据），run 兑现 undefined 不抛", async () => {
+  it("initial load failure -> error state (no stale data), run resolves undefined without throwing", async () => {
     const factory = vi.fn(() => fromPromise(Promise.reject(boom)));
     const { state, error, loading, run } = withScope(() => useFetch(factory));
     const data = await run();
@@ -58,7 +58,7 @@ describe("useFetch（读侧状态机）", () => {
     expect(loading.value).toBe(false);
   });
 
-  it("刷新失败保留旧数据 → error 态携带 data", async () => {
+  it("refresh failure keeps stale data -> error state carries data", async () => {
     let shouldFail = false;
     const factory: SourceFactory<number[]> = () =>
       shouldFail ? fromPromise(Promise.reject(boom)) : fromPromise(Promise.resolve([1]));
@@ -71,7 +71,7 @@ describe("useFetch（读侧状态机）", () => {
     expect(state.value).toEqual({ kind: "error", error: boom, data: [1] });
   });
 
-  it("factory 同步抛错 → 落 error 态并兑现 undefined（不卡 loading、不产生未处理拒绝）", async () => {
+  it("sync factory throw -> error state and resolves undefined (no stuck loading, no unhandled rejection)", async () => {
     const factory = vi.fn<SourceFactory<number[]>>(() => {
       throw new Error("project not loaded");
     });
@@ -85,7 +85,7 @@ describe("useFetch（读侧状态机）", () => {
     expect(loading.value).toBe(false);
   });
 
-  it("新一轮 run 取代在途请求：上一轮 Promise 兑现 undefined 而非悬挂", async () => {
+  it("new run replaces in-flight request: previous promise resolves undefined, not hangs", async () => {
     const resolvers: ((v: number[]) => void)[] = [];
     const factory: SourceFactory<number[]> = () =>
       new SourceImpl<number[]>(() => new Promise<number[]>(resolve => resolvers.push(resolve)));
@@ -100,7 +100,7 @@ describe("useFetch（读侧状态机）", () => {
     await expect(second).resolves.toEqual([2]);
   });
 
-  it("scope 销毁后 run 不再发请求（防抖 reload 的迟到触发不写回已销毁状态）", async () => {
+  it("no requests after scope destruction (late debounced reload does not write to destroyed state)", async () => {
     const factory = vi.fn(() => fromPromise(Promise.resolve([1])));
     const scope = effectScope();
     let fetch!: FetchHandle<number[]>;
@@ -113,7 +113,7 @@ describe("useFetch（读侧状态机）", () => {
     expect(factory).not.toHaveBeenCalled();
   });
 
-  it("retry 复用 lastCtx", async () => {
+  it("retry reuses lastCtx", async () => {
     const factory = vi.fn<SourceFactory<number>>(ctx => fromPromise(Promise.resolve(ctx.page?.page ?? 0)));
     const { run, retry } = withScope(() => useFetch(factory));
     await run({ page: { page: 3, size: 20 } as Pageable });
@@ -122,7 +122,7 @@ describe("useFetch（读侧状态机）", () => {
     expect(factory.mock.calls[1]?.[0].page?.page).toBe(3);
   });
 
-  it("refreshOn 快捷形态：挂载即拉 + 数组源变化重拉", async () => {
+  it("refreshOn shorthand: fetches on mount + refetches on array source change", async () => {
     const a = ref(0);
     const b = ref(0);
     const factory = vi.fn(() => fromPromise(Promise.resolve([a.value, b.value])));
@@ -136,7 +136,7 @@ describe("useFetch（读侧状态机）", () => {
     expect(factory).toHaveBeenCalledTimes(2);
   });
 
-  it("refreshOn 对象形态 deep：深层对象属性变更也触发重拉", async () => {
+  it("refreshOn object form deep: deep property changes also refetch", async () => {
     const source = ref({ q: "" });
     const factory = vi.fn(() => fromPromise(Promise.resolve([source.value.q])));
     const { state } = withScope(() => useFetch(factory, { refreshOn: { sources: source, deep: true } }));
@@ -149,7 +149,7 @@ describe("useFetch（读侧状态机）", () => {
     expect(factory).toHaveBeenCalledTimes(2);
   });
 
-  it("refreshOn 对象形态 immediate:false：挂载不拉，仅源变化才拉", async () => {
+  it("refreshOn object form immediate:false: no fetch on mount, only on source change", async () => {
     const trigger = ref(0);
     const factory = vi.fn(() => fromPromise(Promise.resolve([1])));
     const { state } = withScope(() => useFetch(factory, { refreshOn: { sources: trigger, immediate: false } }));
@@ -162,7 +162,7 @@ describe("useFetch（读侧状态机）", () => {
     expect(factory).toHaveBeenCalledTimes(1);
   });
 
-  it("refreshOn 对象形态 enabled 守卫：条件不满足时跳过重拉", async () => {
+  it("refreshOn object form enabled guard: skips refetch when condition is false", async () => {
     const trigger = ref(0);
     let ready = false;
     const factory = vi.fn(() => fromPromise(Promise.resolve([1])));
@@ -182,12 +182,12 @@ describe("useFetch（读侧状态机）", () => {
   });
 });
 
-describe("useFetchView（首屏三态）", () => {
+describe("useFetchView (three initial states)", () => {
   beforeEach(() => {
     setupPinia();
   });
 
-  it("首屏在途 → loading，成功后关闭", async () => {
+  it("in-flight on first load -> loading, closes on success", async () => {
     let resolve!: (rows: number[]) => void;
     const factory: SourceFactory<number[]> = () =>
       new SourceImpl<number[]>(() => new Promise<number[]>(r => (resolve = r)));
@@ -206,7 +206,7 @@ describe("useFetchView（首屏三态）", () => {
     expect(view.failed.value).toBe(false);
   });
 
-  it("刷新失败保留旧数据 → 不翻回 failed，避免用错误态盖住可用快照", async () => {
+  it("refresh failure keeps stale data -> does not flip to failed, avoids covering usable snapshot", async () => {
     let shouldFail = false;
     const factory: SourceFactory<number[]> = () =>
       shouldFail ? fromPromise(Promise.reject(boom)) : fromPromise(Promise.resolve([1]));

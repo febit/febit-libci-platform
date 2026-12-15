@@ -166,8 +166,8 @@ afterEach(() => {
   document.getSelection()?.removeAllRanges();
 });
 
-describe("shared/trace/LcTraceLogViewer 整行选择（真实浏览器）", () => {
-  it("按下并拖过若干行：整行区间被选中，且不留原生选区", async () => {
+describe("shared/trace/LcTraceLogViewer row selection (real browser)", () => {
+  it("press and drag selects a row range, no native selection", async () => {
     const { host } = mountViewer();
     await settleLayout();
 
@@ -187,7 +187,7 @@ describe("shared/trace/LcTraceLogViewer 整行选择（真实浏览器）", () =
     expect(document.getSelection()?.isCollapsed ?? true).toBe(true);
   });
 
-  it("指针停在视口下缘：自动滚动继续扩展选区", async () => {
+  it("pointer at bottom edge auto-scrolls and extends selection", async () => {
     const { host, list } = mountViewer();
     await settleLayout();
 
@@ -210,7 +210,7 @@ describe("shared/trace/LcTraceLogViewer 整行选择（真实浏览器）", () =
     releasePress();
   });
 
-  it("选区是行号区间：锚点行滚走再滚回来，选中态还在", async () => {
+  it("selection is by row number: survives scroll away and back", async () => {
     const { host, list } = mountViewer();
     await settleLayout();
 
@@ -238,7 +238,7 @@ describe("shared/trace/LcTraceLogViewer 整行选择（真实浏览器）", () =
     expect(selectedKeys(host)).toHaveLength(to - from + 1);
   });
 
-  it("复制走选区：Ctrl+C 拿到整行文本", async () => {
+  it("copies whole selected rows on Ctrl+C", async () => {
     const { host } = mountViewer();
     await settleLayout();
 
@@ -256,7 +256,7 @@ describe("shared/trace/LcTraceLogViewer 整行选择（真实浏览器）", () =
     }
   });
 
-  it("拖动结束后追加日志不把视图拉回底部", async () => {
+  it("appended logs after drag do not scroll to bottom", async () => {
     const { host, list, source } = mountViewer();
     await settleLayout();
 
@@ -271,7 +271,7 @@ describe("shared/trace/LcTraceLogViewer 整行选择（真实浏览器）", () =
     expect(list.scrollTop).toBe(pinned);
   });
 
-  it("弹性位移只走内容的 transform：视口与滚动几何不受影响", async () => {
+  it("elastic transform affects content only, not viewport geometry", async () => {
     const { host, list, requests } = mountViewer({ hangOlder: true });
     await settleLayout();
 
@@ -310,7 +310,7 @@ describe("shared/trace/LcTraceLogViewer 整行选择（真实浏览器）", () =
   });
 });
 
-describe("shared/trace/LcTraceLogViewer 长行预览（真实浏览器）", () => {
+describe("shared/trace/LcTraceLogViewer long-line preview (real browser)", () => {
   const PEEK = ".libci-trace-log-viewer__peek";
 
   /** Longer than the preview delay plus a frame, short enough to keep the suite quick. */
@@ -327,7 +327,7 @@ describe("shared/trace/LcTraceLogViewer 长行预览（真实浏览器）", () =
     return row;
   }
 
-  it("悬停被裁剪的行浮出完整文本，滚动即收起", async () => {
+  it("hover shows full clipped text, scroll closes it", async () => {
     const { host, list } = mountViewer({ longLines: true });
     await settleLayout();
 
@@ -353,7 +353,7 @@ describe("shared/trace/LcTraceLogViewer 长行预览（真实浏览器）", () =
     expect(host.querySelector(PEEK)).toBeNull();
   });
 
-  it("短行不浮出预览", async () => {
+  it("short rows show no preview", async () => {
     const { host } = mountViewer();
     await settleLayout();
 
@@ -363,7 +363,7 @@ describe("shared/trace/LcTraceLogViewer 长行预览（真实浏览器）", () =
   });
 });
 
-describe("shared/trace/LcTraceLogViewer 下拉弹性（真实浏览器）", () => {
+describe("shared/trace/LcTraceLogViewer pull-down elastic (real browser)", () => {
   function content(host: HTMLElement): HTMLElement {
     const el = host.querySelector<HTMLElement>(".v-vl-items");
     if (!el) {
@@ -382,7 +382,7 @@ describe("shared/trace/LcTraceLogViewer 下拉弹性（真实浏览器）", () =
     return new Promise(resolve => setTimeout(resolve, ms));
   }
 
-  it("日志短到不产生滚动时，上拉依然拉伸并回弹", async () => {
+  it("pull-up still stretches and bounces without scroll", async () => {
     // No scroll event ever fires here, so the gesture cannot rely on one to get bound.
     const { host, list } = mountViewer({ lines: 5 });
     await settleLayout();
@@ -402,7 +402,7 @@ describe("shared/trace/LcTraceLogViewer 下拉弹性（真实浏览器）", () =
     expect(content(host).style.transition).toBe("");
   });
 
-  it("到达末尾后继续下滚反向拉伸并回弹", async () => {
+  it("over-scroll at end stretches the other way and bounces", async () => {
     const { host, list } = mountViewer({ finished: true });
     await settleLayout();
 
@@ -418,7 +418,7 @@ describe("shared/trace/LcTraceLogViewer 下拉弹性（真实浏览器）", () =
     expect(content(host).style.transform).toBe("translateY(0px)");
   });
 
-  it("回弹途中按下：行选择照常生效，回弹自行收尾", async () => {
+  it("press during bounce still selects rows, bounce completes", async () => {
     const { host, list } = mountViewer({ lines: 40 });
     await settleLayout();
 

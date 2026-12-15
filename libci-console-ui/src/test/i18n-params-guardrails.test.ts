@@ -206,27 +206,27 @@ function scan(): { files: number; sites: CallSite[] } {
   return { files: files.length, sites };
 }
 
-describe("i18n 参数对账护栏", () => {
+describe("i18n parameter guardrails", () => {
   const zh = messagesOf("zh-CN");
   const en = messagesOf("en-US");
   const result = scan();
   const resolved = result.sites.filter(site => zh.has(site.key) && site.params !== null);
 
-  it("缺参数：词条有占位符，调用却没传", () => {
+  it("missing params for placeholders", () => {
     const stray = resolved
       .filter(site => site.params!.length === 0 && placeholders(zh.get(site.key)!).size > 0)
       .map(site => `${site.at} → ${site.key} 需要 ${[...placeholders(zh.get(site.key)!)].join(", ")}`);
     expect(stray, `占位符没有值可填，文案会缺一块或漏出 {token}：\n${stray.join("\n")}`).toEqual([]);
   });
 
-  it("多参数：调用传了词条没有的槽位（值被静默丢弃）", () => {
+  it("extra params with no placeholders", () => {
     const stray = resolved
       .filter(site => placeholders(zh.get(site.key)!).size === 0 && site.params!.length > 0)
       .map(site => `${site.at} → ${site.key} 多传 [${site.params!.join(", ")}]`);
     expect(stray, `参数被丢弃，用户看不到这个值：\n${stray.join("\n")}`).toEqual([]);
   });
 
-  it("参数名与占位符名逐一对得上", () => {
+  it("param names match placeholders", () => {
     const stray: string[] = [];
     for (const site of resolved) {
       const need = placeholders(zh.get(site.key)!);
@@ -243,7 +243,7 @@ describe("i18n 参数对账护栏", () => {
     expect(stray, `参数名对不上占位符：\n${stray.join("\n")}`).toEqual([]);
   });
 
-  it("同一词条的 zh / en 占位符集合一致（译文不得丢槽位）", () => {
+  it("zh and en placeholders match", () => {
     const stray: string[] = [];
     for (const [key, message] of zh) {
       const translated = en.get(key);
@@ -259,7 +259,7 @@ describe("i18n 参数对账护栏", () => {
     expect(stray, `两个语言的占位符不一致，切换语言会丢值：\n${stray.join("\n")}`).toEqual([]);
   });
 
-  it("覆盖率自检：扫描器解析到大量字面量调用（防止静默失效）", () => {
+  it("scan parses many literal calls", () => {
     expect(result.files).toBeGreaterThan(100);
     expect(resolved.length).toBeGreaterThan(300);
     expect(en.size).toBeGreaterThan(1000);

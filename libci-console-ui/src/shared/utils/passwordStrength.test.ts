@@ -7,14 +7,14 @@ import { describe, expect, it } from "vitest";
 import { evaluatePasswordStrength } from "./passwordStrength";
 
 describe("evaluatePasswordStrength", () => {
-  it("空串判最弱，提示长度与字符种类", () => {
+  it("empty string is very weak", () => {
     expect(evaluatePasswordStrength("")).toEqual({
       level: "veryWeak",
       suggestions: ["tooShort", "addVariety"],
     });
   });
 
-  it("常见密码与含常见片段的口令判最弱", () => {
+  it("common passwords score very weak", () => {
     expect(evaluatePasswordStrength("password")).toEqual({
       level: "veryWeak",
       suggestions: ["avoidCommon", "addVariety"],
@@ -25,14 +25,14 @@ describe("evaluatePasswordStrength", () => {
     });
   });
 
-  it("长度不足判最弱", () => {
+  it("short password is very weak", () => {
     expect(evaluatePasswordStrength("Xk7mQ2p")).toEqual({
       level: "veryWeak",
       suggestions: ["tooShort"],
     });
   });
 
-  it("连续与键盘序列被降级", () => {
+  it("sequences and keyboard walks are penalized", () => {
     expect(evaluatePasswordStrength("3456789")).toEqual({
       level: "veryWeak",
       suggestions: ["tooShort", "avoidSequence"],
@@ -43,7 +43,7 @@ describe("evaluatePasswordStrength", () => {
     });
   });
 
-  it("重复字符与重复片段被降级", () => {
+  it("repeated chars/fragments are penalized", () => {
     expect(evaluatePasswordStrength("aaaaaaaaaa")).toEqual({
       level: "veryWeak",
       suggestions: ["avoidRepeat", "addVariety"],
@@ -54,7 +54,7 @@ describe("evaluatePasswordStrength", () => {
     });
   });
 
-  it("包含用户名等个人信息被降级", () => {
+  it("personal info is penalized", () => {
     expect(evaluatePasswordStrength("admin2026", ["admin"])).toEqual({
       level: "veryWeak",
       suggestions: ["avoidPersonal", "addVariety"],
@@ -63,7 +63,7 @@ describe("evaluatePasswordStrength", () => {
     expect(evaluatePasswordStrength("Xk7mQ2pLr", ["ab"]).level).toBe("fair");
   });
 
-  it("长度与字符种类递进：weak / fair / strong", () => {
+  it("length and variety progress: weak / fair / strong", () => {
     expect(evaluatePasswordStrength("mfx7q2plr").level).toBe("weak");
     expect(evaluatePasswordStrength("mfx7q2plr").suggestions).toEqual(["addVariety"]);
     expect(evaluatePasswordStrength("Xk7mQ2pLr").level).toBe("fair");
@@ -71,14 +71,14 @@ describe("evaluatePasswordStrength", () => {
     expect(evaluatePasswordStrength("Tr0ub4dor&3xyz")).toEqual({ level: "strong", suggestions: [] });
   });
 
-  it("长口令短语判强（长度优先于字符种类）", () => {
+  it("long passphrase is strong", () => {
     expect(evaluatePasswordStrength("correct horse battery staple")).toEqual({
       level: "strong",
       suggestions: [],
     });
   });
 
-  it("建议按优先级取前两条，不做清单", () => {
+  it("suggestions cap at two", () => {
     const result = evaluatePasswordStrength("111111");
     expect(result.level).toBe("veryWeak");
     expect(result.suggestions).toEqual(["tooShort", "avoidCommon"]);

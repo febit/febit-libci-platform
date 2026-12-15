@@ -55,7 +55,8 @@ vi.mock("@/shared/composables/useFetch", () => ({
   },
 }));
 
-vi.mock("@/shared/composables/useFeedback", () => ({
+vi.mock("@/shared/composables/useFeedback", async importOriginal => ({
+  ...(await importOriginal<typeof import("@/shared/composables/useFeedback")>()),
   useFeedback: () => ({ message: messageMock, modal: modalMock }),
 }));
 

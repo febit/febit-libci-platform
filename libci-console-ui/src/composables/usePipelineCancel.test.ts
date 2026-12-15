@@ -20,7 +20,8 @@ vi.mock("vue-i18n", async importOriginal => ({
   ...(await importOriginal<typeof import("vue-i18n")>()),
   useI18n: () => ({ global: { t: mocks.t } }),
 }));
-vi.mock("@/shared/composables/useFeedback", () => ({
+vi.mock("@/shared/composables/useFeedback", async importOriginal => ({
+  ...(await importOriginal<typeof import("@/shared/composables/useFeedback")>()),
   useFeedback: () => ({ modal: mocks.modal }),
 }));
 vi.mock("@/domain/error-code", () => ({
@@ -34,7 +35,7 @@ describe("composables/usePipelineCancel", () => {
     mocks.modal.mockReset().mockResolvedValue(true);
   });
 
-  it("普通取消成功：直接返回，不弹二次确认", async () => {
+  it("normal cancel returns without confirmation", async () => {
     const { cancel } = usePipelineCancel();
     await cancel(1);
 
@@ -43,7 +44,7 @@ describe("composables/usePipelineCancel", () => {
     expect(mocks.cancelOrphan).not.toHaveBeenCalled();
   });
 
-  it("非 missing 错误原样抛出，不弹二次确认", async () => {
+  it("non-missing error rethrows without confirmation", async () => {
     const err = new Error("network down");
     mocks.cancel.mockRejectedValue(err);
     const { cancel } = usePipelineCancel();
@@ -53,7 +54,7 @@ describe("composables/usePipelineCancel", () => {
     expect(mocks.cancelOrphan).not.toHaveBeenCalled();
   });
 
-  it("missing 且用户拒绝：不发强制取消", async () => {
+  it("missing and user declines: skips force cancel", async () => {
     mocks.cancel.mockRejectedValue({ code: "RUNTIME_STATE_MISSING" });
     mocks.modal.mockResolvedValue(false);
     const { cancel } = usePipelineCancel();
@@ -64,7 +65,7 @@ describe("composables/usePipelineCancel", () => {
     expect(mocks.cancelOrphan).not.toHaveBeenCalled();
   });
 
-  it("missing 且用户确认：走强制取消", async () => {
+  it("missing and user confirms: runs force cancel", async () => {
     mocks.cancel.mockRejectedValue({ code: "RUNTIME_STATE_MISSING" });
     mocks.modal.mockResolvedValue(true);
     const { cancel } = usePipelineCancel();

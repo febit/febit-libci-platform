@@ -133,7 +133,7 @@ describe("domain/enums ENUMS registry", () => {
     expect(ENUMS.runnerMaintenance.LOCKED.color).not.toBe(ENUMS.runnerMaintenance.DISABLED.color);
   });
 
-  it("pipelineStatus 覆盖全部 PipelineStatus", () => {
+  it("pipelineStatus covers all PipelineStatus", () => {
     const all: PipelineStatus[] = [
       "created",
       "running",
@@ -146,7 +146,7 @@ describe("domain/enums ENUMS registry", () => {
     expect(Object.keys(ENUMS.pipelineStatus).sort()).toEqual([...all].sort());
   });
 
-  it("执行状态图标表（PIPELINE_STATUS_ICON）只覆盖已定义的流水线/作业状态", () => {
+  it("covers only defined pipeline/job statuses in PIPELINE_STATUS_ICON", () => {
     const keys = Object.keys(PIPELINE_STATUS_ICON);
     expect(keys.every(k => k in ENUMS.pipelineStatus || k in ENUMS.jobAttemptStatus)).toBe(true);
     expect(keys.every(k => PIPELINE_STATUS_ICON[k as keyof typeof PIPELINE_STATUS_ICON] !== undefined)).toBe(true);

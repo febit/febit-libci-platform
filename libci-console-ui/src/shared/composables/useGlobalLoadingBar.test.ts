@@ -7,8 +7,8 @@ import type { LoadingBarApi } from "naive-ui";
 import { describe, expect, it, vi } from "vitest";
 import { registerGlobalLoadingBar, useGlobalLoadingBar } from "./useGlobalLoadingBar";
 
-describe("useGlobalLoadingBar（模块级单例 + 降级）", () => {
-  it("未注册时返回 noop 实现，方法可调用不抛错", () => {
+describe("useGlobalLoadingBar (module singleton + fallback)", () => {
+  it("returns noop implementation when unregistered, methods callable without throwing", () => {
     const bar = useGlobalLoadingBar();
     expect(() => {
       bar.start();
@@ -17,7 +17,7 @@ describe("useGlobalLoadingBar（模块级单例 + 降级）", () => {
     }).not.toThrow();
   });
 
-  it("注册自定义实例后返回该实例", () => {
+  it("returns the custom instance after registration", () => {
     const startFn = vi.fn();
     const fake = {
       start: startFn,

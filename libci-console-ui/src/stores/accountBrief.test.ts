@@ -15,23 +15,23 @@ vi.mock("@/api", () => ({
 
 const briefs = vi.mocked(AccountsApi.briefs);
 
-describe("stores/accountBrief ensure 缓存/去重算法", () => {
+describe("stores/accountBrief ensure cache/dedupe", () => {
   beforeEach(() => {
     setupPinia();
     briefs.mockReset();
   });
 
-  it("空 id 列表 → 不发请求", async () => {
+  it("empty id list -> no request", async () => {
     await useAccountBriefStore().ensure([]);
     expect(briefs).not.toHaveBeenCalled();
   });
 
-  it("含 null / undefined → 跳过且不发请求", async () => {
+  it("null / undefined -> skipped, no request", async () => {
     await useAccountBriefStore().ensure([null, undefined] as unknown as number[]);
     expect(briefs).not.toHaveBeenCalled();
   });
 
-  it("重复 id 去重 → 仅请求一次且 body.ids 升序去重", async () => {
+  it("duplicate ids -> one request, sorted unique body.ids", async () => {
     briefs.mockResolvedValue([{ id: 1 }, { id: 2 }] as unknown as AccountPublicVO[]);
     await useAccountBriefStore().ensure([1, 1, 2, 2]);
     expect(briefs).toHaveBeenCalledOnce();
@@ -40,7 +40,7 @@ describe("stores/accountBrief ensure 缓存/去重算法", () => {
     expect(useAccountBriefStore().byId(2)).toEqual({ id: 2 });
   });
 
-  it("缺失标记：返回中不含的 id 记为 missing，后续 ensure 不再请求", async () => {
+  it("missing ids are cached, no refetch", async () => {
     briefs.mockResolvedValue([{ id: 1 }] as unknown as AccountPublicVO[]);
     const store = useAccountBriefStore();
     await store.ensure([1, 2]);
@@ -51,7 +51,7 @@ describe("stores/accountBrief ensure 缓存/去重算法", () => {
     expect(briefs).toHaveBeenCalledOnce();
   });
 
-  it("缺失记录 60s 后过期，可再次请求并命中", async () => {
+  it("missing records expire after 60s", async () => {
     vi.useFakeTimers();
     try {
       briefs.mockResolvedValueOnce([] as unknown as AccountPublicVO[]);
@@ -70,7 +70,7 @@ describe("stores/accountBrief ensure 缓存/去重算法", () => {
     }
   });
 
-  it("invalidate 立即清除缺失记录（账号刚被创建）", async () => {
+  it("invalidate clears missing records", async () => {
     briefs.mockResolvedValue([] as unknown as AccountPublicVO[]);
     const store = useAccountBriefStore();
 
@@ -82,7 +82,7 @@ describe("stores/accountBrief ensure 缓存/去重算法", () => {
     expect(briefs).toHaveBeenCalledTimes(2);
   });
 
-  it("inflight 合并：并发 ensure 同批 id 仅发一次请求", async () => {
+  it("concurrent ensure for same ids -> one request", async () => {
     let release!: () => void;
     briefs.mockImplementation(
       () =>
@@ -98,7 +98,7 @@ describe("stores/accountBrief ensure 缓存/去重算法", () => {
     expect(briefs).toHaveBeenCalledOnce();
   });
 
-  it("seed 预置 → 命中缓存，不触发请求；缓存命中后也不重复请求", async () => {
+  it("seed populates cache, no request", async () => {
     const store = useAccountBriefStore();
     store.seed({ id: 9, username: "seeded" } as AccountPublicVO);
     await store.ensure([9]);
@@ -106,7 +106,7 @@ describe("stores/accountBrief ensure 缓存/去重算法", () => {
     expect(store.byId(9)).toEqual({ id: 9, username: "seeded" });
   });
 
-  it("缓存命中 → 不重复请求", async () => {
+  it("cache hit -> no request", async () => {
     briefs.mockResolvedValue([{ id: 1 }] as AccountPublicVO[]);
     const store = useAccountBriefStore();
     await store.ensure([1]);

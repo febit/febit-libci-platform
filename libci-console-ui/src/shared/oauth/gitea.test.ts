@@ -18,10 +18,10 @@ import {
 } from "@/shared/oauth/gitea";
 
 // BroadcastChannel reaches every same-origin tab: only this tab's in-flight state is accepted.
-describe("shared/oauth/gitea 跨标签回传归属判定", () => {
+describe("shared/oauth/gitea cross-tab callback ownership", () => {
   const envelope = { type: "gitea-oauth-code", state: "s-1", code: "c-1" };
 
-  it("合法信封才算回传消息", () => {
+  it("only valid envelope counts as callback", () => {
     expect(isGiteaOAuthHandoff(envelope)).toBe(true);
     expect(isGiteaOAuthHandoff(null)).toBe(false);
     expect(isGiteaOAuthHandoff("x")).toBe(false);
@@ -29,15 +29,15 @@ describe("shared/oauth/gitea 跨标签回传归属判定", () => {
     expect(isGiteaOAuthHandoff({ type: "gitea-oauth-code", state: "s" })).toBe(false);
   });
 
-  it("state 与本页在飞流程一致 → 认领", () => {
+  it("state matching this page's pending flow -> claimed", () => {
     expect(isOwnGiteaHandoff(envelope, "s-1")).toBe(true);
   });
 
-  it("别的标签页 / 别的流程的 state → 丢弃", () => {
+  it("state from another tab / flow -> discarded", () => {
     expect(isOwnGiteaHandoff(envelope, "s-2")).toBe(false);
   });
 
-  it("本页无在飞流程 → 丢弃（避免陈旧/伪造消息完成置换）", () => {
+  it("no pending flow -> discarded (avoids stale/forged message completing exchange)", () => {
     expect(isOwnGiteaHandoff(envelope, null)).toBe(false);
   });
 });
@@ -48,12 +48,12 @@ describe("shared/oauth/gitea generatePkce", () => {
     vi.unstubAllGlobals();
   });
 
-  it("无 crypto.subtle（非安全上下文）→ 抛 OAUTH_INSECURE_CONTEXT", async () => {
+  it("no crypto.subtle (insecure context) -> throws OAUTH_INSECURE_CONTEXT", async () => {
     vi.stubGlobal("crypto", { getRandomValues: (b: Uint8Array) => b });
     await expect(generatePkce()).rejects.toMatchObject({ code: "OAUTH_INSECURE_CONTEXT" });
   });
 
-  it("安全上下文可用 → 产出 state / code_verifier / code_challenge(S256)", async () => {
+  it("secure context -> produces state / code_verifier / code_challenge(S256)", async () => {
     vi.stubGlobal("crypto", {
       getRandomValues: (b: Uint8Array) => b,
       subtle: { digest: async () => new Uint8Array(32).buffer },
@@ -68,13 +68,13 @@ describe("shared/oauth/gitea generatePkce", () => {
 });
 
 describe("shared/oauth/gitea appendPkceParams", () => {
-  it("追加 state 与 code_challenge，并兜底补 code_challenge_method", () => {
+  it("appends state and code_challenge, fills code_challenge_method if missing", () => {
     expect(appendPkceParams("https://gitea.test/login/oauth/authorize?response_type=code", "st/1", "ch+2")).toBe(
       "https://gitea.test/login/oauth/authorize?response_type=code&state=st%2F1&code_challenge=ch%2B2&code_challenge_method=S256",
     );
   });
 
-  it("后端已带 code_challenge_method 时不重复追加", () => {
+  it("does not duplicate code_challenge_method when backend already set it", () => {
     const url = appendPkceParams(
       "https://gitea.test/login/oauth/authorize?response_type=code&code_challenge_method=S256",
       "s",
@@ -85,19 +85,19 @@ describe("shared/oauth/gitea appendPkceParams", () => {
     );
   });
 
-  it("无 query 时以 ? 起始", () => {
+  it("starts with ? when no query", () => {
     expect(appendPkceParams("https://gitea.test/login/oauth/authorize", "s", "c")).toBe(
       "https://gitea.test/login/oauth/authorize?state=s&code_challenge=c&code_challenge_method=S256",
     );
   });
 });
 
-describe("shared/oauth/gitea 委托令牌落库", () => {
+describe("shared/oauth/gitea token persistence", () => {
   afterEach(() => {
     clearDelegateToken("inst-1");
   });
 
-  it("由置换响应补 obtainedAt 后可按实例读回", () => {
+  it("adds obtainedAt from exchange response, readable per instance", () => {
     saveDelegateTokenFromOAuth("inst-1", { accessToken: "t-1", expiresIn: 3600, scope: "write:repository" });
     const stored = loadDelegateToken("inst-1");
     expect(stored?.accessToken).toBe("t-1");
@@ -106,40 +106,40 @@ describe("shared/oauth/gitea 委托令牌落库", () => {
     expect(typeof stored?.obtainedAt).toBe("number");
   });
 
-  it("响应缺 scope 时不落库并回报 scope-missing（与 restore() 同一判据）", () => {
+  it("missing scope -> not persisted, reports scope-missing (same check as restore())", () => {
     expect(saveDelegateTokenFromOAuth("inst-1", { accessToken: "t-2" })).toBe("scope-missing");
     expect(loadDelegateToken("inst-1")).toBeNull();
   });
 
-  it("合格令牌落库并回报 null", () => {
+  it("valid token persisted, returns null", () => {
     expect(saveDelegateTokenFromOAuth("inst-1", { accessToken: "t-3", scope: "write:repository" })).toBeNull();
     expect(loadDelegateToken("inst-1")?.accessToken).toBe("t-3");
   });
 });
 
-describe("shared/oauth/gitea 委托令牌可用性", () => {
+describe("shared/oauth/gitea token usability", () => {
   const now = 1_000_000_000_000;
   const base = { accessToken: "t", scope: "write:repository", obtainedAt: now };
 
-  it("scope 覆盖且未过期 → 可用", () => {
+  it("scope covered and not expired -> usable", () => {
     const token = { ...base, expiresIn: 3600 };
     expect(isDelegateTokenExpired(token, now)).toBe(false);
     expect(isDelegateTokenUsable(token, "write:repository", now)).toBe(true);
   });
 
-  it("已过期（含 60s 余量）→ 不可用", () => {
+  it("expired (incl. 60s margin) -> not usable", () => {
     const token = { ...base, expiresIn: 60 };
     expect(isDelegateTokenExpired(token, now)).toBe(true);
     expect(isDelegateTokenUsable(token, "write:repository", now)).toBe(false);
   });
 
-  it("未声明有效期（Gitea 未配置过期时间）→ 视为长期有效", () => {
+  it("no expiry declared (Gitea not configured) -> treated as long-lived", () => {
     expect(isDelegateTokenExpired(base, now)).toBe(false);
     expect(isDelegateTokenExpired({ ...base, expiresIn: 0 }, now)).toBe(false);
     expect(isDelegateTokenUsable(base, "write:repository", now)).toBe(true);
   });
 
-  it("scope 不足 → 不可用", () => {
+  it("insufficient scope -> not usable", () => {
     const token = { ...base, expiresIn: 3600, scope: "read:repository" };
     expect(isDelegateTokenUsable(token, "write:repository", now)).toBe(false);
   });

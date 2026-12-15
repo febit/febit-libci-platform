@@ -138,15 +138,15 @@ function forbiddenPackageImports(code: string): Array<{ path: string; line: numb
   return found;
 }
 
-describe("分层依赖护栏", () => {
+describe("layer dependency guardrails", () => {
   const files = walkSource({ include: /\.(?:ts|vue)$/ });
 
-  it("扫描覆盖率自检：范围覆盖整个 src（防 walk 根写错后护栏静默失效）", () => {
+  it("scan covers all of src", () => {
     expect(files.length).toBeGreaterThan(400);
     expect(files.some(file => relPath(file) === "components/ui/ActionButton.vue")).toBe(true);
   });
 
-  it("覆盖率自检：vue 值导入与图标包能命中，type-only 导入不命中", () => {
+  it("scan detects value imports but not type-only", () => {
     expect(forbiddenPackageImports("import { h } from 'vue';").map(hit => hit.path)).toEqual(["vue"]);
     expect(forbiddenPackageImports("import Icon from '~icons/lucide/check';").map(hit => hit.path)).toEqual([
       "~icons/lucide/check",
@@ -154,7 +154,7 @@ describe("分层依赖护栏", () => {
     expect(forbiddenPackageImports("import type { Component } from 'vue';")).toEqual([]);
   });
 
-  it("下层不得引用上层，基础设施不得引用任何业务目录", () => {
+  it("lower layers do not import upper layers", () => {
     const violations: string[] = [];
 
     for (const file of files) {
@@ -189,7 +189,7 @@ describe("分层依赖护栏", () => {
   // These two are dual-mode: they also serve admin/other-project hosts, so an explicit id is their contract.
   const MULTI_SCOPE_COMPONENTS = new Set(["MemberInviteDrawer", "RunnerTable"]);
 
-  it("当前项目门面：只服务当前项目的组件不得经 prop 收 projectId", () => {
+  it("current-project components take no projectId prop", () => {
     const currentOnly = [
       "views/project/components/GitRepoQuickLinkDrawer.vue",
       "components/drawer/MemberEditDrawer.vue",
@@ -207,7 +207,7 @@ describe("分层依赖护栏", () => {
     ).toEqual([]);
   });
 
-  it("当前项目页面不得向只服务当前项目的组件透传 project-id", () => {
+  it("current-project pages pass no project-id", () => {
     const violations: string[] = [];
     for (const file of walkSource({ include: /\.vue$/ })) {
       const rel = relPath(file);
@@ -225,7 +225,7 @@ describe("分层依赖护栏", () => {
     expect(violations, `当前项目 id 经门面自取，宿主不得透传：\n${violations.join("\n")}`).toEqual([]);
   });
 
-  it("domain 层不得直接依赖 Vue 运行时或图标组件包", () => {
+  it("domain layer imports no Vue runtime or icon packages", () => {
     const violations: string[] = [];
 
     for (const file of files) {

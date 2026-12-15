@@ -44,37 +44,37 @@ function mountSearch(props: Record<string, unknown> = {}) {
 
 const attrsOf = (w: ReturnType<typeof mountSearch>) => w.find(".stub-input").attributes();
 
-describe("shared/components/ui/KeywordsSearch（关键词搜索框）", () => {
-  it("未传 placeholder → 回落内置词条", () => {
+describe("shared/components/ui/KeywordsSearch (keywords search)", () => {
+  it("no placeholder -> uses built-in text", () => {
     expect(attrsOf(mountSearch())["data-placeholder"]).toBe("T:cmp.keywordSearch.placeholder");
   });
 
-  it("自定义 placeholder 优先", () => {
+  it("custom placeholder takes priority", () => {
     expect(attrsOf(mountSearch({ placeholder: "搜索集成" }))["data-placeholder"]).toBe("搜索集成");
   });
 
-  it("默认宽度为 control-lg，可由 width 覆盖", () => {
+  it("default width control-lg, overridable by width", () => {
     expect(attrsOf(mountSearch())["data-width"]).toBe("var(--control-lg)");
     expect(attrsOf(mountSearch({ width: "100%" }))["data-width"]).toBe("100%");
   });
 
-  it("默认可清空，clearable=false 时关闭", () => {
+  it("clearable by default, off with clearable=false", () => {
     expect(attrsOf(mountSearch())["data-clearable"]).toBe("true");
     expect(attrsOf(mountSearch({ clearable: false }))["data-clearable"]).toBe("false");
   });
 
-  it("size / disabled 透传 NInput", () => {
+  it("passes size / disabled to NInput", () => {
     const attrs = attrsOf(mountSearch({ size: "small", disabled: true }));
     expect(attrs["data-size"]).toBe("small");
     expect(attrs["data-disabled"]).toBe("true");
   });
 
-  it("初始值落到 NInput 的 value", () => {
+  it("initial value goes to NInput value", () => {
     expect(attrsOf(mountSearch({ modelValue: "libci" }))["data-value"]).toBe("libci");
   });
 
   // Write-back check via a real parent + v-model: wrapper.emitted() is unavailable here.
-  it("输入经 v-model 回写父级", async () => {
+  it("input writes back via v-model", async () => {
     const keyword = ref("");
     const Host = defineComponent({
       setup() {

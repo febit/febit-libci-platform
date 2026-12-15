@@ -31,7 +31,7 @@ describe("logger", () => {
     vi.unstubAllEnvs();
   });
 
-  it("带模块前缀输出，错误对象作为末参原样透传", () => {
+  it("adds module prefix, passes error object through", () => {
     const { logger } = mod;
     const err = new Error("boom");
     logger.warn("mod", "load failed", err);

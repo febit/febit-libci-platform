@@ -62,7 +62,7 @@ function layout(key: string, section: Rect, head: Rect): void {
   stubRect(first, head);
 }
 
-describe("composables/useSectionScrollSpy（吸顶判定）", () => {
+describe("composables/useSectionScrollSpy (sticky detection)", () => {
   const holder: { spy: Spy | null } = { spy: null };
   let wrapper: VueWrapper | null = null;
 
@@ -91,7 +91,7 @@ describe("composables/useSectionScrollSpy（吸顶判定）", () => {
     holder.spy = null;
   });
 
-  it("未滚动：区块顶在容器顶之下，无区块吸顶", async () => {
+  it("no scroll: section tops below container top, nothing sticky", async () => {
     layout("a", { top: 0, bottom: 400 }, { top: 8, bottom: 40 });
     layout("b", { top: 500, bottom: 900 }, { top: 508, bottom: 540 });
 
@@ -100,7 +100,7 @@ describe("composables/useSectionScrollSpy（吸顶判定）", () => {
     expect(spyOf().stuckSection.value).toBeNull();
   });
 
-  it("区块顶越过容器顶：该区块视为吸顶", async () => {
+  it("section top crosses container top: section becomes sticky", async () => {
     layout("a", { top: -100, bottom: 300 }, { top: -92, bottom: -60 });
     layout("b", { top: 400, bottom: 800 }, { top: 408, bottom: 440 });
 
@@ -109,7 +109,7 @@ describe("composables/useSectionScrollSpy（吸顶判定）", () => {
     expect(spyOf().stuckSection.value).toBe("a");
   });
 
-  it("区块整体滚出容器：不再吸顶（其底部已越过判定线）", async () => {
+  it("section scrolled out of container: no longer sticky", async () => {
     layout("a", { top: -300, bottom: -40 }, { top: -292, bottom: -260 });
     layout("b", { top: 200, bottom: 600 }, { top: 208, bottom: 240 });
 
@@ -118,7 +118,7 @@ describe("composables/useSectionScrollSpy（吸顶判定）", () => {
     expect(spyOf().stuckSection.value).toBeNull();
   });
 
-  it("切换到次区块：吸顶随之转移", async () => {
+  it("switch to next section: sticky moves along", async () => {
     layout("a", { top: -400, bottom: -100 }, { top: -392, bottom: -360 });
     layout("b", { top: -20, bottom: 500 }, { top: -12, bottom: 20 });
 
@@ -127,7 +127,7 @@ describe("composables/useSectionScrollSpy（吸顶判定）", () => {
     expect(spyOf().stuckSection.value).toBe("b");
   });
 
-  it("区块自带内边距：按标题顶边而非区块顶边判定（不提前亮起）", async () => {
+  it("section with padding uses title top, not section top, for detection", async () => {
     layout("a", { top: -4, bottom: 400 }, { top: 8, bottom: 40 });
     layout("b", { top: 500, bottom: 900 }, { top: 508, bottom: 540 });
 
@@ -137,7 +137,7 @@ describe("composables/useSectionScrollSpy（吸顶判定）", () => {
   });
 });
 
-describe("composables/useSectionScrollSpy（边界补充）", () => {
+describe("composables/useSectionScrollSpy (boundary cases)", () => {
   const holder: { spy: Spy | null } = { spy: null };
   let wrapper: VueWrapper | null = null;
   const containerRef = ref<HTMLElement | null>(null);
@@ -214,7 +214,7 @@ describe("composables/useSectionScrollSpy（边界补充）", () => {
     holder.spy = null;
   });
 
-  it("scrollToSection：按容器几何定位（区块顶 - 容器顶 + 滚动量 - offset）并高亮目标", () => {
+  it("scrollToSection positions by container geometry and highlights target", () => {
     setup();
     const scroller = requireEl("#scroller");
     stubRect(scroller, { top: 0, bottom: 800 });
@@ -227,7 +227,7 @@ describe("composables/useSectionScrollSpy（边界补充）", () => {
     expect(spyOf().activeSection.value).toBe("a");
   });
 
-  it("scrollToSection：补偿 sticky 头部高度与自定义 offset", () => {
+  it("scrollToSection accounts for sticky header height and custom offset", () => {
     setup({ header: headerRef, offset: 8 }, () => {
       headerRef.value = fakeHeader(40);
     });
@@ -241,7 +241,7 @@ describe("composables/useSectionScrollSpy（边界补充）", () => {
     expect(scrollTo).toHaveBeenCalledWith({ top: 252, behavior: "smooth" });
   });
 
-  it("scrollToSection：目标区块不存在 → 不滚动、不改高亮", () => {
+  it("scrollToSection with missing target skips scroll and highlight", () => {
     setup();
     const scrollTo = stubScrollTo(requireEl("#scroller"));
 
@@ -251,7 +251,7 @@ describe("composables/useSectionScrollSpy（边界补充）", () => {
     expect(spyOf().activeSection.value).toBe("a");
   });
 
-  it("命中判定：上一区块滚过 1/4 即提前切换（prev-rect 比例，非触底）", async () => {
+  it("hit detection switches early when previous section passes 1/4 (prev-rect ratio, not bottom)", async () => {
     setup();
     const scroller = requireEl("#scroller");
     stubRect(scroller, { top: 0, bottom: 800 });
@@ -265,7 +265,7 @@ describe("composables/useSectionScrollSpy（边界补充）", () => {
     expect(spyOf().activeSection.value).toBe("b");
   });
 
-  it("触底兜底：滚到容器底部时强制命中末节", async () => {
+  it("bottom fallback forces last section when scrolled to container bottom", async () => {
     setup();
     const scroller = requireEl("#scroller");
     stubRect(scroller, { top: 0, bottom: 800 });
@@ -282,7 +282,7 @@ describe("composables/useSectionScrollSpy（边界补充）", () => {
     expect(spyOf().activeSection.value).toBe("b");
   });
 
-  it("headerVar：挂载时把头部高度写入 root 的 CSS 变量", () => {
+  it("headerVar writes header height to root CSS variable on mount", () => {
     const root = document.createElement("div");
     setup({ headerVar: "--libci-head", header: headerRef, root: rootRef }, () => {
       headerRef.value = fakeHeader(30);
@@ -292,7 +292,7 @@ describe("composables/useSectionScrollSpy（边界补充）", () => {
     expect(root.style.getPropertyValue("--libci-head")).toBe("30px");
   });
 
-  it("sectionKeys 为空数组：显式抛出（契约：调用方必传非空）", () => {
+  it("empty sectionKeys array throws explicitly", () => {
     expect(() => useSectionScrollSpy<string>([])).toThrow(/must not be empty/);
   });
 });

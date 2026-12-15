@@ -44,10 +44,10 @@ const successJob: JobNodeData = {
   ragColor: "var(--libci-color-success)",
 };
 
-describe("pipelineDag 节点渲染随 data 实时刷新", () => {
+describe("pipelineDag nodes refresh with data", () => {
   // Regression guard: a node that captured `nodeProps.data` once at setup would keep showing the old
   // status/color after a realtime update. Updating the `data` prop must re-render with the new values.
-  it("job 节点在 data 更新后反映最新状态、颜色与文案", async () => {
+  it("job node reflects latest status, color, and label after data update", async () => {
     const wrapper = mount(CustomNode as unknown as Component, {
       props: { data: runningJob },
     });
@@ -65,7 +65,7 @@ describe("pipelineDag 节点渲染随 data 实时刷新", () => {
     expect(done.find(".libci-pipeline-dag-node__duration").text()).toBe("12s");
   });
 
-  it("job 节点提供四个方向的连接锚点，支撑列内纵向与列间横向依赖", () => {
+  it("job node has four connection anchors", () => {
     const wrapper = mount(CustomNode as unknown as Component, {
       props: { data: successJob },
     });
@@ -73,7 +73,7 @@ describe("pipelineDag 节点渲染随 data 实时刷新", () => {
     expect(handles).toEqual(["in-left", "in-top", "out-right", "out-bottom"]);
   });
 
-  it("stage 节点在 data 更新后反映最新 label 颜色", async () => {
+  it("stage node reflects latest label color after data update", async () => {
     const wrapper = mount(StageNode as unknown as Component, {
       props: { data: { label: "build", labelColor: "color-mix(in srgb, red 55%, ink)" } as StageNodeData },
     });
@@ -89,7 +89,7 @@ describe("pipelineDag 节点渲染随 data 实时刷新", () => {
     );
   });
 
-  it("阶段标签可截断并为门禁徽标让位，不额外挂状态色轨", async () => {
+  it("stage label truncates for gate badge, no status color track", async () => {
     const wrapper = mount(StageNode as unknown as Component, {
       props: {
         data: {

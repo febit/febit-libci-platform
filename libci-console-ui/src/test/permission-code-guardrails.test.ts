@@ -107,25 +107,25 @@ function scanHigherDecisions(): { raw: string[]; callSites: number } {
   return { raw, callSites };
 }
 
-describe("权限码字面量收敛护栏", () => {
+describe("permission code literal guardrails", () => {
   const result = scan();
 
-  it("memberCode / adminCode 字面量调用只出现在铺平表", () => {
+  it("memberCode / adminCode literals only in flattened tables", () => {
     const stray = result.builderCalls.filter(h => !ALLOWED.has(h.file)).map(h => `${h.at} → ${h.detail}`);
     expect(stray, `权限码字面量应集中在铺平表（${[...ALLOWED].join(", ")}）：\n${stray.join("\n")}`).toEqual([]);
   });
 
-  it("裸权限码字面量只出现在铺平表", () => {
+  it("bare permission code literals only in flattened tables", () => {
     const stray = result.rawCodes.filter(h => !ALLOWED.has(h.file)).map(h => `${h.at} → ${h.detail}`);
     expect(stray, `权限码应走常量表，勿在业务代码里裸拼：\n${stray.join("\n")}`).toEqual([]);
   });
 
-  it("模板里的裸权限码字面量只出现在铺平表（或改走 AdminScope/ProjScope 常量）", () => {
+  it("template permission code literals only in flattened tables", () => {
     const stray = result.templateCodes.filter(h => !ALLOWED.has(h.file)).map(h => `${h.at} → ${h.detail}`);
     expect(stray, `模板应引用 AdminScope/ProjScope 常量，勿裸写权限码：\n${stray.join("\n")}`).toEqual([]);
   });
 
-  it("覆盖率自检：扫描器覆盖全仓、铺平表确实在承载字面量", () => {
+  it("scan covers repo and flattened tables", () => {
     expect(result.scanned).toBeGreaterThan(100);
     const inTables = result.builderCalls.filter(h => ALLOWED.has(h.file));
     expect(inTables.length).toBeGreaterThan(10);
@@ -137,8 +137,8 @@ describe("权限码字面量收敛护栏", () => {
   });
 });
 
-describe("权限码表对齐", () => {
-  it("projScope 的每个值都在 PERMISSION_CATALOG 中（两张表不得漂移）", () => {
+describe("permission code table alignment", () => {
+  it("every projScope value is in PERMISSION_CATALOG", () => {
     const catalog = new Set<string>(PERMISSION_CATALOG);
     const missing = Object.entries(ProjScope)
       .filter(([, code]) => !catalog.has(code))
@@ -146,7 +146,7 @@ describe("权限码表对齐", () => {
     expect(missing, `ProjScope 有项未登记到 PERMISSION_CATALOG：\n${missing.join("\n")}`).toEqual([]);
   });
 
-  it("adminScope 值非空、命名空间正确且无重复", () => {
+  it("adminScope values are non-empty, namespaced and unique", () => {
     const entries = Object.entries(AdminScope);
     for (const [, code] of entries) {
       expect(typeof code).toBe("string");
@@ -164,14 +164,14 @@ describe("权限码表对齐", () => {
   });
 });
 
-describe("权限决策收敛护栏", () => {
+describe("permission decision guardrails", () => {
   const result = scanHigherDecisions();
 
-  it("更高权限提示统一走 higherPermissionDecision", () => {
+  it("higher-permission hints use higherPermissionDecision", () => {
     expect(result.raw, `裸写 can() || 提示会让隐藏 / 禁用语义漂移：\n${result.raw.join("\n")}`).toEqual([]);
   });
 
-  it("覆盖率自检：扫描器确实识别到工厂调用点", () => {
+  it("scan detects factory call sites", () => {
     expect(result.callSites).toBeGreaterThan(0);
   });
 });

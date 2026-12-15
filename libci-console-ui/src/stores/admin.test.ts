@@ -9,17 +9,17 @@ import { useAdminStore } from "@/stores/admin";
 import { usePermissionStore } from "@/stores/permission";
 import { setupPinia } from "@/test-utils/pinia";
 
-describe("stores/admin 管理员门控契约", () => {
+describe("stores/admin admin gating contract", () => {
   beforeEach(() => {
     setupPinia();
   });
 
-  it("未进入 admin 区 → can 一律 false", () => {
+  it("outside admin mode -> can always false", () => {
     const admin = useAdminStore();
     expect(admin.can("admin:access.manage" as never)).toBe(false);
   });
 
-  it("进入后：仅 admin: 前缀的 code 放行，非 admin 前缀一律 false", () => {
+  it("in admin mode -> only admin: codes pass", () => {
     const admin = useAdminStore();
     admin.enter();
     expect(admin.can("admin:access.manage" as never)).toBe(true);
@@ -27,7 +27,7 @@ describe("stores/admin 管理员门控契约", () => {
     expect(admin.can("perm:foo" as never)).toBe(false);
   });
 
-  it("admin-only 码仅真 Admin 放行，Maintenance 拒绝", () => {
+  it("admin-only codes pass for Admin, not Maintenance", () => {
     const admin = useAdminStore();
     const permission = usePermissionStore();
     admin.enter();
@@ -40,7 +40,7 @@ describe("stores/admin 管理员门控契约", () => {
     expect(admin.can(AdminScope.RunnersDelete)).toBe(true);
   });
 
-  it("leave 复位 entered", () => {
+  it("leave resets entered", () => {
     const admin = useAdminStore();
     admin.enter();
     expect(admin.can("admin:x" as never)).toBe(true);

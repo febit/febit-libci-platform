@@ -63,7 +63,7 @@ function lastChannel(): BroadcastChannelMock {
   return ch;
 }
 
-describe("useGitLabAuthRelay（跨标签回传归属）", () => {
+describe("useGitLabAuthRelay (cross-tab callback ownership)", () => {
   let handlers: ReturnType<typeof makeHandlers>;
   let relay: ReturnType<typeof useGitLabAuthRelay>;
 
@@ -87,7 +87,7 @@ describe("useGitLabAuthRelay（跨标签回传归属）", () => {
     relay.abandon(); // clear the 3-minute timer, or tests hang.
   });
 
-  it("未 reserve 在飞 state：回传消息被 isOwnGitLabHandoff 拒收，不触发 onCode", () => {
+  it("no reserved state: isOwnGitLabHandoff rejects callback, no onCode", () => {
     relay.waitOn(null);
     lastChannel().onmessage!({ data: HANDOFF } as MessageEvent);
 
@@ -96,7 +96,7 @@ describe("useGitLabAuthRelay（跨标签回传归属）", () => {
     expect(handlers.onTimeout).not.toHaveBeenCalled();
   });
 
-  it("reserve 后在飞 state：匹配回传触发 onCode（state 一致）", () => {
+  it("reserved state: matching callback triggers onCode (state matches)", () => {
     relay.reserve("s1");
     relay.waitOn(null);
     lastChannel().onmessage!({ data: HANDOFF } as MessageEvent);
@@ -104,7 +104,7 @@ describe("useGitLabAuthRelay（跨标签回传归属）", () => {
     expect(handlers.onCode).toHaveBeenCalledWith("c1", "s1", expect.objectContaining({ gitInstanceId: "g1" }));
   });
 
-  it("reserve 的 state 与回传不一致：拒收（防跨标签串流 / 伪造）", () => {
+  it("reserved state mismatch -> rejected (prevents cross-tab spoofing)", () => {
     relay.reserve("other");
     relay.waitOn(null);
     lastChannel().onmessage!({ data: HANDOFF } as MessageEvent);
@@ -112,7 +112,7 @@ describe("useGitLabAuthRelay（跨标签回传归属）", () => {
     expect(handlers.onCode).not.toHaveBeenCalled();
   });
 
-  it("非 gitlab-oauth-code 信封：直接忽略", () => {
+  it("non gitlab-oauth-code envelope -> ignored", () => {
     relay.reserve("s1");
     relay.waitOn(null);
     lastChannel().onmessage!({ data: { type: "other" } } as MessageEvent);
@@ -120,7 +120,7 @@ describe("useGitLabAuthRelay（跨标签回传归属）", () => {
     expect(handlers.onCode).not.toHaveBeenCalled();
   });
 
-  it("认领后 session 已丢失：触发 onSessionMissing，不触发 onCode", () => {
+  it("claimed but session gone -> onSessionMissing, no onCode", () => {
     vi.mocked(loadOAuthState).mockReturnValueOnce(null);
     relay.reserve("s1");
     relay.waitOn(null);
@@ -130,7 +130,7 @@ describe("useGitLabAuthRelay（跨标签回传归属）", () => {
     expect(handlers.onCode).not.toHaveBeenCalled();
   });
 
-  it("超时：触发 onTimeout 并清掉在飞 session，之后回传被拒收", async () => {
+  it("timeout -> onTimeout and clears pending session, later callback rejected", async () => {
     vi.useFakeTimers();
     relay.reserve("s1");
     relay.waitOn(null);
@@ -143,7 +143,7 @@ describe("useGitLabAuthRelay（跨标签回传归属）", () => {
     expect(handlers.onCode).not.toHaveBeenCalled();
   });
 
-  it("dropPending：清掉在飞 state 对应的 session，并使其后回传不再被认领", () => {
+  it("dropPending: clears session for pending state, later callbacks not claimed", () => {
     relay.reserve("s1");
     relay.dropPending();
     expect(clearOAuthState).toHaveBeenCalledWith("s1");
@@ -154,7 +154,7 @@ describe("useGitLabAuthRelay（跨标签回传归属）", () => {
     expect(handlers.onCode).not.toHaveBeenCalled();
   });
 
-  it("广播丢失：tab 关闭时从邮箱认领 code，不报超时", async () => {
+  it("lost broadcast: claims code from mailbox on tab close, no timeout", async () => {
     vi.useFakeTimers();
     // First claim (on waitOn) misses; the second (on tab close) finds the mailed code.
     mail.claim.mockReturnValueOnce(null).mockReturnValue("c1");
@@ -169,7 +169,7 @@ describe("useGitLabAuthRelay（跨标签回传归属）", () => {
     expect(mail.clear).toHaveBeenCalledWith("s1");
   });
 
-  it("waitOn 时邮箱已有 code：立即认领，不等广播", async () => {
+  it("waitOn with code already in mailbox: claims immediately, no wait", async () => {
     mail.claim.mockReturnValue("c1");
     relay.reserve("s1");
     relay.waitOn(null);

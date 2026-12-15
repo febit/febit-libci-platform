@@ -44,7 +44,7 @@ function makePipeline(props: {
 }
 
 describe("mergeCommitRuns", () => {
-  it("按 (repoId, sha) 去重并累计 rerun 次数，保留首次出现", () => {
+  it("dedupes by (repoId, sha), counts reruns, keeps first", () => {
     const ps = [
       makePipeline({
         id: 1,
@@ -85,24 +85,24 @@ describe("mergeCommitRuns", () => {
     expect(abc.status).toBe("success");
   });
 
-  it("跳过缺 commitSha 的流水线", () => {
+  it("skips pipelines missing commitSha", () => {
     const invalid = [makePipeline({ id: 1, repoId: 10001, commitSha: "" })];
     expect(mergeCommitRuns(invalid)).toHaveLength(0);
   });
 
-  it("标题回退链 commit.title ?? plan.commitTitle ?? plan.name ?? '—'", () => {
+  it("title fallback chain: commit.title ?? plan.commitTitle ?? plan.name ?? '—'", () => {
     const p = makePipeline({ id: 1, repoId: 10001, commitSha: "x", name: "planName" });
     expect(mergeCommitRuns([p])[0]!.title).toBe("planName");
   });
 
-  it("sha 回退到 commitSha 前 7 位", () => {
+  it("sha falls back to first 7 of commitSha", () => {
     const p = makePipeline({ id: 1, repoId: 10001, commitSha: "abcdef123456" });
     expect(mergeCommitRuns([p])[0]!.sha).toBe("abcdef1");
   });
 });
 
 describe("commitRunStatusBySha", () => {
-  it("同一提交取首次出现（最近一次运行）的状态", () => {
+  it("uses first seen status per commit", () => {
     const statuses = commitRunStatusBySha([
       makePipeline({ id: 1, repoId: 10001, commitSha: "abc", status: "failed" }),
       makePipeline({ id: 2, repoId: 10001, commitSha: "abc", status: "success" }),
@@ -110,7 +110,7 @@ describe("commitRunStatusBySha", () => {
     expect(statuses.get("abc")).toBe("failed");
   });
 
-  it("跳过缺 commitSha / 缺状态的流水线", () => {
+  it("skips pipelines missing commitSha or status", () => {
     const statuses = commitRunStatusBySha([
       makePipeline({ id: 1, repoId: 10001, commitSha: "" }),
       makePipeline({ id: 2, repoId: 10001, commitSha: "abc" }),
@@ -118,7 +118,7 @@ describe("commitRunStatusBySha", () => {
     expect(statuses.size).toBe(0);
   });
 
-  it("无运行过的提交不出现在映射中", () => {
+  it("commits with no runs are absent from map", () => {
     const statuses = commitRunStatusBySha([
       makePipeline({ id: 1, repoId: 10001, commitSha: "abc", status: "success" }),
     ]);

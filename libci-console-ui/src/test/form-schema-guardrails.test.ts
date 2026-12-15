@@ -188,10 +188,10 @@ function collectRuleSets(): RuleSet[] {
   return out;
 }
 
-describe("useFormModel schema 护栏", () => {
+describe("useFormModel schema guardrails", () => {
   const ruleSets = collectRuleSets();
 
-  it("静态可解析的 schema 键都来自数据（不存在的字段 = 恒假校验 = 静默阻断提交）", () => {
+  it("static schema keys come from data", () => {
     const violations: string[] = [];
     for (const set of ruleSets) {
       if (!set.data) {
@@ -209,7 +209,7 @@ describe("useFormModel schema 护栏", () => {
     ).toEqual([]);
   });
 
-  it("解析覆盖率自检：解析器仍能定位 useFormModel 调用点与数据键（防静默失效）", () => {
+  it("parser finds useFormModel calls and data keys", () => {
     expect(ruleSets.length).toBeGreaterThan(0);
     expect(ruleSets.some(set => set.data != null)).toBe(true);
   });

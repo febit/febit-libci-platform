@@ -22,7 +22,7 @@ function mount(options: { nextAt: (nowMs: number) => number; enabled?: () => boo
   return { now, stop: () => scope.stop() };
 }
 
-describe("useDeadlineTick（按截止时间调度）", () => {
+describe("useDeadlineTick (deadline-based scheduling)", () => {
   beforeEach(() => {
     vi.useFakeTimers();
     vi.setSystemTime(BASE);
@@ -32,7 +32,7 @@ describe("useDeadlineTick（按截止时间调度）", () => {
     vi.useRealTimers();
   });
 
-  it("多个订阅者只占一个定时器，全部释放后归零", () => {
+  it("multiple subscribers share one timer, resets to zero when all released", () => {
     const a = mount({ nextAt: now => now + 1_000 });
     const b = mount({ nextAt: now => now + 5_000 });
     const c = mount({ nextAt: now => now + 1_000 });
@@ -46,7 +46,7 @@ describe("useDeadlineTick（按截止时间调度）", () => {
     expect(vi.getTimerCount()).toBe(0);
   });
 
-  it("到点只唤醒自己的订阅者，未到期的时钟不动", () => {
+  it("fires only due subscribers, leaves pending clocks untouched", () => {
     const a = mount({ nextAt: now => now + 1_000 });
     const b = mount({ nextAt: now => now + 5_000 });
     expect(a.now.value).toBe(BASE);
@@ -63,7 +63,7 @@ describe("useDeadlineTick（按截止时间调度）", () => {
     b.stop();
   });
 
-  it("enabled 为假时不订阅，翻真后重新排期，翻假后立即注销", () => {
+  it("no subscription when disabled, reschedules when enabled, unsubscribes when disabled again", () => {
     const enabled = ref(false);
     const a = mount({ enabled: () => enabled.value, nextAt: now => now + 1_000 });
     expect(vi.getTimerCount()).toBe(0);
@@ -81,7 +81,7 @@ describe("useDeadlineTick（按截止时间调度）", () => {
     a.stop();
   });
 
-  it("单个订阅者抛错被摘除，其余照常调度", () => {
+  it("removes a throwing subscriber, keeps scheduling the rest", () => {
     let calls = 0;
     const scope = effectScope();
     let bad!: Readonly<Ref<number>>;
@@ -113,7 +113,7 @@ describe("useDeadlineTick（按截止时间调度）", () => {
     expect(vi.getTimerCount()).toBe(0);
   });
 
-  it("重新启用时立刻校准时钟，不沿用停用期间的旧读数", () => {
+  it("recalibrates clock on re-enable, ignores stale readings", () => {
     const enabled = ref(true);
     const a = mount({ enabled: () => enabled.value, nextAt: now => now + 1_000 });
 
@@ -127,7 +127,7 @@ describe("useDeadlineTick（按截止时间调度）", () => {
     a.stop();
   });
 
-  it("超长截止时间不会立即触发（浏览器对超过 2^31-1ms 的延时按 0 处理）", () => {
+  it("very long deadlines do not fire immediately (browsers treat >2^31-1ms delay as 0)", () => {
     const far = BASE + 40 * 24 * 3_600_000;
     const a = mount({ nextAt: () => far });
     expect(vi.getTimerCount()).toBe(1);
@@ -138,7 +138,7 @@ describe("useDeadlineTick（按截止时间调度）", () => {
     a.stop();
   });
 
-  it("状态抖动只重排一次，时钟只停在到期点", () => {
+  it("state churn reschedules once, clock stops at deadline", () => {
     const enabled = ref(true);
     const a = mount({ enabled: () => enabled.value, nextAt: now => now + 1_000 });
     // Toggle back and forth: rescheduling must not stack timers.

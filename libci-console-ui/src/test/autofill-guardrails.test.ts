@@ -67,16 +67,16 @@ function tagsOf(template: string, name: string): Tag[] {
   return result;
 }
 
-describe("自动填充护栏", () => {
+describe("autofill guardrails", () => {
   const files = walkSource({ include: /\.vue$/ });
   const byPath = new Map(files.map(file => [relPath(file), file]));
 
-  it("扫描覆盖率自检：范围覆盖登录页与改密表单", () => {
+  it("scan covers login and password-change forms", () => {
     expect(byPath.has(LOGIN_PAGE)).toBe(true);
     expect(byPath.has("views/home/Profile.vue")).toBe(true);
   });
 
-  it("密码输入必须接入 input-props、readonly 守卫和表单 autocomplete=off", () => {
+  it("password inputs use input-props, readonly guard and form autocomplete=off", () => {
     const violations: string[] = [];
     for (const [path, file] of byPath) {
       if (EXEMPT.has(path)) {
@@ -114,7 +114,7 @@ describe("自动填充护栏", () => {
     expect(violations, `敏感输入必须三层齐全：\n${violations.join("\n")}`).toEqual([]);
   });
 
-  it("字段名可识别的密钥输入必须带 no-autofill input-props", () => {
+  it("secret inputs with known field names use no-autofill input-props", () => {
     const violations: string[] = [];
     for (const [path, file] of byPath) {
       if (EXEMPT.has(path)) {
@@ -137,7 +137,7 @@ describe("自动填充护栏", () => {
     expect(violations, `密钥类输入不得裸露：\n${violations.join("\n")}`).toEqual([]);
   });
 
-  it("无法从字段名识别的密钥输入仍须显式登记", () => {
+  it("secret inputs with unclear field names are registered explicitly", () => {
     const violations: string[] = [];
     for (const [path, marker] of EXTRA_SECRET_INPUTS) {
       const file = byPath.get(path);

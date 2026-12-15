@@ -67,8 +67,8 @@ afterEach(() => {
   vi.restoreAllMocks();
 });
 
-describe("api/job（产物二进制下载）", () => {
-  it("下载链接由 job/attempt/artifact 拼装，挂在 apiBase 下", async () => {
+describe("api/job (artifact binary download)", () => {
+  it("download URL built from job/attempt/artifact under apiBase", async () => {
     await downloadArtifact(artifact());
     expect(fetchMock).toHaveBeenCalledWith(
       "/api/v1/jobs/7/attempts/2/artifacts/00000000-0000-0000-0000-000000000009/download",
@@ -76,19 +76,19 @@ describe("api/job（产物二进制下载）", () => {
     );
   });
 
-  it("无 token → 不带 Authorization 头", async () => {
+  it("no token -> no Authorization header", async () => {
     await downloadArtifact(artifact());
     expect((fetchMock.mock.calls[0]![1] as { headers: Record<string, string> }).headers).toEqual({});
   });
 
-  it("裸 token → 补 Bearer 前缀", async () => {
+  it("bare token -> adds Bearer prefix", async () => {
     mocks.token.value = "abc";
     await downloadArtifact(artifact());
     const headers = (fetchMock.mock.calls[0]![1] as { headers: Record<string, string> }).headers;
     expect(headers.Authorization).toBe("Bearer abc");
   });
 
-  it("已带 Bearer/Fake 前缀的 token 原样透传，不重复加前缀", async () => {
+  it("token with Bearer/Fake prefix passed through, no duplicate prefix", async () => {
     mocks.token.value = "Bearer xyz";
     await downloadArtifact(artifact());
     expect((fetchMock.mock.calls[0]![1] as { headers: Record<string, string> }).headers.Authorization).toBe(
@@ -102,7 +102,7 @@ describe("api/job（产物二进制下载）", () => {
     );
   });
 
-  it("响应非 2xx → 带服务端原因与请求 id，且不触发任何下载副作用", async () => {
+  it("non-2xx response -> includes server reason and request id, no download side effects", async () => {
     fetchMock.mockResolvedValue(response(false, 500, "storage unavailable", "req-42"));
     await expect(downloadArtifact(artifact())).rejects.toMatchObject({
       code: "DOWNLOAD_FAILED",
@@ -116,19 +116,19 @@ describe("api/job（产物二进制下载）", () => {
     expect(clicked).toHaveLength(0);
   });
 
-  it("下载链接指向 blob 并使用 fileName", async () => {
+  it("download URL points to blob and uses fileName", async () => {
     await downloadArtifact(artifact({ fileName: "logs.tar.gz" }));
     expect(clicked).toHaveLength(1);
     expect(clicked[0]!.download).toBe("logs.tar.gz");
     expect(clicked[0]!.getAttribute("href")).toBe("blob:mock-url");
   });
 
-  it("fileName 缺失 → 回落 artifact", async () => {
+  it("missing fileName -> falls back to artifact", async () => {
     await downloadArtifact(artifact({ fileName: undefined }));
     expect(clicked[0]!.download).toBe("artifact");
   });
 
-  it("anchor 触发后即从文档移除，objectURL 延后释放", async () => {
+  it("anchor removed after trigger, objectURL released later", async () => {
     vi.useFakeTimers();
     try {
       const removeSpy = vi.spyOn(Element.prototype, "remove");
@@ -148,19 +148,19 @@ describe("api/job（产物二进制下载）", () => {
     }
   });
 
-  it("401 清理会话且仍报下载失败", async () => {
+  it("401 clears session and still reports download failure", async () => {
     fetchMock.mockResolvedValue(response(false, 401, "expired"));
     await expect(downloadArtifact(artifact())).rejects.toMatchObject({ code: "DOWNLOAD_FAILED", httpStatus: 401 });
     expect(mocks.signOut).toHaveBeenCalledTimes(1);
   });
 
-  it("403 是权限不足，不清理会话", async () => {
+  it("403 is permission denied, no session clear", async () => {
     fetchMock.mockResolvedValue(response(false, 403, "forbidden"));
     await expect(downloadArtifact(artifact())).rejects.toMatchObject({ code: "DOWNLOAD_FAILED", httpStatus: 403 });
     expect(mocks.signOut).not.toHaveBeenCalled();
   });
 
-  it("路径分段逐段编码，id 无法改变请求路径", async () => {
+  it("path segments encoded, id cannot change request path", async () => {
     await downloadArtifact(artifact({ jobId: "7/../8" as unknown as number }));
     expect(fetchMock).toHaveBeenCalledWith(
       "/api/v1/jobs/7%2F..%2F8/attempts/2/artifacts/00000000-0000-0000-0000-000000000009/download",
@@ -168,7 +168,7 @@ describe("api/job（产物二进制下载）", () => {
     );
   });
 
-  it("fileName 的路径分隔符与控制字符被替换", async () => {
+  it("fileName path separators and control chars replaced", async () => {
     await downloadArtifact(artifact({ fileName: "../../etc/pa\u0000sswd" }));
     expect(clicked[0]!.download).toBe(".._.._etc_pa_sswd");
   });

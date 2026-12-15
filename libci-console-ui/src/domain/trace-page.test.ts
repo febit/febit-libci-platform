@@ -23,7 +23,7 @@ function page(over: Partial<TracePage> = {}): TracePage {
 }
 
 describe("toSlice", () => {
-  it("dto 字段映射为领域字段", () => {
+  it("maps dto fields to domain fields", () => {
     expect(toSlice(page({ startLine: 5, nextAfter: 3, nextBefore: 4, totalLines: 20 }))).toEqual({
       lines: page().lines,
       anchor: 5,
@@ -34,7 +34,7 @@ describe("toSlice", () => {
     });
   });
 
-  it("nextBefore=null（到顶）→ before=null", () => {
+  it("nextBefore=null (top reached) -> before=null", () => {
     const slice = toSlice(page({ lines: [], startLine: 1, nextAfter: 1, totalLines: 0, finished: true }));
     expect(slice.before).toBeNull();
     expect(slice.finished).toBe(true);
@@ -42,7 +42,7 @@ describe("toSlice", () => {
 });
 
 describe("isTracePage", () => {
-  it("只接受带 lines 数组的对象", () => {
+  it("only accepts objects with a lines array", () => {
     expect(isTracePage(page())).toBe(true);
     expect(isTracePage({})).toBe(false);
     expect(isTracePage(null)).toBe(false);

@@ -23,7 +23,7 @@ describe("globalErrorHandler", () => {
     vi.restoreAllMocks();
   });
 
-  it("vueErrorHandler 带组件 info 与脱敏摘要", () => {
+  it("vueErrorHandler logs component info and redacted digest", () => {
     vueErrorHandler(new Error("boom"), undefined, "render function");
     expect(error).toHaveBeenCalledWith(
       "[vue]",
@@ -32,7 +32,7 @@ describe("globalErrorHandler", () => {
     );
   });
 
-  it("windowErrorHandler 带位置信息与脱敏摘要", () => {
+  it("windowErrorHandler logs location and redacted digest", () => {
     const err = new Error("boom");
     windowErrorHandler("msg", "app.js", 12, 3, err);
     expect(error).toHaveBeenCalledWith(
@@ -42,7 +42,7 @@ describe("globalErrorHandler", () => {
     );
   });
 
-  it("rejectionHandler 记录未捕获 Promise 拒绝的脱敏原因", () => {
+  it("rejectionHandler logs redacted rejection reason", () => {
     const reason = new Error("rejected");
     rejectionHandler({ reason } as PromiseRejectionEvent);
     expect(error).toHaveBeenCalledWith(
@@ -52,7 +52,7 @@ describe("globalErrorHandler", () => {
     );
   });
 
-  it("axios 错误的 Authorization 头不进全局日志", () => {
+  it("axios Authorization header stays out of logs", () => {
     const reason = Object.assign(new Error("request failed"), {
       code: "ERR_BAD_REQUEST",
       config: { url: "/api/v1/x", headers: { Authorization: "Bearer s3cret" } },
@@ -64,7 +64,7 @@ describe("globalErrorHandler", () => {
     expect(JSON.stringify(digest)).not.toContain("s3cret");
   });
 
-  it("installGlobalErrorHandlers 接管 app.config.errorHandler 与 window 钩子", () => {
+  it("installGlobalErrorHandlers takes over errorHandler and window hooks", () => {
     const app = { config: {} } as unknown as import("vue").App;
     installGlobalErrorHandlers(app);
     expect(app.config.errorHandler).toBe(vueErrorHandler);

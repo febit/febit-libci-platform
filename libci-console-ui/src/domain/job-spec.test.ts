@@ -6,53 +6,53 @@
 import { describe, expect, it } from "vitest";
 import { asList, asRecord, asText, varValueText } from "@/domain/job-spec";
 
-describe("domain/job-spec 安全降级", () => {
+describe("domain/job-spec safe fallbacks", () => {
   describe("asText", () => {
-    it("null / undefined → 占位符 —（避免空串歧义）", () => {
+    it("null / undefined -> placeholder —", () => {
       expect(asText(null)).toBe("—");
       expect(asText(undefined)).toBe("—");
     });
 
-    it("字符串原样返回", () => {
+    it("returns strings unchanged", () => {
       expect(asText("hello")).toBe("hello");
       expect(asText("")).toBe("");
     });
 
-    it("原始类型安全转字符串（0 / false 不被当成空）", () => {
+    it("primitives convert to strings; 0 / false kept", () => {
       expect(asText(0)).toBe("0");
       expect(asText(false)).toBe("false");
       expect(asText(42)).toBe("42");
     });
 
-    it("对象退化为 [object Object]（这是已知风险，调用方应先用 rec/varValueText）", () => {
+    it("objects degrade to [object Object]", () => {
       expect(asText({ a: 1 })).toBe("[object Object]");
       expect(asText([1, 2])).toBe("1,2");
     });
   });
 
   describe("asList", () => {
-    it("数组逐项 asText 展开", () => {
+    it("expands arrays item by item with asText", () => {
       expect(asList([1, "a", null])).toEqual(["1", "a", "—"]);
     });
 
-    it("非数组 → 空数组（不抛错）", () => {
+    it("non-array -> empty array, no throw", () => {
       expect(asList("x")).toEqual([]);
       expect(asList(null)).toEqual([]);
       expect(asList({})).toEqual([]);
     });
 
-    it("对象元素被 asText 降级为 [object Object]", () => {
+    it("object elements degrade to [object Object]", () => {
       expect(asList([{}])).toEqual(["[object Object]"]);
     });
   });
 
   describe("rec", () => {
-    it("纯对象 → 原样返回", () => {
+    it("plain object -> returned unchanged", () => {
       const o = { a: 1 };
       expect(asRecord(o)).toBe(o);
     });
 
-    it("数组 / null / 原始类型 → undefined", () => {
+    it("array / null / primitive -> undefined", () => {
       expect(asRecord([])).toBeUndefined();
       expect(asRecord(null)).toBeUndefined();
       expect(asRecord("x")).toBeUndefined();
@@ -62,12 +62,12 @@ describe("domain/job-spec 安全降级", () => {
   });
 
   describe("varValueText", () => {
-    it("对象（含数组）走 JSON.stringify，避免 [object Object]", () => {
+    it("objects and arrays use JSON.stringify", () => {
       expect(varValueText({ a: 1 })).toBe('{"a":1}');
       expect(varValueText([1, 2])).toBe("[1,2]");
     });
 
-    it("null / 原始类型走 asText", () => {
+    it("null / primitives use asText", () => {
       expect(varValueText(null)).toBe("—");
       expect(varValueText("x")).toBe("x");
       expect(varValueText(5)).toBe("5");

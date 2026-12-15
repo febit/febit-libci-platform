@@ -65,7 +65,7 @@ describe("composables/useProjectScope", () => {
     mocks.myMembership.mockResolvedValue({ accesses: [{ module: "GIT_REPO", value: "view" }], roles: ["owner"] });
   });
 
-  it("进入项目 → 装配 brief 并写入 project 权限码；can 命中", async () => {
+  it("entering project loads brief, writes project codes, and can matches", async () => {
     const perm = usePermissionStore();
     const before = asMemberCode("global:keep");
     perm.setCodes([before]);
@@ -89,7 +89,7 @@ describe("composables/useProjectScope", () => {
     expect([...perm.codes].some(c => /^project:\d+:/.test(c))).toBe(false);
   });
 
-  it("多角色 → 每个角色的码都写入，不按最后一个角色截断", async () => {
+  it("multiple roles write all codes without truncating to last role", async () => {
     mocks.myMembership.mockResolvedValue({
       accesses: [{ module: "GIT_REPO", value: "view" }],
       roles: ["OWNER", "VIEWER"],
@@ -106,7 +106,7 @@ describe("composables/useProjectScope", () => {
     expect(codes.has(asMemberCode("project:this:role:viewer"))).toBe(true);
   });
 
-  it("路由切换项目 → 上一个项目的权限码被清掉，不跨项目残留", async () => {
+  it("route change clears previous project codes without leakage", async () => {
     mocks.myMembership.mockImplementation(({ id }: { id: string }) =>
       Promise.resolve(
         id === "1"
@@ -134,7 +134,7 @@ describe("composables/useProjectScope", () => {
     expect(codes).not.toContain(asMemberCode("project:this:role:owner"));
   });
 
-  it("快速切项目：旧请求晚到不得覆盖新项目 brief", async () => {
+  it("fast project switch: late old request skips overwriting new brief", async () => {
     let resolveSlow!: (b: ProjectVO) => void;
     mocks.getByFullPath.mockImplementation(({ fullPath }: { fullPath: string }) =>
       fullPath === "slow"
@@ -160,7 +160,7 @@ describe("composables/useProjectScope", () => {
     expect(scope.brief?.id).toBe(2);
   });
 
-  it("被取代的请求报错 → 不弹与当前页面无关的通知", async () => {
+  it("superseded request error shows no unrelated notification", async () => {
     let rejectSlow!: (e: unknown) => void;
     mocks.getByFullPath.mockImplementation(({ fullPath }: { fullPath: string }) =>
       fullPath === "slow"
@@ -184,7 +184,7 @@ describe("composables/useProjectScope", () => {
     expect(useNotifyStore().notifications).toHaveLength(0);
   });
 
-  it("当前项目解析失败 → 清空旧 brief，不让旧项目数据挂在新 URL 下", async () => {
+  it("current project resolution failure clears old brief", async () => {
     const projectStore = useProjectStore();
     projectStore.initFromRoute(briefFor("old", 1));
     mocks.getByFullPath.mockRejectedValue(fakeAppError({ code: "PROJECT_NOT_FOUND", message: "missing" }));
@@ -200,7 +200,7 @@ describe("composables/useProjectScope", () => {
     expect(useNotifyStore().notifications).toHaveLength(1);
   });
 
-  it("成员权限解析失败 → 保留已加载 brief，只让权限判定 fail-closed", async () => {
+  it("member permission failure keeps brief and fails closed", async () => {
     mocks.myMembership.mockRejectedValue(fakeAppError({ code: "PERMISSION_LOAD_FAILED", message: "denied" }));
 
     const router = makeRouter();
@@ -215,7 +215,7 @@ describe("composables/useProjectScope", () => {
     expect(useNotifyStore().notifications).toHaveLength(1);
   });
 
-  it("resolving 是单例状态：后创建的消费者也能看到解析中", async () => {
+  it("resolving is singleton: later consumers see resolving state", async () => {
     let resolveSlow!: (b: ProjectVO) => void;
     mocks.getByFullPath.mockImplementation(
       () =>
@@ -256,7 +256,7 @@ describe("composables/useProjectScope", () => {
     expect(second.resolving).toBe(false);
   });
 
-  it("项目打开期间新授予的账号权限，切项目后不得被裁掉", async () => {
+  it("permissions granted while project open survive project switch", async () => {
     const perm = usePermissionStore();
 
     const router = makeRouter();
@@ -274,7 +274,7 @@ describe("composables/useProjectScope", () => {
     expect(perm.codes.has(late)).toBe(true);
   });
 
-  it("卸载（离开项目作用域）→ 权限码还原为进入前（beforeCodes 不得误清/泄漏）", async () => {
+  it("unmount restores pre-entry codes without clearing or leaking beforeCodes", async () => {
     const perm = usePermissionStore();
     const before = asMemberCode("global:keep");
     perm.setCodes([before]);

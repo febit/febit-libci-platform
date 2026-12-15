@@ -75,7 +75,8 @@ vi.mock("vue-i18n", async importOriginal => ({
   useI18n: () => ({ t: i18n.t }),
 }));
 vi.mock("vue-router", () => ({ useRoute: () => ({ fullPath: "/return" }) }));
-vi.mock("@/shared/composables/useFeedback", () => ({
+vi.mock("@/shared/composables/useFeedback", async importOriginal => ({
+  ...(await importOriginal<typeof import("@/shared/composables/useFeedback")>()),
   useFeedback: () => ({ message: feedback.message, notify: feedback.notify }),
 }));
 
@@ -104,7 +105,7 @@ function stubLocation() {
   return () => navHref;
 }
 
-describe("composables/useGiteaDelegateAuth（委托授权编排）", () => {
+describe("composables/useGiteaDelegateAuth (delegated auth flow)", () => {
   beforeEach(() => {
     vi.clearAllMocks();
     relay.handlers = null;
@@ -112,7 +113,7 @@ describe("composables/useGiteaDelegateAuth（委托授权编排）", () => {
     api.authorize.mockResolvedValue({ authorizeUrl: "https://gitea.example/oauth/authorize" });
   });
 
-  it("restore：已存令牌可用则复用并写入 token", () => {
+  it("restore reuses stored token and sets token", () => {
     gitea.loadDelegateToken.mockReturnValue({ accessToken: "saved" });
     gitea.isDelegateTokenUsable.mockReturnValue(true);
 
@@ -124,7 +125,7 @@ describe("composables/useGiteaDelegateAuth（委托授权编排）", () => {
     expect(cb.onTokenDiscarded).not.toHaveBeenCalled();
   });
 
-  it("restore：令牌作用域不足 → 丢弃并回报 scope-missing", () => {
+  it("restore drops insufficient scope token and reports scope-missing", () => {
     gitea.loadDelegateToken.mockReturnValue({ accessToken: "t", scope: "read:repository" });
     gitea.isDelegateTokenUsable.mockReturnValue(false);
     gitea.hasDelegateScope.mockReturnValue(false);
@@ -138,7 +139,7 @@ describe("composables/useGiteaDelegateAuth（委托授权编排）", () => {
     expect(auth.token.value).toBeNull();
   });
 
-  it("restore：作用域在但已过期 → 丢弃并回报 expired", () => {
+  it("restore drops expired token and reports expired", () => {
     gitea.loadDelegateToken.mockReturnValue({
       accessToken: "t",
       scope: "write:repository",
@@ -155,7 +156,7 @@ describe("composables/useGiteaDelegateAuth（委托授权编排）", () => {
     expect(cb.onTokenDiscarded).toHaveBeenCalledWith("expired");
   });
 
-  it("restore：无 gitInstanceId / 无存储 → 直接返回 null（不触发存储读取丢弃）", () => {
+  it("restore returns null without gitInstanceId or storage", () => {
     const cb = makeCallbacks();
     const auth = useGiteaDelegateAuth({ projectId: null, gitInstanceId: null, ...cb });
 
@@ -164,7 +165,7 @@ describe("composables/useGiteaDelegateAuth（委托授权编排）", () => {
     expect(cb.onTokenDiscarded).not.toHaveBeenCalled();
   });
 
-  it("forget：清空已存令牌并归零 token", () => {
+  it("forget clears stored token and resets token", () => {
     const cb = makeCallbacks();
     const auth = useGiteaDelegateAuth({ projectId: null, gitInstanceId: "g1", ...cb });
 
@@ -174,7 +175,7 @@ describe("composables/useGiteaDelegateAuth（委托授权编排）", () => {
     expect(auth.token.value).toBeNull();
   });
 
-  it("abandon：转交 relay.abandon 停止等待", () => {
+  it("abandon delegates to relay.abandon to stop waiting", () => {
     const cb = makeCallbacks();
     const auth = useGiteaDelegateAuth({ projectId: null, gitInstanceId: "g1", ...cb });
 
@@ -183,7 +184,7 @@ describe("composables/useGiteaDelegateAuth（委托授权编排）", () => {
     expect(relay.abandon).toHaveBeenCalled();
   });
 
-  it("reset：错误态后清空 exchange 错误", async () => {
+  it("reset clears exchange error", async () => {
     api.exchange.mockRejectedValue(new Error("boom"));
     const cb = makeCallbacks();
     const auth = useGiteaDelegateAuth({ projectId: null, gitInstanceId: "g1", ...cb });
@@ -200,7 +201,7 @@ describe("composables/useGiteaDelegateAuth（委托授权编排）", () => {
     expect(auth.error.value).toBeUndefined();
   });
 
-  it("authorize（弹窗）：频道不支持 → 走 onRelayUnavailable，不打开窗口", async () => {
+  it("authorize popup: unsupported channel calls onRelayUnavailable without opening window", async () => {
     relay.channelSupported.mockReturnValue(false);
     const open = vi.spyOn(window, "open").mockReturnValue(null);
     const cb = makeCallbacks();
@@ -213,7 +214,7 @@ describe("composables/useGiteaDelegateAuth（委托授权编排）", () => {
     open.mockRestore();
   });
 
-  it("authorize（弹窗）：窗口被拦截 → 走 popup-blocked", async () => {
+  it("authorize popup: blocked window goes to popup-blocked", async () => {
     relay.channelSupported.mockReturnValue(true);
     const open = vi.spyOn(window, "open").mockReturnValue(null);
     const cb = makeCallbacks();
@@ -225,7 +226,7 @@ describe("composables/useGiteaDelegateAuth（委托授权编排）", () => {
     open.mockRestore();
   });
 
-  it("authorize（弹窗）：成功拿到 URL → 跳转换页并 waitOn(tab)", async () => {
+  it("authorize popup: URL received switches page and calls waitOn(tab)", async () => {
     relay.channelSupported.mockReturnValue(true);
     const tab: FakeTab = { closed: false, opener: null, location: { href: "" }, close: vi.fn() };
     const open = vi.spyOn(window, "open").mockReturnValue(tab as unknown as Window);
@@ -245,7 +246,7 @@ describe("composables/useGiteaDelegateAuth（委托授权编排）", () => {
     open.mockRestore();
   });
 
-  it("authorize（弹窗）：置换 URL 取空 → 回收空白页，不 reserve 也不 waitOn", async () => {
+  it("authorize popup: empty exchange URL reclaims blank page without reserve or waitOn", async () => {
     relay.channelSupported.mockReturnValue(true);
     api.authorize.mockResolvedValue({ authorizeUrl: "" }); // fn throws → run resolves undefined
     const tab: FakeTab = { closed: false, opener: null, location: { href: "" }, close: vi.fn() };
@@ -261,7 +262,7 @@ describe("composables/useGiteaDelegateAuth（委托授权编排）", () => {
     open.mockRestore();
   });
 
-  it("authorize（内联）：不经弹窗、整页跳转并续接后续由调用方负责", async () => {
+  it("authorize inline: full-page redirect without popup, caller handles continuation", async () => {
     const readHref = stubLocation();
     const open = vi.spyOn(window, "open").mockReturnValue(null);
     const cb = makeCallbacks();
@@ -276,7 +277,7 @@ describe("composables/useGiteaDelegateAuth（委托授权编排）", () => {
     expect(readHref()).toContain("https://gitea.example/oauth/authorize");
   });
 
-  it("relay onCode：置换成功 → 落库令牌、写入 token、续接 onGranted", async () => {
+  it("relay onCode: successful exchange stores token, sets token, calls onGranted", async () => {
     api.exchange.mockResolvedValue({ accessToken: "newTok" });
     const cb = makeCallbacks();
     const auth = useGiteaDelegateAuth({ projectId: null, gitInstanceId: "g1", ...cb });
@@ -301,7 +302,7 @@ describe("composables/useGiteaDelegateAuth（委托授权编排）", () => {
     expect(cb.onGranted).toHaveBeenCalledWith("newTok");
   });
 
-  it("relay onCode：置换失败 → 不落库、不续接", async () => {
+  it("relay onCode: failed exchange stores nothing and does not continue", async () => {
     api.exchange.mockRejectedValue(new Error("boom"));
     const cb = makeCallbacks();
     const auth = useGiteaDelegateAuth({ projectId: null, gitInstanceId: "g1", ...cb });
@@ -319,7 +320,7 @@ describe("composables/useGiteaDelegateAuth（委托授权编排）", () => {
     expect(auth.token.value).toBeNull();
   });
 
-  it("authorize：scope 释放后拿到 URL 不再 reserve / waitOn，并关闭空白页", async () => {
+  it("authorize: URL from scope release skips reserve / waitOn and closes blank page", async () => {
     relay.channelSupported.mockReturnValue(true);
     let resolveAuthorize!: (v: { authorizeUrl: string }) => void;
     api.authorize.mockImplementation(() => new Promise<{ authorizeUrl: string }>(r => (resolveAuthorize = r)));
@@ -342,7 +343,7 @@ describe("composables/useGiteaDelegateAuth（委托授权编排）", () => {
     open.mockRestore();
   });
 
-  it("relay onCode：scope 释放后置换成功也不写 token / 不续接", async () => {
+  it("relay onCode: successful exchange after scope release skips token and continuation", async () => {
     let resolveExchange!: (v: { accessToken: string }) => void;
     api.exchange.mockImplementation(() => new Promise<{ accessToken: string }>(r => (resolveExchange = r)));
     const cb = makeCallbacks();

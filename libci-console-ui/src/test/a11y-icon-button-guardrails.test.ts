@@ -176,15 +176,15 @@ function scan(): ScanResult {
   return { scanned: files.length, buttons, iconButtons, violations };
 }
 
-describe("图标按钮可访问名护栏", () => {
+describe("icon button accessible name guardrails", () => {
   const result = scan();
 
-  it("纯图标按钮必须给出 label / tooltip / aria-label / confirm-title", () => {
+  it("icon-only buttons provide label / tooltip / aria-label / confirm-title", () => {
     const stray = result.violations.map(h => `${h.at} → ${h.detail}`);
     expect(stray, `纯图标按钮缺可访问名（屏幕阅读器只读到「按钮」）：\n${stray.join("\n")}`).toEqual([]);
   });
 
-  it("覆盖率自检：扫描器确实走完整个模板树", () => {
+  it("scan walks the full template tree", () => {
     expect(result.scanned).toBeGreaterThan(100);
     expect(result.buttons).toBeGreaterThan(100);
     expect(result.iconButtons).toBeGreaterThan(50);
@@ -204,7 +204,7 @@ describe("图标按钮可访问名护栏", () => {
   });
 });
 
-describe("naive 控件焦点环护栏", () => {
+describe("naive control focus ring guardrails", () => {
   const globalCss = readSource(join(SRC, "styles", "global.css"));
   const marker = "/* naive controls bring their own focus style";
   const start = globalCss.indexOf(marker);
@@ -219,7 +219,7 @@ describe("naive 控件焦点环护栏", () => {
           .map(s => s.trim())
           .filter(Boolean);
 
-  it("裸 .n-*:focus-visible 覆盖必须带 .libci-app 前缀", () => {
+  it("bare .n-*:focus-visible overrides carry .libci-app prefix", () => {
     const stray = selectors.filter(s => !s.startsWith(".libci-app"));
     expect(
       stray,
@@ -227,7 +227,7 @@ describe("naive 控件焦点环护栏", () => {
     ).toEqual([]);
   });
 
-  it("覆盖率自检：扫描器确实读到焦点抑制选择器", () => {
+  it("scan reads focus-suppression selectors", () => {
     expect(selectors.length).toBeGreaterThan(20);
   });
 });

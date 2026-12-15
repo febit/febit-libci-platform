@@ -36,16 +36,16 @@ interface DemoFilter {
   upper: string;
 }
 
-describe("useFilterBar（筛选条状态机）", () => {
-  describe("defaultToWire（默认字段序列化）", () => {
-    it("空值 → undefined（不进入查询）", () => {
+describe("useFilterBar (filter bar state machine)", () => {
+  describe("defaultToWire (default field serialization)", () => {
+    it("empty value -> undefined", () => {
       expect(defaultToWire("")).toBeUndefined();
       expect(defaultToWire(null)).toBeUndefined();
       expect(defaultToWire(undefined)).toBeUndefined();
       expect(defaultToWire([])).toBeUndefined();
     });
 
-    it("有值 → 原样透传", () => {
+    it("non-empty value passes through", () => {
       expect(defaultToWire("x")).toBe("x");
       expect(defaultToWire(0)).toBe(0);
       expect(defaultToWire(false)).toBe(false);
@@ -54,47 +54,47 @@ describe("useFilterBar（筛选条状态机）", () => {
   });
 
   describe("isFilterFieldDef", () => {
-    it("含 init + toWire 的对象判定为字段定义", () => {
+    it("object with init + toWire is a field def", () => {
       expect(isFilterFieldDef({ init: "", toWire: (v: unknown) => v })).toBe(true);
     });
-    it("普通值 / 缺字段 / null 判定为非字段定义", () => {
+    it("plain values / missing field / null are not field defs", () => {
       expect(isFilterFieldDef("x")).toBe(false);
       expect(isFilterFieldDef({ init: "" })).toBe(false);
       expect(isFilterFieldDef(null)).toBe(false);
     });
   });
 
-  describe("isDefaultValue（默认值判定）", () => {
-    it("普通对象按结构浅比较：字段相等即视为默认", () => {
+  describe("isDefaultValue (default check)", () => {
+    it("plain object shallow compare: equal fields mean default", () => {
       const def = { from: "2026-06-06T00:00:00Z", to: "2026-09-06T00:00:00Z" };
       expect(isDefaultValue({ from: "2026-06-06T00:00:00Z", to: "2026-09-06T00:00:00Z" }, def)).toBe(true);
     });
-    it("结构不同（区间被改动）则视为已生效", () => {
+    it("different structure counts as active", () => {
       const def = { from: "2026-06-06T00:00:00Z", to: "2026-09-06T00:00:00Z" };
       expect(isDefaultValue({ from: "2026-08-01T00:00:00Z", to: "2026-09-06T00:00:00Z" }, def)).toBe(false);
     });
-    it("null 与对象互比不为默认", () => {
+    it("null vs object is not default", () => {
       expect(isDefaultValue(null, { from: "a", to: "b" })).toBe(false);
       expect(isDefaultValue({ from: "a", to: "b" }, null)).toBe(false);
     });
   });
 
   describe("normalizeFilters", () => {
-    it("undefined → 空对象", () => {
+    it("undefined -> empty object", () => {
       expect(normalizeFilters(undefined)).toEqual({});
     });
-    it("普通值自动包裹 defaultToWire", () => {
+    it("plain values wrapped with defaultToWire", () => {
       const out = normalizeFilters({ keyword: "" });
       expect(out.keyword && isFilterFieldDef(out.keyword)).toBe(true);
     });
-    it("已是字段定义则原样保留", () => {
+    it("keeps existing field defs", () => {
       const def = { init: "", toWire: () => 1 };
       expect(normalizeFilters({ a: def }).a).toBe(def);
     });
   });
 
-  describe("useFilterBar（实例）", () => {
-    it("model 按 init 初始化；wire 对 init 即非空的字段仍序列化", () => {
+  describe("useFilterBar (instance)", () => {
+    it("model initializes from init; wire serializes non-empty init", () => {
       const bar = withScope(() =>
         useFilterBar<DemoFilter>({
           keyword: { init: "", toWire: defaultToWire },
@@ -108,7 +108,7 @@ describe("useFilterBar（筛选条状态机）", () => {
       expect(bar.wire.value).toEqual({ upper: "B" });
     });
 
-    it("active 仅在字段偏离 init 时为 true", () => {
+    it("active true only when field differs from init", () => {
       const bar = withScope(() =>
         useFilterBar<{ keyword: string }>({
           keyword: { init: "", toWire: defaultToWire },
@@ -121,7 +121,7 @@ describe("useFilterBar（筛选条状态机）", () => {
       expect(bar.active.value).toBe(false);
     });
 
-    it("clear 复位到 init", () => {
+    it("clear resets to init", () => {
       const bar = withScope(() =>
         useFilterBar<{ keyword: string }>({
           keyword: { init: "", toWire: defaultToWire },
@@ -177,8 +177,8 @@ function makeShrinkingSource(pages: number[], total: number, lastPageHasRows: nu
   );
 }
 
-describe("useOffsetTableSource（空页回退）", () => {
-  it("删除后当前页已失效 → 自动回到上一页", async () => {
+describe("useOffsetTableSource (empty page fallback)", () => {
+  it("stale page after delete -> falls back to previous", async () => {
     const pages: number[] = [];
     const source = makePagedSource(pages);
 
@@ -193,7 +193,7 @@ describe("useOffsetTableSource（空页回退）", () => {
     expect(source.rows.value).toHaveLength(1);
   });
 
-  it("只在第一页且为空时原地不动（没有上一页）", async () => {
+  it("stays put on empty first page", async () => {
     const pages: number[] = [];
     const source = makePagedSource(pages, 0);
 
@@ -206,7 +206,7 @@ describe("useOffsetTableSource（空页回退）", () => {
     expect(source.pager.request.value).toMatchObject({ page: 1 });
   });
 
-  it("空页按 total 直接跳到最后一页，不逐页回退", async () => {
+  it("empty page jumps to last by total, no step-back", async () => {
     const pages: number[] = [];
     // Dataset shrank to 25 rows: the last page is 3, while the user sits on page 6.
     const source = makeShrinkingSource(pages, 25, 3);
@@ -221,7 +221,7 @@ describe("useOffsetTableSource（空页回退）", () => {
     expect(source.rows.value).toHaveLength(1);
   });
 
-  it("空页仍在有效页码范围内时不再自动回退", async () => {
+  it("no fallback when empty page is still in range", async () => {
     const pages: number[] = [];
     // Page 3 is empty although total says it exists: retrying or stepping back could only loop.
     const source = makeShrinkingSource(pages, 30, 99);

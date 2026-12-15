@@ -82,10 +82,10 @@ function walkNode(node: TplNode, ancestors: TplNode[], file: string, out: Violat
   return scanned;
 }
 
-describe("flex 结构护栏", () => {
+describe("flex structure guardrails", () => {
   const files = walkSource({ include: /\.vue$/ });
 
-  it("表格塌陷：.libci-panel--table 必须是 .libci-page 的直接子元素（中间夹一层即断 flex 链）", () => {
+  it("table panel is a direct child of .libci-page", () => {
     const violations: Violation[] = [];
     let scanned = 0;
     for (const file of files) {
@@ -105,7 +105,7 @@ describe("flex 结构护栏", () => {
     expect(scanned).toBeGreaterThan(10);
   });
 
-  it("页面定高：两种壳（侧栏 / dashboard）下 .libci-page 都填满路由视图", () => {
+  it(".libci-page fills the route view in both shells", () => {
     const globalCss = readSource(join(SRC, "styles", "global.css"));
     expect(
       /\.libci-main-content \.libci-page[\s\S]{0,200}\.libci-route-view > \.libci-page[\s\S]{0,80}height:\s*100%/.test(
@@ -133,7 +133,7 @@ describe("flex 结构护栏", () => {
     ).toBe(true);
   });
 
-  it("过渡时长统一使用 token，不再散落 0.15s / 0.2s", () => {
+  it("transition durations use tokens", () => {
     const hits = walkSource({ include: /\.(?:vue|css)$/ }).flatMap(file => {
       const matches = readSource(file).match(/\b0\.(?:15|2)s\b/g);
       return matches ? [`${relPath(file)}: ${matches.join(", ")}`] : [];

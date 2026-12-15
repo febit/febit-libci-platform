@@ -15,33 +15,33 @@ import {
   projectSegmentOf,
 } from "./projectRoutes";
 
-describe("projectRoutes（项目内路径构造）", () => {
-  it("首页路径收在 /-", () => {
+describe("projectRoutes (in-project path building)", () => {
+  it("home path resolves to /-", () => {
     expect(projectHomePath("acme/web")).toBe("/projects/acme/web/-");
   });
 
-  it("分区路径追加段名", () => {
+  it("section path appends segment name", () => {
     expect(projectSectionPath("acme/web", "pipelines")).toBe("/projects/acme/web/-/pipelines");
   });
 
-  it("省略段名等同于首页", () => {
+  it("omitted segment means home", () => {
     expect(projectSectionPath("acme/web")).toBe(projectHomePath("acme/web"));
     expect(projectSectionPath("acme/web", "")).toBe(projectHomePath("acme/web"));
   });
 
-  it("仓库与流水线路径带实体 id", () => {
+  it("repo and pipeline paths carry entity id", () => {
     expect(projectGitRepoPath("acme/web", "7")).toBe("/projects/acme/web/-/git-repos/7");
     expect(projectPipelinePath("acme/web", 12)).toBe("/projects/acme/web/-/pipelines/12");
   });
 
-  it("段名与路由名互映，首页段为空", () => {
+  it("segment names map to route names, home segment empty", () => {
     expect(projectRouteNameOf("")).toBe("home");
     expect(projectRouteNameOf("pipelines")).toBe("pipelines");
     expect(projectSegmentOf("home")).toBe("");
     expect(projectSegmentOf("pipelines")).toBe("pipelines");
   });
 
-  it("多级 fullPath 的斜杠保持原样，不被百分号编码", () => {
+  it("slashes in nested fullPath kept as-is, not percent-encoded", () => {
     const path = projectGitRepoPath("acme/group/sub", "7");
 
     expect(path).toBe("/projects/acme/group/sub/-/git-repos/7");

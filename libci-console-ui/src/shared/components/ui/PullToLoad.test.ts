@@ -64,8 +64,8 @@ function mountList(fetches: { initial: Deferred<Row[]>; older?: Deferred<Row[]>;
   });
 }
 
-describe("shared/components/ui/PullToLoad（分页并发）", () => {
-  it("刷新期间到达的旧页被丢弃，不会重复追加", async () => {
+describe("shared/components/ui/PullToLoad (pagination concurrency)", () => {
+  it("stale pages during refresh are dropped", async () => {
     const initial = deferred<Row[]>();
     const older = deferred<Row[]>();
     const wrapper = mountList({ initial, older });
@@ -83,7 +83,7 @@ describe("shared/components/ui/PullToLoad（分页并发）", () => {
     expect(list.rows.map(r => r.id)).toEqual([100, 99]);
   });
 
-  it("刷新期间到达的 newer 页同样被丢弃", async () => {
+  it("newer pages during refresh are also dropped", async () => {
     const initial = deferred<Row[]>();
     const newer = deferred<Row[]>();
     const wrapper = mountList({ initial, newer });
@@ -99,7 +99,7 @@ describe("shared/components/ui/PullToLoad（分页并发）", () => {
     expect(list.rows.map(r => r.id)).toEqual([100]);
   });
 
-  it("同一窗口内的翻页照常追加 / 前插（不误伤正常路径）", async () => {
+  it("normal pagination still appends/prepends", async () => {
     const initial = deferred<Row[]>();
     const older = deferred<Row[]>();
     const newer = deferred<Row[]>();
@@ -123,7 +123,7 @@ describe("shared/components/ui/PullToLoad（分页并发）", () => {
     expect(list.rows.map(r => r.id)).toEqual([101, 100, 99]);
   });
 
-  it("加载中再次 refresh 会排队重跑，而不是丢弃", async () => {
+  it("refresh during loading queues a rerun", async () => {
     const first = deferred<Row[]>();
     const second = deferred<Row[]>();
     let calls = 0;

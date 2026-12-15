@@ -21,7 +21,8 @@ function paginationOf(pager: { pagination: { value: false | PaginationProps } })
   return value;
 }
 
-vi.mock("vue-i18n", () => ({
+vi.mock("vue-i18n", async importOriginal => ({
+  ...(await importOriginal<typeof import("vue-i18n")>()),
   useI18n: () => ({ t: (key: string) => key }),
 }));
 
@@ -74,7 +75,7 @@ describe("table pager", () => {
       expect(pager.request.value.page).toBe(1);
     });
 
-    it("goto 收敛到有效页范围，越界页码不会触发逐页回退", () => {
+    it("goto clamps to valid range without step-back", () => {
       const pager = scope.run(() => createOffsetPager({}, hooks))!;
       pager.resolve({ page: 1, size: 20, total: 100 });
       hooks.onNavigate.mockClear();
@@ -97,12 +98,12 @@ describe("table pager", () => {
       expect(hooks.onNavigate).toHaveBeenCalled();
     });
 
-    it("offset 无页脚渲染器（分页由 NDataTable 内置承载）", () => {
+    it("offset has no footer renderer", () => {
       const pager = scope.run(() => createOffsetPager({}, hooks))!;
       expect(pager.footer).toBeUndefined();
     });
 
-    it("pagination 契约：尺寸选择 + 快捷跳页 + 固定展示顺序", () => {
+    it("pagination contract: size picker, quick jumper, display order", () => {
       const pager = scope.run(() => createOffsetPager({}, hooks))!;
       const config = paginationOf(pager);
 
@@ -112,7 +113,7 @@ describe("table pager", () => {
       expect(config.displayOrder).toEqual(["pages", "size-picker", "quick-jumper"]);
     });
 
-    it("自定义 size / pageSizes 生效（pageSizes 冻结，返回副本防外部改写）", () => {
+    it("custom size / pageSizes apply, copies isolated", () => {
       const pager = scope.run(() => createOffsetPager({ size: 10, pageSizes: [10, 30] }, hooks))!;
       const config = paginationOf(pager);
 
@@ -125,7 +126,7 @@ describe("table pager", () => {
       expect(paginationOf(pager).pageSizes).toEqual([10, 30]);
     });
 
-    it("pagination 跟随导航状态（page / pageSize / itemCount）", () => {
+    it("pagination follows page / pageSize / itemCount", () => {
       const pager = scope.run(() => createOffsetPager({}, hooks))!;
       pager.resolve({ page: 3, size: 50, total: 200 });
       const config = paginationOf(pager);
@@ -135,7 +136,7 @@ describe("table pager", () => {
       expect(config.itemCount).toBe(200);
     });
 
-    it("suffix 渲染计数文案（含 total 兜底 0）", () => {
+    it("suffix renders count with total fallback 0", () => {
       const pager = scope.run(() => createOffsetPager({}, hooks))!;
       const suffix = paginationOf(pager).suffix as (info: PaginationInfo) => unknown;
       const text = (vnode: unknown): string => String((vnode as { children: unknown }).children);
@@ -148,7 +149,7 @@ describe("table pager", () => {
       );
     });
 
-    it("total=0 → 无下一页（hasNext 不误判）", () => {
+    it("total=0 -> no next page", () => {
       const pager = scope.run(() => createOffsetPager({}, hooks))!;
       pager.resolve({ page: 1, size: 20, total: 0 });
       expect(pager.hasNext.value).toBe(false);
@@ -158,7 +159,7 @@ describe("table pager", () => {
       expect(hooks.onNavigate).not.toHaveBeenCalled();
     });
 
-    it("末页 next 不越界：页码与导航回调均不变", () => {
+    it("next on last page changes nothing", () => {
       const pager = scope.run(() => createOffsetPager({}, hooks))!;
       pager.resolve({ page: 5, size: 20, total: 100 });
       expect(pager.hasNext.value).toBe(false);
@@ -168,7 +169,7 @@ describe("table pager", () => {
       expect(hooks.onNavigate).not.toHaveBeenCalled();
     });
 
-    it("goto 拒绝越界页码（<1 视为非法，不静默跳首页）", () => {
+    it("goto rejects out-of-range page (<1)", () => {
       const pager = scope.run(() => createOffsetPager({}, hooks))!;
       pager.resolve({ page: 3, size: 20, total: 100 });
 
@@ -183,7 +184,7 @@ describe("table pager", () => {
       expect(hooks.onNavigate).toHaveBeenCalledTimes(1);
     });
 
-    it("busy 透传给 pagination 的 prefix 刷新按钮（防连点）", () => {
+    it("busy disables pagination prefix refresh button", () => {
       const pager = scope.run(() => createOffsetPager({}, hooks))!;
       hooks.busy.value = true;
 
@@ -219,13 +220,13 @@ describe("table pager", () => {
       expect(pager.request.value.after).toBe(null);
     });
 
-    it("cursor 以 LcCursorPager 为页脚，且关闭 NDataTable 分页", () => {
+    it("cursor uses LcCursorPager footer, disables NDataTable pagination", () => {
       const pager = createLcCursorPager({}, makeHooks());
       expect(pager.footer).toBe(LcCursorPager);
       expect(pager.pagination.value).toBe(false);
     });
 
-    it("多层游标栈：连续 next 后逐层 prev 回到起点", () => {
+    it("multi-level cursor stack: prev walks back to start", () => {
       const pager = createLcCursorPager({}, makeHooks());
 
       pager.resolve({ nextAfter: "a", count: 50 });
@@ -246,7 +247,7 @@ describe("table pager", () => {
       expect(pager.hasPrev.value).toBe(false);
     });
 
-    it("resolve 给出 nextAfter=null → 到达末尾，next 不再前进", () => {
+    it("nextAfter=null -> at end, next does nothing", () => {
       const hooks = makeHooks();
       const pager = createLcCursorPager({}, hooks);
       pager.resolve({ nextAfter: null, count: 7 });
@@ -257,7 +258,7 @@ describe("table pager", () => {
       expect(hooks.onNavigate).not.toHaveBeenCalled();
     });
 
-    it("已加载计数跨页累计，prev 回退到该页累计数，reload 归零", () => {
+    it("loaded count accumulates, prev restores, reload resets", () => {
       const pager = createLcCursorPager({}, makeHooks());
       expect(pager.loadedCount?.value).toBe(0);
 
@@ -282,7 +283,7 @@ describe("table pager", () => {
       expect(pager.loadedCount?.value).toBe(0);
     });
 
-    it("prev 还原该页的后继游标（前进时不跳过被回退掉的页）", () => {
+    it("prev restores that page's cursor", () => {
       const pager = createLcCursorPager({}, makeHooks());
       pager.resolve({ nextAfter: "a", count: 50 });
       pager.next();
@@ -298,7 +299,7 @@ describe("table pager", () => {
       expect(pager.request.value.after).toBe("b");
     });
 
-    it("reload 清空游标栈（筛选变更后不可再退回旧页）", () => {
+    it("reload clears cursor stack", () => {
       const pager = createLcCursorPager({}, makeHooks());
       pager.resolve({ nextAfter: "a", count: 50 });
       pager.next();
@@ -309,7 +310,7 @@ describe("table pager", () => {
       expect(pager.hasPrev.value).toBe(false);
     });
 
-    it("prev 在空栈上是空操作（不误改游标）", () => {
+    it("prev on empty stack is a no-op", () => {
       const hooks = makeHooks();
       const pager = createLcCursorPager({}, hooks);
       pager.prev();
@@ -318,14 +319,14 @@ describe("table pager", () => {
       expect(hooks.onNavigate).not.toHaveBeenCalled();
     });
 
-    it("自定义 size 生效", () => {
+    it("custom size applies", () => {
       const pager = createLcCursorPager({ size: 10 }, makeHooks());
       expect(pager.request.value.size).toBe(10);
     });
   });
 
   describe("createLcCursorPager append mode", () => {
-    it("以 LcCursorLoadMore 为页脚，暴露 loadMore，且无 prev/next 回退栈", () => {
+    it("uses LcCursorLoadMore footer, exposes loadMore, no prev/next", () => {
       const hooks = makeHooks();
       const pager = createLcCursorPager({ size: 50 }, hooks, "append");
       expect(pager.footer).toBe(LcCursorLoadMore);
@@ -354,7 +355,7 @@ describe("table pager", () => {
       expect(pager.loadedCount?.value).toBe(18);
     });
 
-    it("loadMore 受 busy 与 hasNext 双重守卫", () => {
+    it("loadMore guarded by busy and hasNext", () => {
       const hooks = makeHooks();
       const pager = createLcCursorPager({ size: 50 }, hooks, "append");
       pager.resolve({ nextAfter: "a", count: 1 });
@@ -369,7 +370,7 @@ describe("table pager", () => {
       expect(hooks.onNavigate).not.toHaveBeenCalled();
     });
 
-    it("prev/next 是 no-op（keyset 不回退）", () => {
+    it("prev/next are no-op", () => {
       const hooks = makeHooks();
       const pager = createLcCursorPager({ size: 50 }, hooks, "append");
       pager.resolve({ nextAfter: "a", count: 1 });
@@ -378,7 +379,7 @@ describe("table pager", () => {
       expect(hooks.onNavigate).not.toHaveBeenCalled();
     });
 
-    it("refresh/reload 回到顶部并清空累计，而非重拉当前页", () => {
+    it("refresh/reload resets to top and clears count", () => {
       const hooks = makeHooks();
       const pager = createLcCursorPager({ size: 50 }, hooks, "append");
       pager.resolve({ nextAfter: "a", count: 10 });
@@ -406,13 +407,13 @@ describe("table pager", () => {
       expect(hooks.onNavigate).toHaveBeenCalled();
     });
 
-    it("全量列表关闭分页与页脚", () => {
+    it("list pager disables pagination and footer", () => {
       const pager = createListPager(makeHooks());
       expect(pager.pagination.value).toBe(false);
       expect(pager.footer).toBeUndefined();
     });
 
-    it("prev / next / resolve 均为空操作（无游标可动）", () => {
+    it("prev / next / resolve are no-ops", () => {
       const hooks = makeHooks();
       const pager = createListPager(hooks);
 

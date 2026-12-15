@@ -17,7 +17,7 @@ import {
 } from "./urlSync";
 
 describe("table/urlSync", () => {
-  it("query 标量、列表和枚举读取", () => {
+  it("reads query scalars, lists and enums", () => {
     const query = { q: "abc", types: "A,B,,C", bad: ["", "x"] } as const;
     expect(queryString(query.q)).toBe("abc");
     expect(queryString(query.bad)).toBeUndefined();
@@ -27,7 +27,7 @@ describe("table/urlSync", () => {
     expect(queryEnumList("toString,A", { A: 1 } as const)).toEqual(["A"]);
   });
 
-  it("排序与分页双向往返", () => {
+  it("sort and pagination round-trip", () => {
     expect(readSortQuery({ sort: "createdAt:desc" })).toEqual({ key: "createdAt", order: "desc" });
     expect(readSortQuery({ sort: "createdAt:sideways" })).toBeUndefined();
     expect(writeSortQuery({ columnKey: "createdAt", order: "descend" })).toEqual({ sort: "createdAt:desc" });
@@ -38,7 +38,7 @@ describe("table/urlSync", () => {
     expect(writeNavQuery({ page: 3, size: 50 })).toEqual({ page: "3", size: "50" });
   });
 
-  it("patch 只覆盖声明的键并删除 undefined", () => {
+  it("patch overwrites declared keys and deletes undefined", () => {
     const next = mergeQueryPatch({ tab: "overview", q: "old" }, { q: undefined, sort: "id:asc" });
     expect(next).toEqual({ tab: "overview", sort: "id:asc" });
     expect(sameQuery({ tab: "overview", sort: "id:asc" }, next)).toBe(true);

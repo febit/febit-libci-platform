@@ -25,8 +25,8 @@ const DRAWERS = walkSource({ include: /\.vue$/ })
     );
   });
 
-describe("排队写护栏", () => {
-  it("扫描覆盖率自检：自动发现的范围包含两个共享抽屉", () => {
+describe("queued write guardrails", () => {
+  it("scan finds both shared drawers", () => {
     for (const rel of KNOWN_DRAWERS) {
       expect(DRAWERS, `${rel} 未被目标切换扫描发现`).toContain(rel);
     }
@@ -35,7 +35,7 @@ describe("排队写护栏", () => {
     expect(args).toMatch(/(?:spaceId|projectId)\s*:\s*props\./);
   });
 
-  it("成员写操作不得在 mutator 内直接读 props 归属", () => {
+  it("member writes do not read props in mutator", () => {
     for (const rel of DRAWERS) {
       const code = readSource(`${SRC}/${rel}`);
       for (const api of ["patchMembers", "update", "remove", "batchRemove"]) {
@@ -50,7 +50,7 @@ describe("排队写护栏", () => {
     }
   });
 
-  it("已知共享抽屉同时保留读归属和载荷归属两种形态", () => {
+  it("shared drawers keep both payload and props patterns", () => {
     for (const rel of KNOWN_DRAWERS) {
       const code = readSource(`${SRC}/${rel}`);
       expect(code).toMatch(/(?:spaceId|projectId)\s*:\s*v\./);

@@ -30,19 +30,19 @@ function typeOf(wrapper: ReturnType<typeof mountCopy>) {
     .find(c => c.endsWith("-type"));
 }
 
-describe("shared/components/ui/CopyableText（可复制文本）", () => {
+describe("shared/components/ui/CopyableText (copyable text)", () => {
   beforeEach(() => {
     mocks.copy.mockReset();
     mocks.copy.mockResolvedValue(true);
   });
 
-  it("有值 → 展示文本并挂载复制按钮", () => {
+  it("with value -> shows text and copy button", () => {
     const wrapper = mountCopy({ value: "abc123" });
     expect(wrapper.find(".libci-copyable__text").text()).toBe("abc123");
     expect(buttonOf(wrapper).exists()).toBe(true);
   });
 
-  it("空值 → 回落占位符，且不渲染复制按钮", () => {
+  it("empty value -> placeholder, no copy button", () => {
     for (const value of [undefined, null, ""]) {
       const wrapper = mountCopy({ value });
       expect(wrapper.find(".libci-copyable__text").text()).toBe("—");
@@ -50,12 +50,12 @@ describe("shared/components/ui/CopyableText（可复制文本）", () => {
     }
   });
 
-  it("自定义 placeholder 生效", () => {
+  it("custom placeholder works", () => {
     const wrapper = mountCopy({ value: null, placeholder: "N/A" });
     expect(wrapper.find(".libci-copyable__text").text()).toBe("N/A");
   });
 
-  it("复制 → 只委托 useCopyClipboard 反馈，不自带成功态", async () => {
+  it("copy -> delegates to useCopyClipboard, no own success state", async () => {
     const wrapper = mountCopy({ value: "abc" });
     await buttonOf(wrapper).trigger("click");
 
@@ -64,23 +64,23 @@ describe("shared/components/ui/CopyableText（可复制文本）", () => {
     expect(wrapper.find(".libci-status-pop").exists()).toBe(false);
   });
 
-  it("copyable=false → 有值也不渲染复制按钮", () => {
+  it("copyable=false -> no copy button even with value", () => {
     const wrapper = mountCopy({ value: "abc", copyable: false });
     expect(wrapper.find(".libci-copyable__text").text()).toBe("abc");
     expect(buttonOf(wrapper).exists()).toBe(false);
   });
 
-  it("mono → 文本附加等宽类", () => {
+  it("mono -> adds mono class", () => {
     expect(mountCopy({ value: "a", mono: true }).find(".libci-copyable__text").classes()).toContain("libci-mono");
     expect(mountCopy({ value: "a", mono: false }).find(".libci-copyable__text").classes()).not.toContain("libci-mono");
   });
 
-  it("文本 title 携带完整值（悬停可读被截断内容）", () => {
+  it("title attribute carries full value", () => {
     const wrapper = mountCopy({ value: "truncated-value" });
     expect(wrapper.find(".libci-copyable__text").attributes("title")).toBe("truncated-value");
   });
 
-  it("tone=danger → 文本附加危险色类（敏感明文强调）", () => {
+  it("tone=danger -> adds danger class", () => {
     expect(mountCopy({ value: "secret", tone: "danger" }).find(".libci-copyable__text").classes()).toContain(
       "libci-copyable__text--danger",
     );
@@ -89,7 +89,7 @@ describe("shared/components/ui/CopyableText（可复制文本）", () => {
     );
   });
 
-  it("wrap → 文本附加换行类（长值不截断）", () => {
+  it("wrap -> adds wrap class", () => {
     const wrapped = mountCopy({ value: "/very/long/path", wrap: true }).find(".libci-copyable__text");
     const plain = mountCopy({ value: "/very/long/path" }).find(".libci-copyable__text");
 
@@ -97,7 +97,7 @@ describe("shared/components/ui/CopyableText（可复制文本）", () => {
     expect(plain.classes()).not.toContain("libci-copyable__text--wrap");
   });
 
-  it("href → 文本渲染为链接，复制按钮照旧", () => {
+  it("href -> renders link, copy button stays", () => {
     const wrapper = mountCopy({ value: "https://api.example.com", href: "https://api.example.com" });
     const link = wrapper.find("a.libci-copyable__text");
 
@@ -107,7 +107,7 @@ describe("shared/components/ui/CopyableText（可复制文本）", () => {
     expect(buttonOf(wrapper).exists()).toBe(true);
   });
 
-  it("无 href → 文本仍是 span，不是链接", () => {
+  it("no href -> text stays span", () => {
     expect(mountCopy({ value: "jdbc:postgresql://db/app" }).find("a").exists()).toBe(false);
   });
 });

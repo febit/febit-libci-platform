@@ -37,13 +37,13 @@ function capture(): Captured {
   return { factory, opts, refreshOn: opts.refreshOn as RefreshOn };
 }
 
-describe("composables/useProjectScopedFetch（项目作用域取数）", () => {
+describe("composables/useProjectScopedFetch (project-scoped fetching)", () => {
   beforeEach(() => {
     mocks.useFetch.mockReset();
     mocks.brief.value = null;
   });
 
-  it("项目已加载 → factory 收到 projectId", () => {
+  it("loaded project passes projectId to factory", () => {
     mocks.brief.value = { id: 42 };
     const source = { kind: "src" } as unknown as Source<unknown>;
     const factory = vi.fn(() => source);
@@ -54,12 +54,12 @@ describe("composables/useProjectScopedFetch（项目作用域取数）", () => {
     expect(factory).toHaveBeenCalledWith(42);
   });
 
-  it("errorsToCaller 透传给 useFetch", () => {
+  it("errorsToCaller passes through to useFetch", () => {
     useProjectScopedFetch(() => ({}) as Source<unknown>, { errorsToCaller: true });
     expect(capture().opts.errorsToCaller).toBe(true);
   });
 
-  it("项目未加载 → factory 抛错，交由 useFetch 收敛为错误态", () => {
+  it("project not loaded: factory throws, useFetch turns it into error state", () => {
     const factory = vi.fn(() => ({}) as Source<unknown>);
     useProjectScopedFetch(factory);
 
@@ -73,7 +73,7 @@ describe("composables/useProjectScopedFetch（项目作用域取数）", () => {
     expect(factory).not.toHaveBeenCalled();
   });
 
-  it("refreshOn 以 brief 为源，并在项目未就绪时关闭刷新", () => {
+  it("refreshOn uses brief as source and disables refresh before project ready", () => {
     mocks.brief.value = { id: 42 };
     useProjectScopedFetch(() => ({}) as Source<unknown>);
     const { refreshOn } = capture();

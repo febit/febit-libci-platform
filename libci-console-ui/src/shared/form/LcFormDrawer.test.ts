@@ -11,8 +11,8 @@ import i18n from "@/shared/i18n";
 import { LC_FORM_HIGHLIGHT_CHANGED_KEY } from "@/shared/form/useFormModel";
 import LcFormDrawer from "./LcFormDrawer.vue";
 
-describe("shared/form/LcFormDrawer（加载串行化）", () => {
-  it("连续打开不会并发加载，后一次在前一次完成后执行", async () => {
+describe("shared/form/LcFormDrawer (serialized loading)", () => {
+  it("consecutive opens do not load concurrently, later one runs after the first finishes", async () => {
     let active = 0;
     let peak = 0;
     const load = vi.fn(async () => {
@@ -36,7 +36,7 @@ describe("shared/form/LcFormDrawer（加载串行化）", () => {
     expect(peak).toBe(1);
   });
 
-  it("被后续打开取代的加载能感知失效", async () => {
+  it("superseded loads detect invalidation", async () => {
     const seen: boolean[] = [];
     const finish: Array<() => void> = [];
     const load = vi.fn(
@@ -69,14 +69,14 @@ describe("shared/form/LcFormDrawer（加载串行化）", () => {
   });
 });
 
-describe("shared/form/LcFormDrawer（抽屉内变更高亮）", () => {
+describe("shared/form/LcFormDrawer (in-drawer change highlight)", () => {
   const Probe = defineComponent({
     setup() {
       return () => (inject(LC_FORM_HIGHLIGHT_CHANGED_KEY, false) ? "on" : "off");
     },
   });
 
-  it("向 slot 子树提供高亮开关", () => {
+  it("provides highlight toggle to slot subtree", () => {
     const wrapper = mount(LcFormDrawer, {
       global: { plugins: [i18n] },
       props: { show: true, title: "probe" },

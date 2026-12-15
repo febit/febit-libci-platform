@@ -11,7 +11,7 @@ describe("mergeActivityFilters / pickFromEnum", () => {
   const status = { success: {}, failed: {} };
   const actorType = { user: {}, system: {} };
 
-  it("pickFromEnum 挑出选中 key，无命中则 null", () => {
+  it("pickFromEnum picks selected keys, null if none match", () => {
     const picked = new Set(["critical", "success", "user"]);
     expect(pickFromEnum(severity, picked)).toEqual(["critical"]);
     expect(pickFromEnum(status, picked)).toEqual(["success"]);
@@ -19,7 +19,7 @@ describe("mergeActivityFilters / pickFromEnum", () => {
     expect(pickFromEnum(severity, new Set(["x"]))).toBeNull();
   });
 
-  it("合并 → 分裂 → 合并 保持顺序与内容", () => {
+  it("merge -> split -> merge keeps order and content", () => {
     const filters = { severities: ["critical"], outcomes: ["success"], actorTypes: ["user"] };
     const merged = mergeActivityFilters(filters);
     expect(merged).toEqual(["critical", "success", "user"]);

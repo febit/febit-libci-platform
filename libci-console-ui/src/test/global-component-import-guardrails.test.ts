@@ -47,15 +47,15 @@ function identifiersOf(code: string): { imported: Set<string>; rendered: Array<{
   return { imported, rendered };
 }
 
-describe("全局组件隐式依赖护栏", () => {
+describe("global component implicit dependency guardrails", () => {
   const files = walkSource({ include: /\.ts$/ });
 
-  it("扫描覆盖率自检：全局组件清单已读到（防 d.ts 路径写错后护栏空转）", () => {
+  it("scan reads global component list", () => {
     expect(GLOBAL_COMPONENTS.size).toBeGreaterThan(50);
     expect(GLOBAL_COMPONENTS.has("EnumDisplay")).toBe(true);
   });
 
-  it(".ts 渲染器用 h() 渲染组件时必须显式 import，不得依赖全局注册", () => {
+  it(".ts renderers explicitly import h() components", () => {
     const violations: string[] = [];
     for (const file of files) {
       const { imported, rendered } = identifiersOf(readSource(file));

@@ -7,26 +7,26 @@ import { describe, expect, it } from "vitest";
 import { createRowKey } from "@/shared/utils/rowKey";
 
 describe("shared/utils/rowKey", () => {
-  it("同一对象引用返回稳定且相同的 id", () => {
+  it("same object reference returns same id", () => {
     const key = createRowKey<{ v: number }>();
     const a = { v: 1 };
     expect(key(a)).toBe(key(a));
   });
 
-  it("不同对象引用返回不同 id", () => {
+  it("different references get different ids", () => {
     const key = createRowKey<{ v: number }>();
     const a = { v: 1 };
     const b = { v: 1 };
     expect(key(a)).not.toBe(key(b));
   });
 
-  it("新对象按 0 起连续递增分配 id", () => {
+  it("ids increase from 0", () => {
     const key = createRowKey<{ v: number }>();
     const ids = [key({ v: 1 }), key({ v: 2 }), key({ v: 3 })];
     expect(ids).toEqual([0, 1, 2]);
   });
 
-  it("已分配 id 不随对象仍被引用而复用（稳定性）", () => {
+  it("assigned ids stay stable", () => {
     const key = createRowKey<{ v: number }>();
     const a = { v: 1 };
     const first = key(a);

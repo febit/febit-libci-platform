@@ -14,17 +14,17 @@ function activity(type?: string): ProjectActivityVO {
   return { type } as unknown as ProjectActivityVO;
 }
 
-describe("meta/activity（项目动态动词）", () => {
-  it("无 type → 回退空串", () => {
+describe("meta/activity (project activity verbs)", () => {
+  it("no type -> empty string", () => {
     expect(verbOf(activity())).toBe("");
     expect(verbOf(activity(undefined))).toBe("");
   });
 
-  it("未知 type → 回退原始 type（不静默丢值）", () => {
+  it("unknown type -> keeps original type", () => {
     expect(verbOf(activity("not_a_real_type"))).toBe("not_a_real_type");
   });
 
-  it("已知 type → 经 ENUMS 映射出展示名（非裸值）", () => {
+  it("known type -> maps to display name via ENUMS", () => {
     const knownType = Object.keys(ENUMS.activityType)[0];
     expect(knownType).toBeDefined();
     const label = verbOf(activity(knownType));

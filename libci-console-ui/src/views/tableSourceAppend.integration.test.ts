@@ -30,7 +30,8 @@ vi.mock("@/api", () => ({
 }));
 
 // Pages call useI18n() via the vue-i18n auto-import, so mock the real package (not just @/shared/i18n).
-vi.mock("vue-i18n", () => ({
+vi.mock("vue-i18n", async importOriginal => ({
+  ...(await importOriginal<typeof import("vue-i18n")>()),
   useI18n: () => ({ t: (key: string) => `T:${key}`, te: () => true }),
   createI18n: () => ({
     global: {
@@ -136,7 +137,7 @@ function assertAppendWiring(
     );
   });
 
-  it("内联状态行跟随表格，滚动到底后 keyset 游标推进（append 语义，受控加载）", async () => {
+  it("inline status follows table, keyset cursor advances on scroll", async () => {
     const wrapper = mountPage(Component);
     await flushPromises();
 
@@ -157,10 +158,10 @@ function assertAppendWiring(
   });
 }
 
-describe("holdouts 页面（keyset append 装配）", () => {
+describe("holdouts page (keyset append wiring)", () => {
   assertAppendWiring(Holdouts, mocks.page, q => (q as { after?: unknown }).after, holdoutVo);
 
-  it("status 使用真实的小写 wire 值渲染", async () => {
+  it("status renders lowercase wire value", async () => {
     mocks.page.mockImplementation(() => fromPromise(Promise.resolve({ rows: [holdoutVo()], nextAfter: null })));
     const wrapper = mountPage(Holdouts);
     await flushPromises();
@@ -168,7 +169,7 @@ describe("holdouts 页面（keyset append 装配）", () => {
   });
 });
 
-describe("activities 页面（keyset append 装配）", () => {
+describe("activities page (keyset append wiring)", () => {
   assertAppendWiring(
     Activities,
     mocks.search,
@@ -176,7 +177,7 @@ describe("activities 页面（keyset append 装配）", () => {
     activityVo,
   );
 
-  it("outcome 字段按真实契约渲染", async () => {
+  it("outcome renders by contract", async () => {
     mocks.search.mockImplementation(() => fromPromise(Promise.resolve({ rows: [activityVo()], nextAfter: null })));
     const wrapper = mountPage(Activities);
     await flushPromises();
@@ -184,10 +185,10 @@ describe("activities 页面（keyset append 装配）", () => {
   });
 });
 
-describe("audit 页面（keyset append 装配）", () => {
+describe("audit page (keyset append wiring)", () => {
   assertAppendWiring(Audit, mocks.search, q => (q as { body?: { beforeId?: unknown } }).body?.beforeId, auditVo);
 
-  it("outcome 和 SysAuditType 使用真实 wire 值渲染", async () => {
+  it("outcome and SysAuditType render wire values", async () => {
     mocks.search.mockImplementation(() => fromPromise(Promise.resolve({ rows: [auditVo()], nextAfter: null })));
     const wrapper = mountPage(Audit);
     await flushPromises();

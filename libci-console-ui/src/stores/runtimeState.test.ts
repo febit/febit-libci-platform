@@ -113,7 +113,7 @@ async function flushSync(): Promise<void> {
 }
 
 describe("runtime-state store", () => {
-  it("hold + seed：批量订阅单条消息，快照含三节点", async () => {
+  it("hold + seed: one batch message, snapshot has three nodes", async () => {
     mocks.state.mockResolvedValue(stateVO());
     const store = useRuntimeStateStore();
     const release = store.holdPipeline(1);
@@ -131,7 +131,7 @@ describe("runtime-state store", () => {
     release();
   });
 
-  it("重连后回填断线期间的状态变化", async () => {
+  it("backfills state changes after reconnect", async () => {
     mocks.state.mockResolvedValueOnce(stateVO()).mockResolvedValueOnce(stateVO({ status: "success", revision: 20 }));
     const store = useRuntimeStateStore();
     const release = store.holdPipeline(1);
@@ -146,7 +146,7 @@ describe("runtime-state store", () => {
     release();
   });
 
-  it("重连回填的旧快照不覆盖更高 revision 的实时事件", async () => {
+  it("stale reconnect snapshot does not override higher revision", async () => {
     mocks.state.mockResolvedValue(stateVO());
     const store = useRuntimeStateStore();
     const release = store.holdPipeline(1);
@@ -165,7 +165,7 @@ describe("runtime-state store", () => {
     release();
   });
 
-  it("会话切换：丢弃上一个账号的快照与订阅记录", async () => {
+  it("session switch discards old snapshots and subscriptions", async () => {
     mocks.state.mockResolvedValue(stateVO());
     const auth = useAuthStore();
     auth.$patch({ token: "account-a" });
@@ -179,7 +179,7 @@ describe("runtime-state store", () => {
     expect(store.snapshotOf(1)).toBeUndefined();
   });
 
-  it("seed 响应晚于 token 切换：不把旧账号快照种进新缓存", async () => {
+  it("late seed after token switch -> no stale snapshot", async () => {
     let resolve!: (vo: PipelineStateVO) => void;
     mocks.state.mockImplementation(() => new Promise<PipelineStateVO>(r => (resolve = r)));
     const auth = useAuthStore();
@@ -198,7 +198,7 @@ describe("runtime-state store", () => {
     expect(store.snapshotOf(1)?.pipeline).toBeUndefined();
   });
 
-  it("订阅 ack 晚于 token 切换：旧回包不占住新账号的订阅", async () => {
+  it("late ack after token switch -> no stale subscription", async () => {
     mocks.state.mockResolvedValue(stateVO());
     let resolveAck!: (ids: number[]) => void;
     mocks.subscribeBatch
@@ -221,7 +221,7 @@ describe("runtime-state store", () => {
     expect(mocks.subscribeBatch).toHaveBeenCalledTimes(2);
   });
 
-  it("debounce 合并：同一批次 hold 多个 pipeline 合并为一条批量订阅", async () => {
+  it("debounce merges multiple holds into one batch", async () => {
     mocks.state.mockResolvedValue(stateVO());
     const store = useRuntimeStateStore();
     store.holdPipeline(1);
@@ -233,7 +233,7 @@ describe("runtime-state store", () => {
     expect(mocks.subscribeBatch).toHaveBeenCalledWith(ENDPOINTS, { pipelineIds: [1, 2, 3] }, expect.any(Function));
   });
 
-  it("页面快速切换：debounce 窗口内退订旧 + 订阅新合并为一次消息", async () => {
+  it("fast page switch merges unsubscribe + subscribe", async () => {
     mocks.state.mockResolvedValue(stateVO());
     const store = useRuntimeStateStore();
     const stop1 = store.holdPipeline(1);
@@ -249,7 +249,7 @@ describe("runtime-state store", () => {
     expect(mocks.unsubscribeBatch).toHaveBeenCalledWith(ENDPOINTS, { pipelineIds: [1] });
   });
 
-  it("统一事件按 node 分发到三节点，revision 乱序/重复丢弃", async () => {
+  it("dispatches events by node, drops stale/duplicate revisions", async () => {
     mocks.state.mockResolvedValue(stateVO());
     const store = useRuntimeStateStore();
     const release = store.holdPipeline(1);
@@ -272,7 +272,7 @@ describe("runtime-state store", () => {
     release();
   });
 
-  it("job 事件完整字段映射到快照", async () => {
+  it("job event maps all fields to snapshot", async () => {
     mocks.state.mockResolvedValue(stateVO());
     const store = useRuntimeStateStore();
     const release = store.holdPipeline(1);
@@ -308,7 +308,7 @@ describe("runtime-state store", () => {
     release();
   });
 
-  it("事件负载非法（缺 revision / node 非法）时丢弃", async () => {
+  it("drops invalid event payloads", async () => {
     mocks.state.mockResolvedValue(stateVO());
     const store = useRuntimeStateStore();
     const release = store.holdPipeline(1);
@@ -323,7 +323,7 @@ describe("runtime-state store", () => {
     release();
   });
 
-  it("release：批量退订", async () => {
+  it("release: batch unsubscribe", async () => {
     mocks.state.mockResolvedValue(stateVO());
     const store = useRuntimeStateStore();
     const release = store.holdPipeline(1);
@@ -336,7 +336,7 @@ describe("runtime-state store", () => {
     expect(mocks.unsubscribeBatch).toHaveBeenCalledWith(ENDPOINTS, { pipelineIds: [1] });
   });
 
-  it("批量订阅失败：按指数退避重试，达到上限后停止（不再 80ms 空转）", async () => {
+  it("subscribe failure retries with backoff, then stops", async () => {
     mocks.state.mockResolvedValue(stateVO());
     mocks.subscribeBatch.mockRejectedValue(new Error("transport down"));
     const store = useRuntimeStateStore();
@@ -355,7 +355,7 @@ describe("runtime-state store", () => {
     release();
   });
 
-  it("订阅成功后重置重试预算：下一次失败重新从 1s 起步", async () => {
+  it("success resets retry budget to 1s", async () => {
     mocks.state.mockResolvedValue(stateVO());
     mocks.subscribeBatch
       .mockRejectedValueOnce(new Error("down"))
@@ -375,7 +375,7 @@ describe("runtime-state store", () => {
     expect(mocks.subscribeBatch).toHaveBeenCalledTimes(4);
   });
 
-  it("批量订阅被 403 拒绝：重新 hold 同一 pipeline 仍会订阅", async () => {
+  it("403 rejected: re-holding same pipeline re-subscribes", async () => {
     mocks.state.mockResolvedValue(stateVO());
     mocks.subscribeBatch.mockRejectedValueOnce({ httpStatus: 403, message: "forbidden" }).mockResolvedValue([]);
     const store = useRuntimeStateStore();
@@ -390,7 +390,7 @@ describe("runtime-state store", () => {
     expect(mocks.subscribeBatch).toHaveBeenCalledTimes(2);
   });
 
-  it("批量订阅被 403 拒绝：标记 denied 且不重试", async () => {
+  it("403 rejected: marks denied, no retry", async () => {
     mocks.state.mockResolvedValue(stateVO());
     mocks.subscribeBatch.mockRejectedValue({ httpStatus: 403, message: "forbidden" });
     const store = useRuntimeStateStore();
@@ -403,7 +403,7 @@ describe("runtime-state store", () => {
     release();
   });
 
-  it("seed 失败：保留订阅，快照为空", async () => {
+  it("seed failure keeps subscription, empty snapshot", async () => {
     mocks.state.mockRejectedValue(new Error("boom"));
     const store = useRuntimeStateStore();
     const release = store.holdPipeline(1);
@@ -415,7 +415,7 @@ describe("runtime-state store", () => {
     release();
   });
 
-  it("hold 幂等：重复 hold 只订阅一次、只 seed 一次", async () => {
+  it("hold is idempotent: one subscribe, one seed", async () => {
     mocks.state.mockResolvedValue(stateVO());
     const store = useRuntimeStateStore();
     const r1 = store.holdPipeline(1);
@@ -436,7 +436,7 @@ describe("runtime-state store", () => {
     expect(mocks.unsubscribeBatch).toHaveBeenCalledWith(ENDPOINTS, { pipelineIds: [1] });
   });
 
-  it("多调用方引用计数：任一 release 不中断其他订阅，全部 release 才退订", async () => {
+  it("ref counting: one release keeps subscription", async () => {
     mocks.state.mockResolvedValue(stateVO());
     const store = useRuntimeStateStore();
     const r1 = store.holdPipeline(1);
@@ -458,7 +458,7 @@ describe("runtime-state store", () => {
     expect(mocks.unsubscribeBatch).toHaveBeenCalledWith(ENDPOINTS, { pipelineIds: [1] });
   });
 
-  it("release 后 seed 完成不触发新订阅（竞态防护）", async () => {
+  it("late seed after release -> no new subscription", async () => {
     let resolveState: (v: PipelineStateVO) => void = () => {};
     mocks.state.mockReturnValue(
       new Promise<PipelineStateVO>(resolve => {
@@ -476,7 +476,7 @@ describe("runtime-state store", () => {
     expect(mocks.subscribeBatch).not.toHaveBeenCalled();
   });
 
-  it("多 pipeline 隔离：事件只影响对应 pipeline", async () => {
+  it("pipeline isolation: events affect only their pipeline", async () => {
     mocks.state.mockImplementation((req: { id: number }) =>
       Promise.resolve(stateVO({ pipelineId: req.id, revision: req.id * 10 })),
     );
@@ -499,7 +499,7 @@ describe("runtime-state store", () => {
     r2();
   });
 
-  it("批量订阅被拒 id（denied）不再重试", async () => {
+  it("denied ids are not retried", async () => {
     mocks.state.mockResolvedValue(stateVO());
     mocks.subscribeBatch.mockResolvedValue([1]); // server denies pipeline 1
     const store = useRuntimeStateStore();
@@ -514,7 +514,7 @@ describe("runtime-state store", () => {
     release();
   });
 
-  it("release 幂等：同一持有重复释放不误杀其他持有者", async () => {
+  it("release is idempotent", async () => {
     mocks.state.mockResolvedValue(stateVO());
     const store = useRuntimeStateStore();
     const r1 = store.holdPipeline(1);
@@ -531,7 +531,7 @@ describe("runtime-state store", () => {
     expect(mocks.unsubscribeBatch).toHaveBeenCalledWith(ENDPOINTS, { pipelineIds: [1] });
   });
 
-  it("旧持有的迟到 release 不误杀新持有的订阅", async () => {
+  it("late release from old holder keeps new subscription", async () => {
     mocks.state.mockResolvedValue(stateVO());
     const store = useRuntimeStateStore();
     const r1 = store.holdPipeline(1);
@@ -546,7 +546,7 @@ describe("runtime-state store", () => {
     expect(mocks.subscribeBatch).toHaveBeenCalledTimes(1);
   });
 
-  it("退订先于订阅回执：回执落地后补发退订，不留幽灵订阅", async () => {
+  it("unsubscribe before ack: resend after ack, no ghost subscription", async () => {
     mocks.state.mockResolvedValue(stateVO());
     let ackSubscribe: (denied: number[]) => void = () => {};
     mocks.subscribeBatch.mockImplementation(
@@ -568,7 +568,7 @@ describe("runtime-state store", () => {
     expect(mocks.unsubscribeBatch).toHaveBeenCalledWith(ENDPOINTS, { pipelineIds: [1] });
   });
 
-  it("未持有的快照有界保留：不会随会话无限增长，但退订后短期仍可读", async () => {
+  it("unheld snapshots bounded but briefly readable", async () => {
     mocks.state.mockResolvedValue(stateVO());
     const store = useRuntimeStateStore();
 

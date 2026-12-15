@@ -27,31 +27,31 @@ function hueDistance(a: number, b: number): number {
 const SAMPLES = ["#d9294e", "#2472c8", "#0dbc79", "#f0a020", "#bc3fbc", "#11a8cd"];
 
 describe("tagColors", () => {
-  describe("无效输入 → NEUTRAL 兜底", () => {
-    it("light：解析失败走浅色兜底", () => {
+  describe("invalid input -> NEUTRAL fallback", () => {
+    it("light: parse failure uses light fallback", () => {
       expect(tagColors("not-a-color", "light")).toEqual(NEUTRAL.light);
       expect(tagColors("", "light")).toEqual(NEUTRAL.light);
     });
 
-    it("dark：解析失败走深色兜底", () => {
+    it("dark: parse failure uses dark fallback", () => {
       expect(tagColors("not-a-color", "dark")).toEqual(NEUTRAL.dark);
     });
 
-    it("非法格式（3/8 位 hex、无 #、前导空格、非 hex 字符）均兜底", () => {
+    it("malformed hex falls back", () => {
       for (const bad of ["#fff", "#d9294eaa", "d9294e", " #d9294e", "#d9294", "#gggggg"]) {
         expect(tagColors(bad, "light"), bad).toEqual(NEUTRAL.light);
         expect(tagColors(bad, "dark"), bad).toEqual(NEUTRAL.dark);
       }
     });
 
-    it("大写 hex 与等价小写同色", () => {
+    it("uppercase hex matches lowercase", () => {
       expect(tagColors("#D9294E", "light")).toEqual(tagColors("#d9294e", "light"));
       expect(tagColors("#D9294E", "dark")).toEqual(tagColors("#d9294e", "dark"));
     });
   });
 
-  describe("输出格式", () => {
-    it("bg/color/border 均为可再解析的 rgb 字符串", () => {
+  describe("output format", () => {
+    it("bg/color/border are re-parseable rgb strings", () => {
       for (const base of SAMPLES) {
         const r = tagColors(base, "light");
         for (const v of [r.bg, r.color, r.border]) {
@@ -62,8 +62,8 @@ describe("tagColors", () => {
     });
   });
 
-  describe("light：柔和浅彩底 + 原色文字", () => {
-    it("bg 浅（>0.85）、文字更深，且对比度达 WCAG AA（>=4.5）", () => {
+  describe("light: soft pale bg + original text", () => {
+    it("light bg (>0.85), darker text, WCAG AA (>=4.5)", () => {
       for (const base of SAMPLES) {
         const r = tagColors(base, "light");
         const bg = oklchOf(r.bg);
@@ -76,8 +76,8 @@ describe("tagColors", () => {
     });
   });
 
-  describe("dark：深彩底 + 提亮文字", () => {
-    it("bg 深（<=0.36）、文字更亮，且对比度达 WCAG AA（>=4.5）", () => {
+  describe("dark: deep bg + brighter text", () => {
+    it("dark bg (<=0.36), brighter text, WCAG AA (>=4.5)", () => {
       for (const base of SAMPLES) {
         const r = tagColors(base, "dark");
         const bg = oklchOf(r.bg);
@@ -89,8 +89,8 @@ describe("tagColors", () => {
     });
   });
 
-  describe("尊重 base color（保留原色相）", () => {
-    it("bg 与文字的色相均与原 base 色一致", () => {
+  describe("respects base color (keeps hue)", () => {
+    it("bg and text hues match base", () => {
       for (const base of SAMPLES) {
         const baseHue = oklchOf(base).h ?? 0;
         for (const theme of ["light", "dark"] as const) {
@@ -103,7 +103,7 @@ describe("tagColors", () => {
       }
     });
 
-    it("不同 base 色得到不同背景（不混同）", () => {
+    it("different base colors give different backgrounds", () => {
       for (const theme of ["light", "dark"] as const) {
         const a = tagColors("#d9294e", theme).bg;
         const b = tagColors("#2472c8", theme).bg;
@@ -112,8 +112,8 @@ describe("tagColors", () => {
     });
   });
 
-  describe("近灰 base 色（有微弱色相）：彩度保底不抹灰", () => {
-    it("文字彩度 >= 0.04（保留色相）", () => {
+  describe("near-gray base keeps minimal chroma", () => {
+    it("text chroma >= 0.04", () => {
       for (const theme of ["light", "dark"] as const) {
         const r = tagColors("#8a8a8f", theme);
         const color = oklchOf(r.color);
@@ -122,8 +122,8 @@ describe("tagColors", () => {
     });
   });
 
-  describe("纯灰 base 色（无明确色相）→ NEUTRAL 兜底", () => {
-    it("黑/白/中灰均走灰度兜底，不产出带色相的结果", () => {
+  describe("pure gray -> NEUTRAL fallback", () => {
+    it("black/white/gray use neutral fallback", () => {
       for (const gray of ["#000000", "#ffffff", "#808080"]) {
         expect(tagColors(gray, "light"), gray).toEqual(NEUTRAL.light);
         expect(tagColors(gray, "dark"), gray).toEqual(NEUTRAL.dark);
@@ -131,8 +131,8 @@ describe("tagColors", () => {
     });
   });
 
-  describe("border：同色系 + 明度介于 bg 与 text 之间", () => {
-    it("色相与原 base 同系，明度严格介于 bg/text", () => {
+  describe("border: same hue, lightness between bg and text", () => {
+    it("border hue matches base, lightness between bg/text", () => {
       for (const base of SAMPLES) {
         const baseHue = oklchOf(base).h ?? 0;
         for (const theme of ["light", "dark"] as const) {
@@ -153,8 +153,8 @@ describe("tagColors", () => {
     });
   });
 
-  describe("确定性", () => {
-    it("同输入同输出", () => {
+  describe("determinism", () => {
+    it("same input gives same output", () => {
       for (const theme of ["light", "dark"] as const) {
         expect(tagColors("#2472c8", theme)).toEqual(tagColors("#2472c8", theme));
       }
@@ -165,22 +165,22 @@ describe("tagColors", () => {
 describe("autoTagColor", () => {
   const TAGS = ["docker", "shell", "protected", "saas-linux-medium-amd64", "build", "release", "前端", "x"];
 
-  it("同标签同色、跨主题不同色", () => {
+  it("same tag same color, themes differ", () => {
     for (const tag of TAGS) {
       expect(autoTagColor(tag, "light")).toEqual(autoTagColor(tag, "light"));
       expect(autoTagColor(tag, "dark"), tag).not.toEqual(autoTagColor(tag, "light"));
     }
   });
 
-  it("空白标签走同一兜底色", () => {
+  it("blank tags share fallback", () => {
     expect(autoTagColor("", "light")).toEqual(autoTagColor("   ", "light"));
   });
 
-  it("样例标签不会产生单一颜色", () => {
+  it("sample tags vary in color", () => {
     expect(new Set(TAGS.map(tag => autoTagColor(tag, "light").bg)).size).toBeGreaterThan(2);
   });
 
-  it("派生色在亮暗主题均满足 WCAG AA", () => {
+  it("derived colors meet WCAG AA in both themes", () => {
     for (const theme of ["light", "dark"] as const) {
       for (const tag of TAGS) {
         const { bg, color } = autoTagColor(tag, theme);

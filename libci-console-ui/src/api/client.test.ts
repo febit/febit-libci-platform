@@ -35,17 +35,17 @@ function probe(): Promise<string | undefined> {
   });
 }
 
-describe("api/client 请求拦截器", () => {
+describe("api/client request interceptor", () => {
   beforeEach(() => {
     setupPinia();
   });
 
-  it("按当前 locale 写入标准 Accept-Language 头", async () => {
+  it("writes standard Accept-Language header from current locale", async () => {
     usePreferencesStore().locale = "en-US";
     expect(await probe()).toBe("en-US");
   });
 
-  it("切换 locale 后反映最新取值（请求时读取，非加载期缓存）", async () => {
+  it("reflects locale changes (read at request time, not cached)", async () => {
     const prefs = usePreferencesStore();
     prefs.locale = "zh-CN";
     expect(await probe()).toBe("zh-CN");
@@ -69,13 +69,13 @@ function unauthorized(code: string, message: string) {
     });
 }
 
-describe("api/client 401 分流", () => {
+describe("api/client 401 handling", () => {
   beforeEach(() => {
     setupPinia();
     window.history.pushState({}, "", "/-/sign-in");
   });
 
-  it("登录失败（请求未带认证态）→ 认证失败，不改写为会话过期、不清登录态", async () => {
+  it("login failure (no auth) -> auth failed, no session expiry rewrite, no session clear", async () => {
     const err = (await http
       .post("/auth/login", {}, { adapter: unauthorized("UNAUTHORIZED", "Invalid username or incorrect password") })
       .catch(e => e)) as AppError;
@@ -85,7 +85,7 @@ describe("api/client 401 分流", () => {
     expect(useAuthStore().token).toBeNull();
   });
 
-  it("带认证态的 401 → 仍按会话过期处理：清登录态并抛 AUTH_EXPIRED", async () => {
+  it("authenticated 401 -> session expiry: clears session and throws AUTH_EXPIRED", async () => {
     const auth = useAuthStore();
     auth.setSession("token-1", brand<{ projectId: string }, "MemberCtx">({ projectId: "" }), Date.now() + 60_000, true);
 
@@ -98,7 +98,7 @@ describe("api/client 401 分流", () => {
   });
 
   it.each(["GITLAB_TOKEN_INVALID", "GITEA_TOKEN_INVALID"])(
-    "delegate token 401 (%s) → 不清除平台登录态，保留上游错误码",
+    "delegate token 401 (%s) -> keeps platform login, preserves upstream error code",
     async code => {
       const auth = useAuthStore();
       auth.setSession(
@@ -118,8 +118,8 @@ describe("api/client 401 分流", () => {
   );
 });
 
-describe("api/client 错误消息提取", () => {
-  it("error 与 message 同时存在时以 error 为准", async () => {
+describe("api/client error message extraction", () => {
+  it("error takes priority over message", async () => {
     const err = (await http
       .get("/v1/projects", {
         adapter: config =>
@@ -144,25 +144,25 @@ describe("api/client 错误消息提取", () => {
 describe("api/client parseRetryAfterMs", () => {
   const now = Date.parse("2026-10-22T00:00:00Z");
 
-  it("delta-seconds 转毫秒", () => {
+  it("delta-seconds to milliseconds", () => {
     expect(parseRetryAfterMs("5")).toBe(5_000);
     expect(parseRetryAfterMs("0")).toBeNull();
     expect(parseRetryAfterMs("-3")).toBeNull();
   });
 
-  it("http-date 按与当前时间差计算", () => {
+  it("http-date computed from current time difference", () => {
     expect(parseRetryAfterMs("Thu, 22 Oct 2026 00:00:10 GMT", now)).toBe(10_000);
     expect(parseRetryAfterMs("Thu, 22 Oct 2026 00:00:00 GMT", now + 5_000)).toBeNull();
   });
 
-  it("不可解析与空值回退为 null", () => {
+  it("unparseable and empty values fall back to null", () => {
     expect(parseRetryAfterMs(undefined)).toBeNull();
     expect(parseRetryAfterMs("")).toBeNull();
     expect(parseRetryAfterMs("soon")).toBeNull();
     expect(parseRetryAfterMs(["7"])).toBe(7_000);
   });
 
-  it("超大值夹紧上限，避免请求被挂起", () => {
+  it("clamps oversized values to avoid hanging requests", () => {
     expect(parseRetryAfterMs("86400")).toBe(30_000);
     expect(parseRetryAfterMs("Thu, 23 Oct 2026 00:00:00 GMT", now)).toBe(30_000);
   });

@@ -13,7 +13,8 @@ vi.mock("@vueuse/core", () => ({
 }));
 
 const fbMessage = vi.fn();
-vi.mock("@/shared/composables/useFeedback", () => ({
+vi.mock("@/shared/composables/useFeedback", async importOriginal => ({
+  ...(await importOriginal<typeof import("@/shared/composables/useFeedback")>()),
   useFeedback: () => ({ message: fbMessage, notify: vi.fn(), modal: vi.fn() }),
 }));
 

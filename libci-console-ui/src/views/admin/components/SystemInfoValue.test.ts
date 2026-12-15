@@ -11,7 +11,8 @@ import { beforeEach, describe, expect, it, vi } from "vitest";
 import { setupPinia } from "@/test-utils/pinia";
 import SystemInfoValue from "@/views/admin/components/SystemInfoValue.vue";
 
-vi.mock("vue-i18n", () => ({
+vi.mock("vue-i18n", async importOriginal => ({
+  ...(await importOriginal<typeof import("vue-i18n")>()),
   useI18n: () => ({ t: (key: string) => `T:${key}` }),
 }));
 
@@ -44,14 +45,14 @@ function mountValue(overrides: Partial<SystemInfoItemVO>) {
 
 const copyButtonOf = (wrapper: ReturnType<typeof mountValue>) => wrapper.find("button.n-button");
 
-describe("views/admin/components/SystemInfoValue（按值类型呈现）", () => {
+describe("views/admin/components/SystemInfoValue (renders by value type)", () => {
   beforeEach(() => {
     setupPinia();
     mocks.copy.mockReset();
     mocks.copy.mockResolvedValue(true);
   });
 
-  describe("单位换算", () => {
+  describe("unit conversion", () => {
     it.each<[SystemInfoItemVO["valueType"], string, string]>([
       ["BYTES", "2097152", "2 MB"],
       ["BYTES", "1024", "1 KB"],
@@ -59,24 +60,24 @@ describe("views/admin/components/SystemInfoValue（按值类型呈现）", () =>
       ["PERCENT", "12.34", "12.34%"],
       ["NUMBER", "42", "42"],
       ["STRING", "plain", "plain"],
-    ])("%s：%s → %s", (valueType, value, expected) => {
+    ])("%s: %s -> %s", (valueType, value, expected) => {
       expect(mountValue({ valueType, value }).text()).toBe(expected);
     });
 
     it.each<[SystemInfoItemVO["valueType"], string]>([
       ["BYTES", "0 B"],
       ["DURATION", "0ms"],
-    ])("%s 的 0 照实呈现为 %s", (valueType, expected) => {
+    ])("%s shows 0 as %s", (valueType, expected) => {
       expect(mountValue({ valueType, value: "0" }).text()).toBe(expected);
     });
 
-    it("时间点（DATETIME）呈现为本地时间，而非 ISO 原样", () => {
+    it("shows DATETIME as local time, not raw ISO", () => {
       const w = mountValue({ valueType: "DATETIME", value: "2026-10-15T08:35:50Z" });
 
       expect(w.find(".libci-copyable__text").text()).toMatch(/^\d{4}-\d{2}-\d{2} \d{2}:\d{2}:\d{2}$/);
     });
 
-    it("仅日期 / 仅时刻按形状呈现，且不给「多久以前」", () => {
+    it("date / time only renders as-is, no time-ago", () => {
       const date = mountValue({ valueType: "DATETIME", value: "2026-10-15" });
       const time = mountValue({ valueType: "DATETIME", value: "08:35:50" });
 
@@ -86,7 +87,7 @@ describe("views/admin/components/SystemInfoValue（按值类型呈现）", () =>
       expect(time.find(".libci-system-info-value__relative").exists()).toBe(false);
     });
 
-    it("过去的时间点补「多久以前」，复制仍只取绝对时间", async () => {
+    it("past time shows time-ago, copy uses absolute", async () => {
       const w = mountValue({ valueType: "DATETIME", value: dayjs().subtract(3, "day").toISOString() });
 
       expect(w.find(".libci-system-info-value__relative").text()).toContain("T:cmp.time.daysAgo");
@@ -96,25 +97,25 @@ describe("views/admin/components/SystemInfoValue（按值类型呈现）", () =>
       expect(mocks.copy).toHaveBeenCalledWith(w.find(".libci-copyable__text").text());
     });
 
-    it("未来时间点不补「多久以前」", () => {
+    it("future time shows no time-ago", () => {
       const w = mountValue({ valueType: "DATETIME", value: dayjs().add(2, "hour").toISOString() });
 
       expect(w.find(".libci-system-info-value__relative").exists()).toBe(false);
     });
 
-    it("超过一周不重复提示", () => {
+    it("over a week shows no hint", () => {
       const w = mountValue({ valueType: "DATETIME", value: dayjs().subtract(10, "day").toISOString() });
 
       expect(w.find(".libci-system-info-value__relative").exists()).toBe(false);
     });
 
-    it("解析不了的形态原样透出，不吞成空", () => {
+    it("unparseable value renders as-is", () => {
       const w = mountValue({ valueType: "DATETIME", value: "2026-10-15T08:35:50+08:00[Asia/Shanghai]" });
 
       expect(w.find(".libci-copyable__text").text()).toBe("2026-10-15T08:35:50+08:00[Asia/Shanghai]");
     });
 
-    it("布尔值呈现为是否文案并带状态修饰类", () => {
+    it("boolean shows yes/no with state class", () => {
       const on = mountValue({ valueType: "BOOLEAN", value: "true" });
       const off = mountValue({ valueType: "BOOLEAN", value: "false" });
 
@@ -125,22 +126,22 @@ describe("views/admin/components/SystemInfoValue（按值类型呈现）", () =>
     });
   });
 
-  describe("链接与多行", () => {
-    it("http(s) URL 渲染为可点击链接", () => {
+  describe("links and multiline", () => {
+    it("http(s) URL renders as clickable link", () => {
       const w = mountValue({ valueType: "URL", value: "https://api.example.com" });
 
       expect(w.find("a").attributes("href")).toBe("https://api.example.com");
       expect(w.find("a").classes()).toContain("libci-copyable__text");
     });
 
-    it("非 http 的 URL 保持纯文本", () => {
+    it("non-http URL stays plain text", () => {
       const w = mountValue({ valueType: "URL", value: "jdbc:postgresql://db:5432/app" });
 
       expect(w.find("a").exists()).toBe(false);
       expect(w.text()).toBe("jdbc:postgresql://db:5432/app");
     });
 
-    it("多行文本按完整值换行呈现", () => {
+    it("multiline text wraps full value", () => {
       const w = mountValue({ valueType: "MULTILINE", value: "-Xmx512m\n-Xms256m" });
       const text = w.find(".libci-copyable__text");
 
@@ -150,24 +151,24 @@ describe("views/admin/components/SystemInfoValue（按值类型呈现）", () =>
     });
   });
 
-  describe("清单（LIST）", () => {
+  describe("lists (LIST)", () => {
     const SHORT_LIST = "/a.jar\n/b.jar\n/c.jar";
     const LONG_LIST = Array.from({ length: 10 }, (_, i) => `/lib/dep-${i}.jar`).join("\n");
 
-    it("逐行列出条目", () => {
+    it("lists entries line by line", () => {
       const w = mountValue({ valueType: "LIST", value: SHORT_LIST });
 
       expect(w.findAll("li").map(li => li.text())).toEqual(["/a.jar", "/b.jar", "/c.jar"]);
     });
 
-    it("短清单不渲染筛选框与计数", () => {
+    it("short list has no filter or count", () => {
       const w = mountValue({ valueType: "LIST", value: SHORT_LIST });
 
       expect(w.find("input").exists()).toBe(false);
       expect(w.find(".libci-system-info-value__list-count").exists()).toBe(false);
     });
 
-    it("只有复制按钮时头部浮进清单体，有筛选框时才是独立工具行", () => {
+    it("copy-only header floats into list, filter adds toolbar", () => {
       const short = mountValue({ valueType: "LIST", value: SHORT_LIST });
       const long = mountValue({ valueType: "LIST", value: LONG_LIST });
 
@@ -175,7 +176,7 @@ describe("views/admin/components/SystemInfoValue（按值类型呈现）", () =>
       expect(long.find(".libci-system-info-value__list-head--floating").exists()).toBe(false);
     });
 
-    it("长清单按子串筛选，计数随之收敛", async () => {
+    it("long list filters by substring, count updates", async () => {
       const w = mountValue({ valueType: "LIST", value: LONG_LIST });
       expect(w.find(".libci-system-info-value__list-count").text()).toBe("10 / 10");
 
@@ -185,13 +186,13 @@ describe("views/admin/components/SystemInfoValue（按值类型呈现）", () =>
       expect(w.find(".libci-system-info-value__list-count").text()).toBe("1 / 10");
     });
 
-    it("空清单按缺失呈现", () => {
+    it("empty list shows not-present", () => {
       expect(mountValue({ valueType: "LIST", value: "" }).text()).toBe("T:feat.systemInfo.notPresent");
     });
   });
 
-  describe("复制", () => {
-    it("复制的是所见文本（含单位换算结果）", async () => {
+  describe("copy", () => {
+    it("copy uses visible text with converted units", async () => {
       const w = mountValue({ valueType: "BYTES", value: "2097152" });
 
       await copyButtonOf(w).trigger("click");
@@ -199,7 +200,7 @@ describe("views/admin/components/SystemInfoValue（按值类型呈现）", () =>
       expect(mocks.copy).toHaveBeenCalledWith("2 MB");
     });
 
-    it("清单整份复制原始条目（换行分隔），不受筛选影响", async () => {
+    it("list copy gets all raw items, ignores filter", async () => {
       const w = mountValue({ valueType: "LIST", value: "/a.jar\n/b.jar" });
 
       await copyButtonOf(w).trigger("click");
@@ -211,13 +212,13 @@ describe("views/admin/components/SystemInfoValue（按值类型呈现）", () =>
       ["隐藏项", { valueType: "SECRET", value: null, sensitive: true }],
       ["缺失项", { value: null, present: false }],
       ["布尔项", { valueType: "BOOLEAN", value: "true" }],
-    ])("%s 不挂复制按钮", (_scenario, overrides) => {
+    ])("%s has no copy button", (_scenario, overrides) => {
       expect(copyButtonOf(mountValue(overrides)).exists()).toBe(false);
     });
   });
 
-  describe("隐藏与缺失", () => {
-    it("敏感条目只呈现隐藏标记与敏感徽标", () => {
+  describe("hidden and absent", () => {
+    it("secret shows hidden mark", () => {
       const w = mountValue({ valueType: "SECRET", value: null, sensitive: true });
 
       expect(w.text()).toContain("T:feat.systemInfo.hidden");
@@ -225,14 +226,14 @@ describe("views/admin/components/SystemInfoValue（按值类型呈现）", () =>
       expect(w.find(".libci-system-info-value__secret").exists()).toBe(true);
     });
 
-    it("未标 sensitive 的 SECRET 也隐藏", () => {
+    it("hides SECRET without sensitive flag", () => {
       const w = mountValue({ valueType: "SECRET", value: "leaked", sensitive: false });
 
       expect(w.text()).toContain("T:feat.systemInfo.hidden");
       expect(w.text()).not.toContain("leaked");
     });
 
-    it("present=false 呈现缺失占位", () => {
+    it("present=false shows not-present", () => {
       const w = mountValue({ value: null, present: false });
 
       expect(w.text()).toBe("T:feat.systemInfo.notPresent");

@@ -37,8 +37,8 @@ afterEach(() => {
   }
 });
 
-describe("平台概览驻留流水线表（真实浏览器）", () => {
-  it("表格有确定高度：空态可见而不是塌成 0 高", async () => {
+describe("overview retained-pipelines table (real browser)", () => {
+  it("table has definite height, empty state visible", async () => {
     mocks.holdoutPipelines.mockReturnValue(fromPromise(Promise.resolve([])));
     const wrapper = mount(RecentPipelinesWidget, {
       attachTo: document.body,

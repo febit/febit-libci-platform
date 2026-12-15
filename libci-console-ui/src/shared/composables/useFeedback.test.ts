@@ -110,7 +110,7 @@ describe("useFeedback", () => {
 });
 
 // Locks each channel / severity / ttl route, the only bridge from domain errors to site-wide presentation.
-describe("useFeedback（错误策略路由）", () => {
+describe("useFeedback (error policy routing)", () => {
   beforeEach(() => {
     push.mockClear();
   });
@@ -118,7 +118,7 @@ describe("useFeedback（错误策略路由）", () => {
     registerFeedbackDialog(null as unknown as DialogApi);
   });
 
-  it("validation 域无显式 channel → inline，不 notify 也不弹窗", () => {
+  it("validation domain with no channel -> inline, no notify or modal", () => {
     const dialog = fakeDialog();
     registerFeedbackDialog(dialog);
     useFeedback().notify(asAppError({ code: "INLINE_V1", message: "m", domain: "validation" }));
@@ -127,7 +127,7 @@ describe("useFeedback（错误策略路由）", () => {
     expect(dialog.warning).not.toHaveBeenCalled();
   });
 
-  it("permission 域 → modal（severity warn → warning 弹窗）", () => {
+  it("permission domain -> modal (warn severity -> warning modal)", () => {
     const dialog = fakeDialog();
     registerFeedbackDialog(dialog);
     useFeedback().notify(asAppError({ code: "PERM_X", message: "m", domain: "permission" }));
@@ -136,7 +136,7 @@ describe("useFeedback（错误策略路由）", () => {
     expect(push).not.toHaveBeenCalled();
   });
 
-  it("显式 channel 覆盖域默认（permission 域强制 notify）", () => {
+  it("explicit channel overrides domain default (permission forced to notify)", () => {
     const dialog = fakeDialog();
     registerFeedbackDialog(dialog);
     useFeedback().notify(asAppError({ code: "PERM_Y", message: "m", domain: "permission", channel: "notify" }));
@@ -146,7 +146,7 @@ describe("useFeedback（错误策略路由）", () => {
   });
 
   // A conflict code (409) outranks the domain default and routes to modal (a decision state).
-  it("business + 冲突码 → 升级为 modal（warn 级 warning 弹窗），不走 notify", () => {
+  it("business + conflict code -> modal (warn-level warning), not notify", () => {
     const dialog = fakeDialog();
     registerFeedbackDialog(dialog);
     useFeedback().notify(asAppError({ code: "CONSOLE_MEMBER_LAST_OWNER", message: "m", domain: "business" }));
@@ -155,28 +155,28 @@ describe("useFeedback（错误策略路由）", () => {
     expect(push).not.toHaveBeenCalled();
   });
 
-  it("warn 级 notify 的 ttl 短于 error 级（4000 vs 6000）", () => {
+  it("warn notify has shorter ttl than error (4000 vs 6000)", () => {
     useFeedback().notify(asAppError({ code: "WARN_TTL", message: "m", domain: "business", severity: "warn" }));
     expect(push).toHaveBeenCalledWith(expect.objectContaining({ kind: "warning", ttl: 4000 }));
   });
 
-  it("business + CONSOLE_PROJECT_SPACE_NOT_EMPTY → info 级（非错误，走 L1 message 而非 L2 notify）", () => {
+  it("business + CONSOLE_PROJECT_SPACE_NOT_EMPTY -> info (L1 message, not L2 notify)", () => {
     useFeedback().notify(asAppError({ code: "CONSOLE_PROJECT_SPACE_NOT_EMPTY", message: "m", domain: "business" }));
     expect(messagePush).toHaveBeenCalledWith(expect.objectContaining({ kind: "info" }));
     expect(push).not.toHaveBeenCalled();
   });
 
-  it("business + 5xx → critical，仍以 error 形态 notify（ttl 6000）", () => {
+  it("business + 5xx -> critical, still notifies as error (ttl 6000)", () => {
     useFeedback().notify(asAppError({ code: "SYS_500", message: "m", domain: "business", httpStatus: 503 }));
     expect(push).toHaveBeenCalledWith(expect.objectContaining({ kind: "error", ttl: 6000 }));
   });
 
-  it("transport 域 → error 级 error notify（ttl 6000）", () => {
+  it("transport domain -> error notify (ttl 6000)", () => {
     useFeedback().notify(asAppError({ code: "NET_X", message: "m", domain: "transport" }));
     expect(push).toHaveBeenCalledWith(expect.objectContaining({ kind: "error", ttl: 6000 }));
   });
 
-  it("retryable 错误把 onRetry 包成 action 交给 notify", () => {
+  it("retryable errors pass onRetry as an action to notify", () => {
     const onRetry = vi.fn();
     useFeedback().notify(
       asAppError({ code: "NET_RETRY", message: "m", domain: "transport", retryable: true, onRetry }),
@@ -184,19 +184,19 @@ describe("useFeedback（错误策略路由）", () => {
     expect(push).toHaveBeenCalledWith(expect.objectContaining({ action: expect.objectContaining({ run: onRetry }) }));
   });
 
-  it("非 retryable 错误不携带动作按钮", () => {
+  it("non-retryable errors have no action button", () => {
     useFeedback().notify(
       asAppError({ code: "NET_NORETRY", message: "m", domain: "transport", retryable: false, onRetry: vi.fn() }),
     );
     expect(push).toHaveBeenCalledWith(expect.objectContaining({ action: undefined }));
   });
 
-  it("错误文案以 error.* 为权威（resolveErrorMessage 覆盖后端原始 message）", () => {
+  it("error.* text takes precedence (resolveErrorMessage overrides raw message)", () => {
     useFeedback().notify(asAppError({ code: "TRANSLATED", message: "raw", domain: "business" }));
     expect(push).toHaveBeenCalledWith(expect.objectContaining({ message: "T:error.TRANSLATED" }));
   });
 
-  it("dangerConfirm → positive 按钮转为 error 红", async () => {
+  it("dangerConfirm -> positive button turns error red", async () => {
     const dialog = fakeDialog();
     registerFeedbackDialog(dialog);
     await useFeedback().modal({ title: "T", message: "M", dangerConfirm: true });
@@ -204,7 +204,7 @@ describe("useFeedback（错误策略路由）", () => {
     expect(dialog.info).toHaveBeenCalledWith(expect.objectContaining({ positiveButtonProps: { type: "error" } }));
   });
 
-  it("未注册 dialog（脱离 provider）→ 降级 window.confirm", async () => {
+  it("no registered dialog (outside provider) -> falls back to window.confirm", async () => {
     registerFeedbackDialog(null as unknown as DialogApi);
     const confirmSpy = vi.spyOn(window, "confirm").mockReturnValue(true);
 
@@ -232,7 +232,7 @@ describe("useFeedback（错误策略路由）", () => {
     return pending;
   }
 
-  it("确认 / 取消 / 关闭 / 遮罩点击的解析值", async () => {
+  it("resolve values for confirm / cancel / close / mask click", async () => {
     const pick = (name: string) => async () => await resolveBy(o => (o[name] as (() => void) | undefined)?.());
 
     await expect(pick("onPositiveClick")()).resolves.toBe(true);
@@ -241,7 +241,7 @@ describe("useFeedback（错误策略路由）", () => {
     await expect(pick("onMaskClick")()).resolves.toBe(false);
   });
 
-  it("去重只作用于 showError（notify 入口），modal 直传错误不经去重", async () => {
+  it("dedupe only applies to showError (notify), direct modal errors bypass dedupe", async () => {
     const dialog = fakeDialog();
     registerFeedbackDialog(dialog);
     const err = asAppError({ code: "DUP_MODAL", message: "m", domain: "permission" });
@@ -258,7 +258,7 @@ describe("useFeedback（错误策略路由）", () => {
 });
 
 // The recent-error log is independent of presentation: the 3s dedupe suppresses popups only.
-describe("useFeedback（最近错误回看队列）", () => {
+describe("useFeedback (recent error review queue)", () => {
   beforeEach(() => {
     errorLogPush.mockClear();
     push.mockClear();
@@ -268,38 +268,38 @@ describe("useFeedback（最近错误回看队列）", () => {
     registerFeedbackDialog(null as unknown as DialogApi);
   });
 
-  it("warn+ 错误呈现时入队（error kind，携带 code/message/requestId）", () => {
+  it("warn+ errors are queued (error kind with code/message/requestId)", () => {
     useFeedback().notify(asAppError({ code: "LOG_ERR", message: "m", domain: "transport", requestId: "rid-1" }));
     expect(errorLogPush).toHaveBeenCalledWith(
       expect.objectContaining({ kind: "error", code: "LOG_ERR", message: "m", requestId: "rid-1" }),
     );
   });
 
-  it("warn 级（permission modal）入队为 warning", () => {
+  it("warn-level (permission modal) queued as warning", () => {
     const dialog = fakeDialog();
     registerFeedbackDialog(dialog);
     useFeedback().notify(asAppError({ code: "LOG_WARN", message: "m", domain: "permission" }));
     expect(errorLogPush).toHaveBeenCalledWith(expect.objectContaining({ kind: "warning", code: "LOG_WARN" }));
   });
 
-  it("inline（validation 落表单）不入队", () => {
+  it("inline (validation in form) is not queued", () => {
     useFeedback().notify(asAppError({ code: "LOG_INLINE", message: "m", domain: "validation" }));
     expect(errorLogPush).not.toHaveBeenCalled();
   });
 
-  it("info 级（CONSOLE_PROJECT_SPACE_NOT_EMPTY L1 轻回执）不入队", () => {
+  it("info-level (CONSOLE_PROJECT_SPACE_NOT_EMPTY L1 ack) not queued", () => {
     useFeedback().notify(asAppError({ code: "CONSOLE_PROJECT_SPACE_NOT_EMPTY", message: "m", domain: "business" }));
     expect(errorLogPush).not.toHaveBeenCalled();
   });
 
-  it("3s 窗口内重复 code：只弹一次但回看保留两次", () => {
+  it("duplicate code within 3s: shows once but review keeps two", () => {
     useFeedback().notify(asAppError({ code: "LOG_DUP", message: "m", domain: "transport" }));
     useFeedback().notify(asAppError({ code: "LOG_DUP", message: "m", domain: "transport" }));
     expect(push).toHaveBeenCalledTimes(1);
     expect(errorLogPush).toHaveBeenCalledTimes(2);
   });
 
-  it("modal 直传错误不经过 showError，不入队", async () => {
+  it("direct modal errors bypass showError and are not queued", async () => {
     const dialog = fakeDialog();
     registerFeedbackDialog(dialog);
     await useFeedback().modal(asAppError({ code: "LOG_MODAL", message: "m", domain: "permission" }));
@@ -307,7 +307,7 @@ describe("useFeedback（最近错误回看队列）", () => {
     expect(errorLogPush).not.toHaveBeenCalled();
   });
 
-  it("纯文本 warning（message/notify/modal）统一入队回看", () => {
+  it("plain text warnings (message/notify/modal) all queued for review", () => {
     useFeedback().message({ kind: "warning", message: "w-msg" });
     useFeedback().notify({ kind: "warning", message: "w-notify" });
     const dialog = fakeDialog();
@@ -325,7 +325,7 @@ describe("useFeedback（最近错误回看队列）", () => {
     );
   });
 
-  it("非 warning 的旁路回执（info/success）不入队", () => {
+  it("non-warning side-channel acks (info/success) not queued", () => {
     useFeedback().message({ kind: "info", message: "i" });
     useFeedback().notify({ kind: "success", message: "s" });
     expect(errorLogPush).not.toHaveBeenCalled();

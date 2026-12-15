@@ -35,20 +35,20 @@ afterEach(() => {
 });
 
 describe("shared/components/ui/LoadingDotsFade", () => {
-  it("按 size 渲染等边 SVG", () => {
+  it("renders square SVG by size", () => {
     const svg = mount(LoadingDotsFade, { props: { size: 16 } }).get("svg");
     expect(svg.attributes("width")).toBe("16");
     expect(svg.attributes("height")).toBe("16");
   });
 
-  it("系统偏好减少动效时冻结 SMIL", () => {
+  it("freezes SMIL when reduced motion preferred", () => {
     stubReducedMotion(true);
     mount(LoadingDotsFade);
     expect(pauseAnimations).toHaveBeenCalled();
     expect(unpauseAnimations).not.toHaveBeenCalled();
   });
 
-  it("未请求减少动效时保持运行", () => {
+  it("keeps running without reduced motion preference", () => {
     stubReducedMotion(false);
     mount(LoadingDotsFade);
     expect(pauseAnimations).not.toHaveBeenCalled();

@@ -14,7 +14,10 @@ const mocks = vi.hoisted(() => ({
   t: vi.fn((key: string, named?: Record<string, unknown>) => `T:${key}:${named?.total ?? ""}`),
 }));
 
-vi.mock("vue-i18n", () => ({ useI18n: () => ({ t: mocks.t }) }));
+vi.mock("vue-i18n", async importOriginal => ({
+  ...(await importOriginal<typeof import("vue-i18n")>()),
+  useI18n: () => ({ t: mocks.t }),
+}));
 
 interface PagerShape {
   busy: boolean;
@@ -67,12 +70,12 @@ function buttons(wrapper: VueWrapper) {
   };
 }
 
-describe("shared/table/LcCursorPager（游标翻页条）", () => {
+describe("shared/table/LcCursorPager (cursor pager)", () => {
   beforeEach(() => {
     mocks.t.mockClear();
   });
 
-  it("三个按钮按 prev / refresh / next 顺序渲染", () => {
+  it("renders prev / refresh / next in order", () => {
     const { wrapper } = mountPager();
     expect(buttons(wrapper).order).toEqual([
       "T:cmp.tableView.action.prev.label:",
@@ -81,7 +84,7 @@ describe("shared/table/LcCursorPager（游标翻页条）", () => {
     ]);
   });
 
-  it("无边界时 prev / next 均禁用", () => {
+  it("prev / next disabled when no edges", () => {
     const { wrapper } = mountPager({ hasPrev: false, hasNext: false });
     const { prev, next, refresh } = buttons(wrapper);
 
@@ -90,7 +93,7 @@ describe("shared/table/LcCursorPager（游标翻页条）", () => {
     expect(isDisabled(refresh)).toBe(false);
   });
 
-  it("边界可用时 prev / next 解禁", () => {
+  it("enables prev / next when edges available", () => {
     const { wrapper } = mountPager({ hasPrev: true, hasNext: true });
     const { prev, next } = buttons(wrapper);
 
@@ -98,7 +101,7 @@ describe("shared/table/LcCursorPager（游标翻页条）", () => {
     expect(isDisabled(next)).toBe(false);
   });
 
-  it("busy 时全部按钮禁用（含 refresh，防连点）", () => {
+  it("busy disables all buttons", () => {
     const { wrapper } = mountPager({ busy: true, hasPrev: true, hasNext: true });
     const { prev, refresh, next } = buttons(wrapper);
 
@@ -107,7 +110,7 @@ describe("shared/table/LcCursorPager（游标翻页条）", () => {
     expect(isDisabled(next)).toBe(true);
   });
 
-  it("busy 时 refresh 换成加载 glyph，空闲时回到刷新图标", () => {
+  it("busy swaps refresh for loading glyph", () => {
     const idle = mountPager({ hasPrev: true, hasNext: true }).wrapper;
     expect(buttons(idle).refresh.find(".libci-loading-dots-fade").exists()).toBe(false);
     expect(buttons(idle).refresh.attributes("aria-busy")).toBeUndefined();
@@ -117,7 +120,7 @@ describe("shared/table/LcCursorPager（游标翻页条）", () => {
     expect(buttons(busy).refresh.attributes("aria-busy")).toBe("true");
   });
 
-  it("点击分别触发 prev / refresh / next", async () => {
+  it("clicking triggers prev / refresh / next", async () => {
     const { pager, wrapper } = mountPager({ hasPrev: true, hasNext: true });
     const { prev, refresh, next } = buttons(wrapper);
 
@@ -130,13 +133,13 @@ describe("shared/table/LcCursorPager（游标翻页条）", () => {
     expect(pager.next).toHaveBeenCalledTimes(1);
   });
 
-  it("已加载计数渲染到后缀文案", () => {
+  it("renders loaded count in suffix", () => {
     const { wrapper } = mountPager({ loadedCount: 42 });
     expect(wrapper.find(".libci-table-view__pager-suffix").text()).toBe("T:cmp.tableView.cursorLoaded:42");
   });
 
   // Reading props.pager directly would stop state changes from driving the disabled buttons.
-  it("pager 状态变化响应式驱动按钮禁用", async () => {
+  it("pager state changes update disabled buttons", async () => {
     const { pager, wrapper } = mountPager({ hasNext: false });
     expect(isDisabled(buttons(wrapper).next)).toBe(true);
 
@@ -149,7 +152,7 @@ describe("shared/table/LcCursorPager（游标翻页条）", () => {
     expect(isDisabled(buttons(wrapper).next)).toBe(true);
   });
 
-  it("loadedCount 缺省时按 0 渲染（不出现 undefined）", () => {
+  it("renders 0 when loadedCount missing", () => {
     const { wrapper } = mountPager({ loadedCount: undefined });
     expect(wrapper.find(".libci-table-view__pager-suffix").text()).toBe("T:cmp.tableView.cursorLoaded:0");
   });

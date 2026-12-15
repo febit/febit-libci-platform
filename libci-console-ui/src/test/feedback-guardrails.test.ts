@@ -31,16 +31,16 @@ const FETCH_FN_ALT = FETCH_FNS.join("|");
 const FETCH_HANDLE_RE = new RegExp(`const\\s+(\\w+)\\s*=\\s*(?:${FETCH_FN_ALT})(?:<[^()]*>)?\\s*\\(`, "g");
 const DISCARDED_FETCH_RE = new RegExp(`^\\s*(?:${FETCH_FN_ALT})(?:<[^()]*>)?\\s*\\(`, "gm");
 
-describe("feedback 红线护栏", () => {
+describe("feedback guardrails", () => {
   const files = walkSource({ include: /\.(?:ts|vue)$/ });
 
-  it("扫描覆盖率自检：范围覆盖整个 src（防 walk 根写错后护栏静默失效）", () => {
+  it("scan covers all of src", () => {
     expect(files.some(file => relPath(file) === "shared/composables/useFeedback.ts")).toBe(true);
     const generic = "const probeFetch = useFetch<{ id: number }>(() => api.find(), { errorsToCaller: true });";
     expect([...generic.matchAll(FETCH_HANDLE_RE)].map(m => m[1])).toEqual(["probeFetch"]);
   });
 
-  it("禁止裸用 naive 原语（useNotification/useMessage/useDialog）", () => {
+  it("no bare naive primitives (useNotification/useMessage/useDialog)", () => {
     const violations: string[] = [];
     for (const file of files) {
       const r = relPath(file);
@@ -56,7 +56,7 @@ describe("feedback 红线护栏", () => {
     expect(violations, `裸 naive 原语应在反馈层之外清零：\n${violations.join("\n")}`).toEqual([]);
   });
 
-  it("禁止以 NAlert 呈现错误 / 业务层自归一又自呈现", () => {
+  it("no NAlert errors or business-layer self-presentation", () => {
     const violations: string[] = [];
     for (const file of files) {
       const r = relPath(file);
@@ -78,7 +78,7 @@ describe("feedback 红线护栏", () => {
     ).toEqual([]);
   });
 
-  it("禁止手搓 error 级反馈（解构 message/notify 也不能绕开 presenter）", () => {
+  it("no hand-rolled error feedback", () => {
     const violations: string[] = [];
     for (const file of files) {
       const r = relPath(file);
@@ -98,7 +98,7 @@ describe("feedback 红线护栏", () => {
     ).toEqual([]);
   });
 
-  it("禁止把错误降级成字符串（载体必须是 AppError，渲染交给 presenter）", () => {
+  it("errors are not downgraded to strings", () => {
     const downgraded: string[] = [];
     const rawMessage: string[] = [];
     for (const file of files) {
@@ -124,7 +124,7 @@ describe("feedback 红线护栏", () => {
     ).toEqual([]);
   });
 
-  it("禁止把未归一的错误直接交给 presenter（notify(e as AppError)）", () => {
+  it("no unnormalized errors passed to presenter", () => {
     const violations: string[] = [];
     for (const file of files) {
       const r = relPath(file);
@@ -139,7 +139,7 @@ describe("feedback 红线护栏", () => {
     expect(violations, `未归一的错误不得直传 presenter：\n${violations.join("\n")}`).toEqual([]);
   });
 
-  it("禁止 feedback.message/notify 传字面量字符串（会被降级为 info 色，丢失语义色级）", () => {
+  it("feedback.message/notify take no literal strings", () => {
     const violations: string[] = [];
     for (const file of files) {
       const r = relPath(file);
@@ -156,7 +156,7 @@ describe("feedback 红线护栏", () => {
     expect(violations, `反馈必须显式给 kind（传 options），不得传字符串：\n${violations.join("\n")}`).toEqual([]);
   });
 
-  it("禁止业务层 catch 块内直接 feedback 自呈（写失败须经 useMutation presenter）", () => {
+  it("no self-presentation in catch blocks", () => {
     const selfPresent = /(?:feedback|useFeedback\(\))\.(?:message|notify)\(/;
     expect(selfPresent.test("feedback.notify(")).toBe(true);
     expect(selfPresent.test("useFeedback().notify(")).toBe(true);
@@ -177,7 +177,7 @@ describe("feedback 红线护栏", () => {
     expect(violations, `catch 块内不得直接 feedback 自呈，应改走 useMutation：\n${violations.join("\n")}`).toEqual([]);
   });
 
-  it("禁止 errorsToCaller:true 却无人呈现（契约要求调用方内联呈现，否则双重静默）", () => {
+  it("errorsToCaller:true errors are rendered", () => {
     const violations: string[] = [];
     for (const file of files) {
       const r = relPath(file);
@@ -196,7 +196,7 @@ describe("feedback 红线护栏", () => {
     expect(violations, `errorsToCaller:true 必须配套内联呈现：\n${violations.join("\n")}`).toEqual([]);
   });
 
-  it("errorsToCaller:true 的取数句柄必须把 error 交给模板或上游（逐调用点）", () => {
+  it("errorsToCaller:true handles expose error to template or caller", () => {
     const violations: string[] = [];
     // A file may have several such fetches; a single unrelated `.error` must not excuse all of them.
     for (const file of files) {
@@ -221,7 +221,7 @@ describe("feedback 红线护栏", () => {
     expect(violations, `每个 errorsToCaller:true 句柄都要有 error 出口：\n${violations.join("\n")}`).toEqual([]);
   });
 
-  it("设置页 ref 列表失败只能在默认分支字段内联呈现，不得顶替整个表单", () => {
+  it("settings ref errors show inline in default-branch field", () => {
     const settings = files.find(file => relPath(file) === "views/project/GitRepoHome/SettingsTab.vue");
     expect(settings).toBeDefined();
     const source = readSource(settings!);
@@ -231,7 +231,7 @@ describe("feedback 红线护栏", () => {
     expect(inline).toContain(':retry="refsFetch.retry"');
   });
 
-  it("概览页 refs 失败不得在 commits 视图顶替整块内容", () => {
+  it("overview refs errors do not replace commits view", () => {
     const overview = files.find(file => relPath(file) === "views/project/GitRepoHome/OverviewTab.vue");
     expect(overview).toBeDefined();
     const source = readSource(overview!);
@@ -239,7 +239,7 @@ describe("feedback 红线护栏", () => {
     expect(source).toMatch(/active\.value\s*===\s*"commits"/);
   });
 
-  it("最近流水线页路径解析失败只内联提示，不替换列表", () => {
+  it("feed path errors show inline, not replace list", () => {
     const feed = files.find(file => relPath(file) === "views/home/Landing/FeedWidget.vue");
     expect(feed).toBeDefined();
     const source = readSource(feed!);
@@ -247,7 +247,7 @@ describe("feedback 红线护栏", () => {
     expect(source).toMatch(/<LcInlineError[^>]*pathsFetch\.error\.value/);
   });
 
-  it("流水线详情 plan 失败不参与整页错误态", () => {
+  it("pipeline detail plan errors stay out of page error state", () => {
     const view = files.find(file => relPath(file) === "components/pipeline/PipelineDetailView.vue");
     expect(view).toBeDefined();
     const source = readSource(view!);
@@ -256,7 +256,7 @@ describe("feedback 红线护栏", () => {
     expect(source).toMatch(/<LcInlineError[^>]*planFetch\.error\.value/);
   });
 
-  it("头像 meta 失败不吞掉已取到的原图", () => {
+  it("avatar meta errors keep the loaded original", () => {
     const drawer = files.find(file => relPath(file) === "components/business/AvatarEditDrawer.vue");
     expect(drawer).toBeDefined();
     const source = readSource(drawer!);
@@ -264,7 +264,7 @@ describe("feedback 红线护栏", () => {
     expect(source).toMatch(/original\.status\s*===\s*"rejected"/);
   });
 
-  it("禁止丢弃 useFetch 句柄（errorsToCaller:true 时连 error 出口都拿不到）", () => {
+  it("useFetch handles are kept", () => {
     const violations: string[] = [];
     for (const file of files) {
       const r = relPath(file);
@@ -281,7 +281,7 @@ describe("feedback 红线护栏", () => {
     expect(violations, `useFetch 必须保留句柄（fetch.error 才能配套呈现）：\n${violations.join("\n")}`).toEqual([]);
   });
 
-  it("禁止解构 useFetch（取数句柄必须保留，来源自明）", () => {
+  it("useFetch is not destructured", () => {
     const violations: string[] = [];
     for (const file of files) {
       const r = relPath(file);
@@ -300,7 +300,7 @@ describe("feedback 红线护栏", () => {
     ).toEqual([]);
   });
 
-  it("禁止业务层裸写字面量权限码（须走 ProjScope / AdminScope 铺平表）", () => {
+  it("no bare permission codes in business layer", () => {
     const violations: string[] = [];
     // The flattened table (domain/) and its reference directory (devkit/) are the legal literal homes.
     const LITERAL_ALLOW = /^(?:domain\/|devkit\/)/;

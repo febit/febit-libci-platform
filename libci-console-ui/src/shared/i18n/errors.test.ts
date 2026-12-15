@@ -25,7 +25,7 @@ describe("resolveErrorMessage", () => {
   });
 
   // CLIENT_ERROR carries the only clue: the generic copy must not override its message.
-  it("cLIENT_ERROR 保留真实异常信息（不被通用文案覆盖）", () => {
+  it("keeps real message for CLIENT_ERROR", () => {
     expect(resolveErrorMessage("CLIENT_ERROR", "Cannot read properties of undefined")).toBe(
       "Cannot read properties of undefined",
     );

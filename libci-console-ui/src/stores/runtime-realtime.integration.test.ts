@@ -61,8 +61,8 @@ afterEach(() => {
   vi.useRealTimers();
 });
 
-describe("runtime realtime 端到端", () => {
-  it("hold → HTTP seed → WS 订阅 → node 事件合并进缓存 → release 退订", async () => {
+describe("runtime realtime end-to-end", () => {
+  it("hold -> HTTP seed -> WS subscribe -> node events merge -> release unsubscribes", async () => {
     mocks.state.mockResolvedValue(stateVO());
     const realtime = useRealtimeStore();
     const store = useRuntimeStateStore();
@@ -88,7 +88,7 @@ describe("runtime realtime 端到端", () => {
     realtime.disconnect();
   });
 
-  it("断线重连后 resubscribe，新连接事件继续合并进缓存", async () => {
+  it("resubscribe after reconnect merges new events", async () => {
     mocks.state.mockResolvedValue(stateVO());
     const realtime = useRealtimeStore();
     const store = useRuntimeStateStore();
@@ -125,7 +125,7 @@ describe("runtime realtime 端到端", () => {
     realtime.disconnect();
   });
 
-  it("release 后事件不再合并进缓存", async () => {
+  it("no event merge after release", async () => {
     mocks.state.mockResolvedValue(stateVO());
     const realtime = useRealtimeStore();
     const store = useRuntimeStateStore();
@@ -145,7 +145,7 @@ describe("runtime realtime 端到端", () => {
     realtime.disconnect();
   });
 
-  it("多 pipeline 集成隔离：各订阅各收各的事件", async () => {
+  it("multiple pipelines isolated: each receives own events", async () => {
     mocks.state.mockImplementation((req: { id: number }) =>
       Promise.resolve(stateVO({ pipelineId: req.id, revision: req.id * 10 })),
     );
@@ -170,7 +170,7 @@ describe("runtime realtime 端到端", () => {
     realtime.disconnect();
   });
 
-  it("批量订阅中途断连失败后自愈：重连后重新订阅", async () => {
+  it("recovers from disconnect during batch subscribe", async () => {
     mocks.state.mockResolvedValue(stateVO());
     const realtime = useRealtimeStore();
     const store = useRuntimeStateStore();
@@ -208,7 +208,7 @@ describe("runtime realtime 端到端", () => {
     realtime.disconnect();
   });
 
-  it("未知节点类型的 realtime 事件被告警且不污染缓存", async () => {
+  it("unknown node type warns, leaves cache untouched", async () => {
     mocks.state.mockResolvedValue(stateVO());
     const realtime = useRealtimeStore();
     const store = useRuntimeStateStore();

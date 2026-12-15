@@ -64,7 +64,8 @@ vi.mock("@/shared/composables/useFetch", () => ({
   }),
 }));
 
-vi.mock("@/shared/composables/useFeedback", () => ({
+vi.mock("@/shared/composables/useFeedback", async importOriginal => ({
+  ...(await importOriginal<typeof import("@/shared/composables/useFeedback")>()),
   useFeedback: () => ({ message: messageMock, modal: modalMock }),
 }));
 
@@ -121,7 +122,7 @@ describe("views/project/components/GitRepoLifecycleDrawer", () => {
     const wrapper = mountDrawer();
     await flushPromises();
     expect(fetchRuns).toHaveBeenCalledTimes(3);
-    expect(document.body.textContent).toContain("禁用订阅");
+    expect(document.body.textContent).toContain("停用订阅");
     expect(document.body.textContent).not.toContain("删除订阅");
     wrapper.unmount();
   });
@@ -143,7 +144,7 @@ describe("views/project/components/GitRepoLifecycleDrawer", () => {
     await flushPromises();
 
     expect(document.body.textContent).toContain("清理 Git 平台授权");
-    expect(document.body.textContent).toContain("禁用订阅");
+    expect(document.body.textContent).toContain("停用订阅");
     expect(document.body.textContent).not.toContain("删除订阅");
     expect(beforeUnbind).not.toHaveBeenCalled();
     wrapper.unmount();
@@ -153,7 +154,7 @@ describe("views/project/components/GitRepoLifecycleDrawer", () => {
     const wrapper = mountDrawer();
     await flushPromises();
     const toggle = Array.from(document.querySelectorAll("button")).find(
-      button => button.getAttribute("aria-label") === "订阅列表",
+      button => button.getAttribute("aria-label") === "Webhook 订阅",
     );
     expect(toggle).toBeDefined();
     toggle?.click();
@@ -279,7 +280,7 @@ describe("views/project/components/GitRepoLifecycleDrawer", () => {
     findButton("确认解绑")?.click();
     await flushPromises();
 
-    expect(document.body.textContent).toContain("完成 Git 平台授权后才能解绑。");
+    expect(document.body.textContent).toContain("需完成 Git 平台授权才能解绑。");
     expect(beforeUnbind).toHaveBeenCalledTimes(1);
 
     findButton("重新授权")?.click();
@@ -314,7 +315,7 @@ describe("views/project/components/GitRepoLifecycleDrawer", () => {
     });
     await flushPromises();
 
-    expect(document.body.textContent).toContain("完成 Git 平台授权后才能解绑。");
+    expect(document.body.textContent).toContain("需完成 Git 平台授权才能解绑。");
     expect(findButton("重新授权")).toBeDefined();
     expect(findButton("开始清理")).toBeUndefined();
     expect(beforeUnbind).not.toHaveBeenCalled();
@@ -333,7 +334,7 @@ describe("views/project/components/GitRepoLifecycleDrawer", () => {
     await flushPromises();
 
     expect(beforeUnbind).toHaveBeenCalledTimes(1);
-    expect(document.body.textContent).not.toContain("完成 Git 平台授权后才能解绑。");
+    expect(document.body.textContent).not.toContain("需完成 Git 平台授权才能解绑。");
     wrapper.unmount();
   });
 });

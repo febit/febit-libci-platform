@@ -54,8 +54,8 @@ afterEach(() => {
   }
 });
 
-describe("components/ui/CtaCard 两种形态（真实浏览器）", () => {
-  it("卡片形态：竖排、132px 高度底线、52px 图标", () => {
+describe("components/ui/CtaCard two variants (real browser)", () => {
+  it("card variant: vertical, 132px min height, 52px icon", () => {
     const { host } = mountCard(false);
     const card = parts(host);
 
@@ -64,7 +64,7 @@ describe("components/ui/CtaCard 两种形态（真实浏览器）", () => {
     expect(px(card.icon, "width")).toBe(52);
   });
 
-  it("宽幅形态：修饰符压过卡片形态（横排、更矮、图标更小、整体变淡）", () => {
+  it("wide variant: modifier overrides card (horizontal, shorter, smaller icon, faded)", () => {
     const card = parts(mountCard(false).host);
     const banner = parts(mountCard(true).host);
 

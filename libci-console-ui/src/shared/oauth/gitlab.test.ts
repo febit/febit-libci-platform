@@ -27,10 +27,10 @@ import {
 } from "@/shared/oauth/gitlab";
 
 // BroadcastChannel reaches every same-origin tab: only this tab's in-flight state is accepted.
-describe("shared/oauth/gitlab 跨标签回传归属判定", () => {
+describe("shared/oauth/gitlab cross-tab callback ownership", () => {
   const envelope = { type: "gitlab-oauth-code", state: "s-1", code: "c-1" };
 
-  it("合法信封才算回传消息", () => {
+  it("only valid envelope counts as callback", () => {
     expect(isGitLabOAuthHandoff(envelope)).toBe(true);
     expect(isGitLabOAuthHandoff(null)).toBe(false);
     expect(isGitLabOAuthHandoff("x")).toBe(false);
@@ -38,15 +38,15 @@ describe("shared/oauth/gitlab 跨标签回传归属判定", () => {
     expect(isGitLabOAuthHandoff({ type: "gitlab-oauth-code", state: "s" })).toBe(false);
   });
 
-  it("state 与本页在飞流程一致 → 认领", () => {
+  it("state matching this page's pending flow -> claimed", () => {
     expect(isOwnGitLabHandoff(envelope, "s-1")).toBe(true);
   });
 
-  it("别的标签页 / 别的流程的 state → 丢弃", () => {
+  it("state from another tab / flow -> discarded", () => {
     expect(isOwnGitLabHandoff(envelope, "s-2")).toBe(false);
   });
 
-  it("本页无在飞流程 → 丢弃（避免陈旧/伪造消息完成置换）", () => {
+  it("no pending flow -> discarded (avoids stale/forged message completing exchange)", () => {
     expect(isOwnGitLabHandoff(envelope, null)).toBe(false);
   });
 });
@@ -57,12 +57,12 @@ describe("shared/oauth/gitlab generatePkce", () => {
     vi.unstubAllGlobals();
   });
 
-  it("无 crypto.subtle（非安全上下文）→ 抛 OAUTH_INSECURE_CONTEXT", async () => {
+  it("no crypto.subtle (insecure context) -> throws OAUTH_INSECURE_CONTEXT", async () => {
     vi.stubGlobal("crypto", { getRandomValues: (b: Uint8Array) => b });
     await expect(generatePkce()).rejects.toMatchObject({ code: "OAUTH_INSECURE_CONTEXT" });
   });
 
-  it("安全上下文可用 → 产出 state / code_verifier / code_challenge(S256)", async () => {
+  it("secure context -> produces state / code_verifier / code_challenge(S256)", async () => {
     vi.stubGlobal("crypto", {
       getRandomValues: (b: Uint8Array) => b,
       subtle: { digest: async () => new Uint8Array(32).buffer },
@@ -77,38 +77,38 @@ describe("shared/oauth/gitlab generatePkce", () => {
 });
 
 // GitLab's authorize URL already carries the challenge (sent to backend as a query param); only state is appended.
-describe("shared/oauth/gitlab appendStateParam（只追加 state，不写 code_challenge）", () => {
+describe("shared/oauth/gitlab appendStateParam (appends state only, no code_challenge)", () => {
   const base = "https://gitlab.test/oauth/authorize";
 
-  it("有 query 时以 & 追加 state，且不写 code_challenge / code_challenge_method", () => {
+  it("with query, appends state with & and no code_challenge / code_challenge_method", () => {
     const url = appendStateParam(`${base}?response_type=code`, "st/1");
     expect(url).toBe(`${base}?response_type=code&state=st%2F1`);
     expect(url).not.toContain("code_challenge");
   });
 
-  it("无 query 时以 ? 起始，仅带 state", () => {
+  it("no query -> starts with ?, state only", () => {
     const url = appendStateParam(base, "s");
     expect(url).toBe(`${base}?state=s`);
     expect(url).not.toContain("code_challenge");
   });
 
-  it("后端 authorizeUrl 已带 code_challenge → 原样保留，不重复追加", () => {
+  it("backend authorizeUrl with code_challenge -> kept as-is, not duplicated", () => {
     const url = appendStateParam(`${base}?code_challenge=ch%2B2`, "s");
     expect(url).toBe(`${base}?code_challenge=ch%2B2&state=s`);
     expect(url.match(/code_challenge=/g)).toHaveLength(1);
   });
 });
 
-describe("shared/oauth/gitlab 委托令牌落库", () => {
+describe("shared/oauth/gitlab token persistence", () => {
   afterEach(() => {
     clearDelegateToken("inst-1");
   });
 
-  it("必需作用域是 api（与 Gitea 的 write:repository 不同）", () => {
+  it("required scope is api (unlike Gitea's write:repository)", () => {
     expect(REQUIRED_DELEGATE_SCOPE).toBe("api");
   });
 
-  it("由置换响应补 obtainedAt 后可按实例读回", () => {
+  it("adds obtainedAt from exchange response, readable per instance", () => {
     saveDelegateTokenFromOAuth("inst-1", { accessToken: "t-1", expiresIn: 3600, scope: "api" });
     const stored = loadDelegateToken("inst-1");
     expect(stored?.accessToken).toBe("t-1");
@@ -117,67 +117,67 @@ describe("shared/oauth/gitlab 委托令牌落库", () => {
     expect(typeof stored?.obtainedAt).toBe("number");
   });
 
-  it("响应缺 scope 时不落库并回报 scope-missing（与 restore() 同一判据）", () => {
+  it("missing scope -> not persisted, reports scope-missing (same check as restore())", () => {
     expect(saveDelegateTokenFromOAuth("inst-1", { accessToken: "t-2" })).toBe("scope-missing");
     expect(loadDelegateToken("inst-1")).toBeNull();
   });
 
-  it("作用域在但已过期 → 不落库并回报 expired", () => {
+  it("scope present but expired -> not persisted, reports expired", () => {
     expect(saveDelegateTokenFromOAuth("inst-1", { accessToken: "t-x", expiresIn: 1, scope: "api" })).toBe("expired");
     expect(loadDelegateToken("inst-1")).toBeNull();
   });
 
-  it("合格令牌落库并回报 null", () => {
+  it("valid token persisted, returns null", () => {
     expect(saveDelegateTokenFromOAuth("inst-1", { accessToken: "t-3", scope: "api" })).toBeNull();
     expect(loadDelegateToken("inst-1")?.accessToken).toBe("t-3");
   });
 });
 
-describe("shared/oauth/gitlab 委托令牌可用性", () => {
+describe("shared/oauth/gitlab token usability", () => {
   const now = 1_000_000_000_000;
   const base = { accessToken: "t", scope: "api", obtainedAt: now };
 
-  it("scope 覆盖且未过期 → 可用", () => {
+  it("scope covered and not expired -> usable", () => {
     const token = { ...base, expiresIn: 3600 };
     expect(isDelegateTokenExpired(token, now)).toBe(false);
     expect(isDelegateTokenUsable(token, REQUIRED_DELEGATE_SCOPE, now)).toBe(true);
   });
 
-  it("已过期（含 60s 余量）→ 不可用", () => {
+  it("expired (incl. 60s margin) -> not usable", () => {
     const token = { ...base, expiresIn: 60 };
     expect(isDelegateTokenExpired(token, now)).toBe(true);
     expect(isDelegateTokenUsable(token, REQUIRED_DELEGATE_SCOPE, now)).toBe(false);
   });
 
-  it("未声明有效期（GitLab 未配置过期时间）→ 视为长期有效", () => {
+  it("no expiry declared (GitLab not configured) -> treated as long-lived", () => {
     expect(isDelegateTokenExpired(base, now)).toBe(false);
     expect(isDelegateTokenExpired({ ...base, expiresIn: 0 }, now)).toBe(false);
     expect(isDelegateTokenUsable(base, REQUIRED_DELEGATE_SCOPE, now)).toBe(true);
   });
 
-  it("scope 不足 → 不可用", () => {
+  it("insufficient scope -> not usable", () => {
     const token = { ...base, expiresIn: 3600, scope: "read_api" };
     expect(isDelegateTokenUsable(token, REQUIRED_DELEGATE_SCOPE, now)).toBe(false);
   });
 });
 
-describe("shared/oauth/gitlab pending link 与 session 清理", () => {
+describe("shared/oauth/gitlab pending link and session cleanup", () => {
   afterEach(() => {
     sessionStorage.clear();
   });
 
-  it("setPendingQuickLink → consumePendingQuickLink 读出并清空（一次性）", () => {
+  it("setPendingQuickLink -> consumePendingQuickLink reads and clears (one-time)", () => {
     setPendingQuickLink("g1", 42);
     expect(consumePendingQuickLink()).toEqual({ gitInstanceId: "g1", projectId: 42 });
     expect(consumePendingQuickLink()).toBeNull();
   });
 
-  it("projectId 可为 null", () => {
+  it("projectId can be null", () => {
     setPendingQuickLink("g1", null);
     expect(consumePendingQuickLink()).toEqual({ gitInstanceId: "g1", projectId: null });
   });
 
-  it("clearGitLabSessionState 清掉 oauth state / token / pendingLink，保留无关 key", () => {
+  it("clearGitLabSessionState clears oauth state / token / pendingLink, keeps unrelated keys", () => {
     saveOAuthState("s1", { gitInstanceId: "g1", projectId: null, codeVerifier: "v", returnPath: "/" });
     saveDelegateToken("g1", { accessToken: "t", obtainedAt: Date.now() });
     setPendingQuickLink("g1", null);
@@ -209,12 +209,12 @@ describe("shared/oauth/gitlab broadcastGitLabHandoff", () => {
     BroadcastChannelMock.instances.length = 0;
   });
 
-  it("无 BroadcastChannel → 返回 false（不抛错）", () => {
+  it("no BroadcastChannel -> returns false (no throw)", () => {
     vi.stubGlobal("BroadcastChannel", undefined);
     expect(broadcastGitLabHandoff("s", "c")).toBe(false);
   });
 
-  it("有 BroadcastChannel → 用专属频道广播 code 信封并定时关闭", () => {
+  it("with BroadcastChannel -> broadcasts code envelope on dedicated channel and closes on timer", () => {
     vi.useFakeTimers();
     vi.stubGlobal("BroadcastChannel", BroadcastChannelMock);
 

@@ -12,7 +12,7 @@ function propsOf(vnode: ReturnType<typeof renderAvatar>): Record<string, unknown
 }
 
 describe("renderAvatar", () => {
-  it("无版本无外部 URL：产出 AvatarView 且不携版本/图片，回退字母色块", () => {
+  it("no version/URL -> AvatarView without version/image, letter fallback", () => {
     const vnode = renderAvatar({ name: " John Doe ", size: 32 });
     expect(vnode.type).toBe(AvatarView);
     const props = propsOf(vnode);
@@ -23,7 +23,7 @@ describe("renderAvatar", () => {
     expect(props.avatar).toBeUndefined();
   });
 
-  it("外部显式 avatar：直连 URL 透传给 AvatarView，round 时不传 radius", () => {
+  it("explicit avatar URL -> passes URL, no radius when round", () => {
     const vnode = renderAvatar({ name: "X", avatar: "http://x/y.png", round: true, size: 40 });
     const props = propsOf(vnode);
     expect(vnode.type).toBe(AvatarView);
@@ -32,7 +32,7 @@ describe("renderAvatar", () => {
     expect(props.radius).toBeUndefined();
   });
 
-  it("版本化 avatarRef：kind/id/version 透传，avatarRef 存在时不传外部 avatar", () => {
+  it("versioned avatarRef -> passes kind/id/version, skips external avatar", () => {
     const vnode = renderAvatar({
       name: "X",
       avatarRef: { kind: "project", id: 7, version: 3 },
@@ -47,7 +47,7 @@ describe("renderAvatar", () => {
     expect(props.avatar).toBeUndefined();
   });
 
-  it("bordered 显式关闭时透传 false（默认交由 AvatarView 开启）", () => {
+  it("bordered=false -> passes false", () => {
     const vnode = renderAvatar({ name: "X", size: 32, bordered: false });
     expect(propsOf(vnode).bordered).toBe(false);
 
@@ -55,7 +55,7 @@ describe("renderAvatar", () => {
     expect(propsOf(defaulted).bordered).toBeUndefined();
   });
 
-  it("lazy 透传（默认传 undefined 由 AvatarView 关闭）", () => {
+  it("lazy -> passes through", () => {
     const lazy = renderAvatar({ name: "X", size: 32, lazy: true });
     expect(propsOf(lazy).lazy).toBe(true);
 

@@ -22,12 +22,12 @@ function withScope<T>(fn: () => T): T {
   return result;
 }
 
-describe("useMutation（写操作状态机）", () => {
+describe("useMutation (write state machine)", () => {
   beforeEach(() => {
     setupPinia();
   });
 
-  it("成功 → success 态 + onSuccess 携带 (data, vars)", async () => {
+  it("success -> success state + onSuccess receives (data, vars)", async () => {
     const mutator = vi.fn(async (v: { n: number }) => ({ n: v.n * 2 }));
     const onSuccess = vi.fn();
     const m = withScope(() => useMutation(mutator, { onSuccess }));
@@ -39,7 +39,7 @@ describe("useMutation（写操作状态机）", () => {
     expect(onSuccess).toHaveBeenCalledWith({ n: 4 }, { n: 2 });
   });
 
-  it("validation 错误 → fieldSink 收到错误，state 落 error 态", async () => {
+  it("validation error -> fieldSink receives errors, state becomes error", async () => {
     const err = fakeAppError({
       code: "INVALID",
       message: "x",
@@ -60,7 +60,7 @@ describe("useMutation（写操作状态机）", () => {
     expect(useNotifyStore().notifications).toHaveLength(0);
   });
 
-  it("非 validation 错误 → presenter 全局 toast", async () => {
+  it("non-validation error -> presenter global toast", async () => {
     const err = fakeAppError({ code: "BUSY", message: "忙", severity: "error" });
     const mutator = vi.fn(async () => {
       throw err;
@@ -72,7 +72,7 @@ describe("useMutation（写操作状态机）", () => {
     expect(useNotifyStore().notifications.length).toBeGreaterThan(0);
   });
 
-  it("onSettled 无论成败均触发", async () => {
+  it("onSettled fires on both success and failure", async () => {
     const onSettled = vi.fn();
     const ok = withScope(() =>
       useMutation(
@@ -95,7 +95,7 @@ describe("useMutation（写操作状态机）", () => {
     expect(onSettled).toHaveBeenCalledTimes(2);
   });
 
-  it("withTag 分区生命周期互不干扰 + 记忆化复用", async () => {
+  it("withTag partitions have isolated lifecycles + memoized reuse", async () => {
     const m = withScope(() => useMutation(vi.fn(async (v: { n: number }) => v.n)));
     const t1 = m.withTag("a");
     const t2 = m.withTag("b");
@@ -107,7 +107,7 @@ describe("useMutation（写操作状态机）", () => {
     expect(m.withTag("a")).toBe(t1);
   });
 
-  it("同 slot 并发：按调用顺序执行，各自拿到自己的结果", async () => {
+  it("concurrent calls in one slot: run in call order, each gets its own result", async () => {
     const gates: (() => void)[] = [];
     const mutator = vi.fn(
       (v: { n: number }) =>
@@ -128,7 +128,7 @@ describe("useMutation（写操作状态机）", () => {
     expect(mutator).toHaveBeenCalledTimes(2);
   });
 
-  it("并发 run 逐笔执行、保持调用顺序，不丢入参", async () => {
+  it("concurrent runs execute in order, keep call order, no lost args", async () => {
     const gates: ((v: string) => void)[] = [];
     const seen: string[] = [];
     const mutator = vi.fn((v: string) => {
@@ -154,7 +154,7 @@ describe("useMutation（写操作状态机）", () => {
     expect(m.state.value).toEqual({ kind: "success", data: "b-done" });
   });
 
-  it("onSuccess 抛错不改判结果（写操作已成功）", async () => {
+  it("onSuccess throw does not change the result (write succeeded)", async () => {
     const m = withScope(() =>
       useMutation(async (v: number) => v * 2, {
         errorsToCaller: true,
@@ -168,7 +168,7 @@ describe("useMutation（写操作状态机）", () => {
     expect(m.state.value).toEqual({ kind: "success", data: 4 });
   });
 
-  it("onSettled 抛错不会让 run 拒绝", async () => {
+  it("onSettled throw does not reject run", async () => {
     const m = withScope(() =>
       useMutation(async (v: number) => v, {
         errorsToCaller: true,
@@ -181,7 +181,7 @@ describe("useMutation（写操作状态机）", () => {
     await expect(m.run(1)).resolves.toEqual({ ok: true, data: 1 });
   });
 
-  it("排队中前一笔失败不影响后一笔", async () => {
+  it("a queued failure does not affect the next call", async () => {
     const gates: { resolve: (v: string) => void; reject: (e: unknown) => void }[] = [];
     const m = withScope(() =>
       useMutation(
@@ -204,7 +204,7 @@ describe("useMutation（写操作状态机）", () => {
     expect(m.state.value).toEqual({ kind: "success", data: "b-ok" });
   });
 
-  it("无 fieldSink 无 errorsToCaller → 业务错误仍全局 toast（silent→loud）", async () => {
+  it("no fieldSink and no errorsToCaller -> business errors still toast globally (silent->loud)", async () => {
     const err = fakeAppError({ code: "BUSY_NO_SINK", message: "忙", severity: "error" });
     const mutator = vi.fn(async () => {
       throw err;
@@ -216,7 +216,7 @@ describe("useMutation（写操作状态机）", () => {
     expect(useNotifyStore().notifications.length).toBeGreaterThan(0);
   });
 
-  it("errorsToCaller: true → 业务错误不 toast（由调用方 UI 呈现）", async () => {
+  it("errorsToCaller: true -> business errors do not toast (caller UI shows them)", async () => {
     const err = fakeAppError({ code: "BUSY_INLINE", message: "忙", severity: "error" });
     const mutator = vi.fn(async () => {
       throw err;
@@ -229,7 +229,7 @@ describe("useMutation（写操作状态机）", () => {
   });
 
   // Dedupe covers the in-flight window only: it must clear on settle, or the slot never fires again.
-  it("排队在上一笔 settle 后解除（含失败路径），失败不阻断后续", async () => {
+  it("queue releases after prior settle (including failure), failure does not block the next", async () => {
     const gates: { resolve: (v: string) => void; reject: (e: unknown) => void }[] = [];
     const mutator = vi.fn(
       () =>
@@ -252,7 +252,7 @@ describe("useMutation（写操作状态机）", () => {
     await expect(p2).resolves.toEqual({ ok: true, data: "ok" });
   });
 
-  it("reset 把 state 打回 idle，清空 error / data / loading", async () => {
+  it("reset returns state to idle, clears error / data / loading", async () => {
     const m = withScope(() => useMutation(vi.fn(async () => "v")));
     await m.run({});
     expect(m.state.value.kind).toBe("success");
@@ -264,7 +264,7 @@ describe("useMutation（写操作状态机）", () => {
     expect(m.loading.value).toBe(false);
   });
 
-  it("tag.reset 只重置该 tag，不影响 root 与兄弟 tag", async () => {
+  it("tag.reset resets only that tag, not root or sibling tags", async () => {
     const m = withScope(() => useMutation(vi.fn(async (v: { n: number }) => v.n)));
     const a = m.withTag("a");
     const b = m.withTag("b");
@@ -277,12 +277,12 @@ describe("useMutation（写操作状态机）", () => {
     expect(m.state.value.kind).toBe("idle");
   });
 
-  it("withTag 空 key 早失败（防静默落到共享槽位）", () => {
+  it("withTag empty key fails early (no silent fall-through to shared slot)", () => {
     const m = withScope(() => useMutation(vi.fn(async () => 1)));
     expect(() => m.withTag("")).toThrow("key 必为非空字符串");
   });
 
-  it("tag 间在飞去重相互独立", async () => {
+  it("in-flight dedupe is independent per tag", async () => {
     const gates: ((v: number) => void)[] = [];
     const mutator = vi.fn(
       () =>
@@ -304,7 +304,7 @@ describe("useMutation（写操作状态机）", () => {
     await expect(pb).resolves.toEqual({ ok: true, data: 2 });
   });
 
-  it("scope 卸载后清空 tag 注册表：again withTag 得到新句柄", async () => {
+  it("scope unmount clears tag registry: withTag again returns a new handle", async () => {
     const scope = effectScope();
     let m!: ReturnType<typeof useMutation<{ n: number }, number>>;
     scope.run(() => {
@@ -319,7 +319,7 @@ describe("useMutation（写操作状态机）", () => {
   });
 
   // Observer callbacks are isolated: reporting a committed write as failed would make the user retry and write twice.
-  it("onSuccess 抛错不影响结果，也不冒泡为未处理 rejection", async () => {
+  it("onSuccess throw does not affect result or bubble as unhandled rejection", async () => {
     const hookError = fakeAppError({ code: "SUCCESS_HOOK", message: "x", severity: "error" });
     const m = withScope(() =>
       useMutation(
@@ -338,7 +338,7 @@ describe("useMutation（写操作状态机）", () => {
     expect(useNotifyStore().notifications).toHaveLength(0);
   });
 
-  it("reset 后旧响应不写 state，也不触发 onSuccess / onSettled", async () => {
+  it("after reset, stale responses do not write state or trigger onSuccess / onSettled", async () => {
     let resolve!: (value: number) => void;
     const mutator = vi.fn(() => new Promise<number>(r => (resolve = r)));
     const onSuccess = vi.fn();

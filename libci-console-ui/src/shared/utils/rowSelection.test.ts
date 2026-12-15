@@ -14,7 +14,7 @@ interface Row {
 const row = (id: number, code: string): Row => ({ id, code });
 
 describe("mergeRowSelection", () => {
-  it("保留上一页已选行，并补入当前页新选行", () => {
+  it("keeps previous selections, adds new ones", () => {
     const pageOne = [row(1, "a"), row(2, "b")];
     const pageTwo = [row(3, "c"), row(4, "d")];
 
@@ -26,7 +26,7 @@ describe("mergeRowSelection", () => {
     expect(merged.get(3)?.code).toBe("c");
   });
 
-  it("取消勾选后从结果中移除（跨页仍能感知）", () => {
+  it("removes unselected rows across pages", () => {
     const pageTwo = [row(3, "c")];
     const selected = new Map([
       [1, row(1, "a")],
@@ -37,13 +37,13 @@ describe("mergeRowSelection", () => {
     expect([...merged.keys()]).toEqual([1]);
   });
 
-  it("key 缺失的行不会被选中", () => {
+  it("skips rows without a key", () => {
     const page = [{ id: undefined, code: "x" } as unknown as Row, row(2, "b")];
     const merged = mergeRowSelection(new Map(), [2], page, r => r.id);
     expect([...merged.keys()]).toEqual([2]);
   });
 
-  it("字符串与数字形式的同一 key 视为同一行", () => {
+  it("string and number keys match", () => {
     const merged = mergeRowSelection(new Map([[1, row(1, "a")]]), ["1"], [], r => r.id);
     expect(merged.size).toBe(1);
   });

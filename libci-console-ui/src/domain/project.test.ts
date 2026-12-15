@@ -13,7 +13,7 @@ function brief(over: Partial<ProjectVO> = {}): ProjectVO {
 }
 
 describe("domain/project.projectFormsFromBrief", () => {
-  it("把概要映射为表单种子（头像走专用对话框，不在此处）", () => {
+  it("maps brief to form seed", () => {
     const seed = projectFormsFromBrief(
       brief({
         name: "X",
@@ -26,7 +26,7 @@ describe("domain/project.projectFormsFromBrief", () => {
     expect(seed.visibility).toEqual({ visibility: "PUBLIC" });
   });
 
-  it("缺失字段降级：name/description 空串、visibility PRIVATE", () => {
+  it("missing fields fall back: name / description empty, visibility PRIVATE", () => {
     const seed = projectFormsFromBrief(brief());
     expect(seed.basic).toEqual({ name: "", description: "" });
     expect(seed.visibility).toEqual({ visibility: "PRIVATE" });

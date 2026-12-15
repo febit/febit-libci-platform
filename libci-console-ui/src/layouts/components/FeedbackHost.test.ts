@@ -51,7 +51,7 @@ describe("feedbackHost", () => {
     document.body.innerHTML = "";
   });
 
-  it("带 action 的 toast 渲染动作按钮，点击触发 action 并关闭", async () => {
+  it("toast with action -> renders button, runs action and closes", async () => {
     mountHost();
     const store = useNotifyStore();
     const run = vi.fn();
@@ -70,7 +70,7 @@ describe("feedbackHost", () => {
     expect(useNotifyStore().notifications.length).toBe(0);
   });
 
-  it("无 action 的 toast 不渲染动作按钮", async () => {
+  it("toast without action -> no button", async () => {
     mountHost();
     useNotifyStore().push({ kind: "error", message: "boom", ttl: 0 });
 

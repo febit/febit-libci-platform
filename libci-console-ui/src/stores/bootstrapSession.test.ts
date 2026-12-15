@@ -57,7 +57,7 @@ describe("stores/bootstrapSession", () => {
     useAuthStore().setSession("token-1", { projectId: "" } as never, Date.now() + 60_000, true, "alice");
   });
 
-  it("编排 permissions + me，落库后置 initialized 并连接 realtime", async () => {
+  it("runs permissions + me, sets initialized and connects realtime", async () => {
     vi.mocked(UserApi.permissions).mockResolvedValue(["a", "b"]);
     vi.mocked(UserApi.me).mockResolvedValue(me());
 
@@ -71,7 +71,7 @@ describe("stores/bootstrapSession", () => {
     expect(connect).toHaveBeenCalledOnce();
   });
 
-  it("两个请求都失败：不标记初始化、不落数据，也不影响 realtime 连接", async () => {
+  it("both requests fail -> no init, no data, realtime still connects", async () => {
     vi.mocked(UserApi.permissions).mockRejectedValue(new Error("401"));
     vi.mocked(UserApi.me).mockRejectedValue(new Error("401"));
 
@@ -82,7 +82,7 @@ describe("stores/bootstrapSession", () => {
     expect(connect).toHaveBeenCalledOnce();
   });
 
-  it("me 失败：权限仍落地，但会话未完成初始化（下次导航重试），仍连接 realtime", async () => {
+  it("me fails -> permissions land, no init, realtime connects", async () => {
     vi.mocked(UserApi.permissions).mockResolvedValue(["a"]);
     vi.mocked(UserApi.me).mockRejectedValue(new Error("500"));
 
@@ -94,7 +94,7 @@ describe("stores/bootstrapSession", () => {
     expect(connect).toHaveBeenCalledOnce();
   });
 
-  it("permissions 失败：资料仍落地，权限为空", async () => {
+  it("permissions fail -> profile lands, codes empty", async () => {
     vi.mocked(UserApi.permissions).mockRejectedValue(new Error("500"));
     vi.mocked(UserApi.me).mockResolvedValue(me());
 
@@ -105,7 +105,7 @@ describe("stores/bootstrapSession", () => {
     expect(connect).toHaveBeenCalledOnce();
   });
 
-  it("权限码与既有 codes 合并去重（Set 语义）", async () => {
+  it("codes merge with existing codes (Set semantics)", async () => {
     usePermissionStore().setCodes(toMemberCodes(["a"]));
     vi.mocked(UserApi.permissions).mockResolvedValue(["a"]);
     vi.mocked(UserApi.me).mockResolvedValue(me());
@@ -116,7 +116,7 @@ describe("stores/bootstrapSession", () => {
     expect(useAuthStore().initialized).toBe(true);
   });
 
-  it("permissions 返回空数组仍完成初始化", async () => {
+  it("empty permissions -> still initializes", async () => {
     vi.mocked(UserApi.permissions).mockResolvedValue([]);
     vi.mocked(UserApi.me).mockResolvedValue(me());
 
@@ -127,7 +127,7 @@ describe("stores/bootstrapSession", () => {
     expect(connect).toHaveBeenCalledOnce();
   });
 
-  it("realtime.connect 抛错被吞掉，bootstrapSession 不 reject", async () => {
+  it("realtime.connect throw is swallowed", async () => {
     vi.mocked(UserApi.permissions).mockResolvedValue(["a"]);
     vi.mocked(UserApi.me).mockResolvedValue(me());
     connect.mockImplementation(() => {
@@ -139,7 +139,7 @@ describe("stores/bootstrapSession", () => {
     expect(useAuthStore().initialized).toBe(true);
   });
 
-  it("上下文返回前会话已切换：旧快照不落库、不连接 realtime", async () => {
+  it("session switched before return -> old snapshot dropped", async () => {
     let resolveMe!: (v: AccountVO) => void;
     vi.mocked(UserApi.permissions).mockResolvedValue(["a"]);
     vi.mocked(UserApi.me).mockImplementation(() => fromPromise(new Promise(r => (resolveMe = r))));
@@ -155,7 +155,7 @@ describe("stores/bootstrapSession", () => {
     expect(connect).not.toHaveBeenCalled();
   });
 
-  it("同一 token 的并发 bootstrap 合并为一次取数", async () => {
+  it("concurrent bootstrap for same token -> one fetch", async () => {
     let resolvePerms!: (v: string[]) => void;
     let resolveMe!: (v: AccountVO) => void;
     vi.mocked(UserApi.permissions).mockImplementation(() => fromPromise(new Promise(r => (resolvePerms = r))));

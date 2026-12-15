@@ -17,8 +17,8 @@ function withScope<T>(fn: () => T): T {
   return result;
 }
 
-describe("useBus（跨分支 dataChange 事件总线）", () => {
-  it("emit 触发已订阅 topic 的监听，void topic 不传 payload", () => {
+describe("useBus (cross-scope dataChange event bus)", () => {
+  it("emit notifies subscribed topics, void topic passes no payload", () => {
     const { dataChange } = useBus();
     const onSpace = vi.fn();
     const onProject = vi.fn();
@@ -31,7 +31,7 @@ describe("useBus（跨分支 dataChange 事件总线）", () => {
     expect(onProject).not.toHaveBeenCalled();
   });
 
-  it("带 payload 的 topic 携带数据", () => {
+  it("topics with payload carry data", () => {
     const { dataChange } = useBus();
     const onProject = vi.fn();
     withScope(() => dataChange.on("project", onProject));
@@ -40,7 +40,7 @@ describe("useBus（跨分支 dataChange 事件总线）", () => {
     expect(onProject).toHaveBeenCalledWith({ id: 7 });
   });
 
-  it("多订阅者同 topic 均收到", () => {
+  it("all subscribers on a topic receive events", () => {
     const { dataChange } = useBus();
     const a = vi.fn();
     const b = vi.fn();
@@ -52,7 +52,7 @@ describe("useBus（跨分支 dataChange 事件总线）", () => {
     expect(b).toHaveBeenCalledTimes(1);
   });
 
-  it("effectScope 卸载自动退订（onScopeDispose）", () => {
+  it("effectScope disposal unsubscribes (onScopeDispose)", () => {
     const { dataChange } = useBus();
     const fn = vi.fn();
     const scope = effectScope();
@@ -63,7 +63,7 @@ describe("useBus（跨分支 dataChange 事件总线）", () => {
     expect(fn).not.toHaveBeenCalled();
   });
 
-  it("不同 topic 互不串扰", () => {
+  it("different topics stay isolated", () => {
     const { dataChange } = useBus();
     const space = vi.fn();
     const project = vi.fn();
@@ -75,7 +75,7 @@ describe("useBus（跨分支 dataChange 事件总线）", () => {
     expect(space).not.toHaveBeenCalled();
   });
 
-  it("生产代码里每个 emit 的 topic 都有生产订阅", () => {
+  it("every emitted topic has a production subscriber", () => {
     const emitted = new Set<string>();
     const subscribed = new Set<string>();
     for (const file of walkSource({ include: /\.(?:ts|vue)$/ })) {

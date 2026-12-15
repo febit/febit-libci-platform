@@ -16,8 +16,8 @@ function withScope<T>(fn: () => T): T {
   return result;
 }
 
-describe("useThemeMode（读取 / 监听 data-theme）", () => {
-  it("未声明 data-theme → 默认 light", () => {
+describe("useThemeMode (reads / watches data-theme)", () => {
+  it("no data-theme -> defaults to light", () => {
     delete (document.documentElement.dataset as Record<string, string>).theme;
     const mode = withScope(() => useThemeMode());
     expect(mode.value).toBe("light");
@@ -30,7 +30,7 @@ describe("useThemeMode（读取 / 监听 data-theme）", () => {
     delete (document.documentElement.dataset as Record<string, string>).theme;
   });
 
-  it("mutationObserver：属性变化后 mode 同步更新", async () => {
+  it("mutationObserver: mode updates on attribute change", async () => {
     delete (document.documentElement.dataset as Record<string, string>).theme;
     const mode = withScope(() => useThemeMode());
     expect(mode.value).toBe("light");

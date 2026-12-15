@@ -22,7 +22,7 @@ afterEach(() => {
   }
 });
 
-it("抽屉入场期间打开的确认气泡贴合触发按钮", async () => {
+it("confirm opened during drawer entrance follows trigger", async () => {
   const wrapper = mount(LcFormDrawer, {
     props: { show: true, title: "probe" },
     slots: {

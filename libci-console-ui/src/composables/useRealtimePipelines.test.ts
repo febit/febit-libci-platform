@@ -26,7 +26,7 @@ afterEach(() => {
 });
 
 describe("useRealtimePipelines", () => {
-  it("行集变化：增订新 pipeline、退订消失 pipeline", async () => {
+  it("row set change subscribes new pipelines and unsubscribes gone ones", async () => {
     mocks.holdPipeline.mockReturnValue(() => {});
     const scope = effectScope();
     const ids = ref([1, 2]);
@@ -46,7 +46,7 @@ describe("useRealtimePipelines", () => {
     scope.stop();
   });
 
-  it("调用方用 PipelineVO.id 提取的列表：正确订阅（字段提取责任在调用方）", async () => {
+  it("list extracted by caller via PipelineVO.id subscribes correctly", async () => {
     mocks.holdPipeline.mockReturnValue(() => {});
     const scope = effectScope();
     const ids = ref([1, 2]);
@@ -61,7 +61,7 @@ describe("useRealtimePipelines", () => {
     scope.stop();
   });
 
-  it("行集去重：同 pipeline 多行只订阅一次", async () => {
+  it("dedupes rows: multiple rows for same pipeline subscribe once", async () => {
     mocks.holdPipeline.mockReturnValue(() => {});
     const scope = effectScope();
     const ids = ref([5, 5, 5]);
@@ -75,7 +75,7 @@ describe("useRealtimePipelines", () => {
     scope.stop();
   });
 
-  it("mergePipelineState：合并 status/startedAt/completedAt/statusRevision", () => {
+  it("mergePipelineState merges status/startedAt/completedAt/statusRevision", () => {
     const scope = effectScope();
     let api!: ReturnType<typeof useRealtimePipelines>;
     scope.run(() => {
@@ -101,7 +101,7 @@ describe("useRealtimePipelines", () => {
     scope.stop();
   });
 
-  it("mergePipelineState：合并 stage 状态（按 iid 覆盖，live 多出的 stage 追加）", () => {
+  it("mergePipelineState merges stage state by iid with extra live stages appended", () => {
     const scope = effectScope();
     let api!: ReturnType<typeof useRealtimePipelines>;
     scope.run(() => {
@@ -144,7 +144,7 @@ describe("useRealtimePipelines", () => {
     scope.stop();
   });
 
-  it("mergeJobState：合并 latestAttempt 状态（按 iid 匹配）", () => {
+  it("mergeJobState merges latestAttempt state by iid", () => {
     const scope = effectScope();
     let api!: ReturnType<typeof useRealtimePipelines>;
     scope.run(() => {

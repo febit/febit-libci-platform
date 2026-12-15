@@ -9,7 +9,7 @@ import { stubLocalStorage } from "@/test/localStorage";
 import { useFormModel } from "./useFormModel";
 
 // A regression here shows up as drafts silently vanishing, which neither type checking nor lint catches.
-describe("useFormModel 草稿子系统（form.draft）", () => {
+describe("useFormModel draft subsystem (form.draft)", () => {
   beforeEach(() => {
     stubLocalStorage();
   });
@@ -31,7 +31,7 @@ describe("useFormModel 草稿子系统（form.draft）", () => {
     await new Promise(r => setTimeout(r, 60));
   };
 
-  it("sensitiveKeys 以默认值落盘，恢复后敏感字段为空", async () => {
+  it("sensitiveKeys persist defaults, restored sensitive fields are empty", async () => {
     const fk = { featureKey: "cred-draft", id: "ent:1" };
     const seed = useFormModel<{ name: string; password: string }>({
       defaultValues: () => ({ name: "", password: "" }),
@@ -56,7 +56,7 @@ describe("useFormModel 草稿子系统（form.draft）", () => {
     expect(editor.value.password).toBe("");
   });
 
-  it("sensitiveKeys 支持嵌套路径，深层敏感字段以默认值落盘", async () => {
+  it("sensitiveKeys supports nested paths, deep sensitive fields persist defaults", async () => {
     interface Nested {
       name: string;
       config: { oauth: { clientSecret: string; clientId: string } };
@@ -90,7 +90,7 @@ describe("useFormModel 草稿子系统（form.draft）", () => {
     expect(editor.value.config.oauth.clientSecret).toBe("");
   });
 
-  it("reset(带明文快照) 后敏感键仍以初始默认值落盘", async () => {
+  it("reset(with plain snapshot) still persists initial defaults for sensitive keys", async () => {
     const fk = { featureKey: "cred-reset-draft", id: "ent:2" };
     const form = useFormModel<{ name: string; password: string }>({
       defaultValues: () => ({ name: "", password: "" }),
@@ -103,7 +103,7 @@ describe("useFormModel 草稿子系统（form.draft）", () => {
     expect(form.draft!.peek()).toEqual({ name: "bob", password: "" });
   });
 
-  it("未配置 draft 时 form.draft 为 undefined，且行为零改变", async () => {
+  it("without draft config, form.draft is undefined and behavior is unchanged", async () => {
     const form = useFormModel<{ username: string }>({
       defaultValues: () => ({ username: "" }),
     });
@@ -115,7 +115,7 @@ describe("useFormModel 草稿子系统（form.draft）", () => {
     expect(form.dirty).toBe(false);
   });
 
-  it("配置后初始 PENDING；reset 无旧稿 → COMMITTED", async () => {
+  it("initial PENDING after config; reset with no old draft -> COMMITTED", async () => {
     const form = create();
     expect(form.draft!.status.value).toBe("PENDING");
     form.reset();
@@ -125,7 +125,7 @@ describe("useFormModel 草稿子系统（form.draft）", () => {
     expect(form.draft!.peek()).toBeNull();
   });
 
-  it("编辑 → 越过防抖 → autosave 落盘（status 保持 COMMITTED）", async () => {
+  it("edit -> past debounce -> autosave persists (status stays COMMITTED)", async () => {
     const form = create();
     form.reset();
     await settle();
@@ -136,7 +136,7 @@ describe("useFormModel 草稿子系统（form.draft）", () => {
     expect(form.draft!.peek()).toEqual({ username: "typed-by-user" });
   });
 
-  it("装载前（PENDING）不落盘", async () => {
+  it("no persistence before load (PENDING)", async () => {
     const form = create();
     expect(form.draft!.status.value).toBe("PENDING");
     form.value.username = "before-reset";
@@ -144,7 +144,7 @@ describe("useFormModel 草稿子系统（form.draft）", () => {
     expect(form.draft!.peek()).toBeNull();
   });
 
-  it("标签页关闭(pagehide)同步冲刷在途编辑，不依赖防抖", async () => {
+  it("pagehide flushes in-flight edits synchronously, not relying on debounce", async () => {
     const form = create();
     form.reset();
     await settle();
@@ -154,7 +154,7 @@ describe("useFormModel 草稿子系统（form.draft）", () => {
     expect(form.draft!.peek()).toEqual({ username: "flush-on-hide" });
   });
 
-  it("检测旧稿：重开同槽 → DETECTED，表单不被改动", async () => {
+  it("detect old draft: reopening same slot -> DETECTED, form untouched", async () => {
     const a = create();
     a.reset();
     await settle();
@@ -170,7 +170,7 @@ describe("useFormModel 草稿子系统（form.draft）", () => {
     expect(b.value.username).toBe("");
   });
 
-  it("恢复 apply(peek())：回填并归 COMMITTED", async () => {
+  it("restore apply(peek()): backfills and sets COMMITTED", async () => {
     const a = create();
     a.reset();
     await settle();
@@ -191,7 +191,7 @@ describe("useFormModel 草稿子系统（form.draft）", () => {
     expect(b.draft!.peek()).toEqual({ username: "typed-by-user" });
   });
 
-  it("commit：清稿 + 基线前移，peek 归 null", async () => {
+  it("commit: clears draft + advances baseline, peek becomes null", async () => {
     const a = create();
     a.reset();
     await settle();
@@ -209,7 +209,7 @@ describe("useFormModel 草稿子系统（form.draft）", () => {
     expect(b.dirty).toBe(false);
   });
 
-  it("dETECTED 下用户编辑 → 当前编辑优先，旧稿被取代", async () => {
+  it("user edit under DETECTED -> current edit wins, old draft replaced", async () => {
     const a = create();
     a.reset();
     await settle();
@@ -228,7 +228,7 @@ describe("useFormModel 草稿子系统（form.draft）", () => {
     expect(b.draft!.peek()).toEqual({ username: "fresh-edit" });
   });
 
-  it("冗余草稿（== 装载值）检测时静默清", async () => {
+  it("redundant draft (== loaded value) is silently cleared on detection", async () => {
     const a = create();
     a.reset();
     await settle();
@@ -242,7 +242,7 @@ describe("useFormModel 草稿子系统（form.draft）", () => {
     expect(b.draft!.present.value).toBe(false);
   });
 
-  it("装载相位吸收子区段派生改写：装载后补键不作文用户编辑、不作废检测", async () => {
+  it("load phase absorbs derived writes: keys added after load are not user edits and do not void detection", async () => {
     const nk = { featureKey: "norm-draft", id: "n:1" };
     const seed = useFormModel<Record<string, unknown>>({
       defaultValues: () => ({ name: "", cred: undefined }),
@@ -266,7 +266,7 @@ describe("useFormModel 草稿子系统（form.draft）", () => {
     expect(editor.dirty).toBe(false);
   });
 
-  it("装载相位跨微任务续期：晚一拍的派生改写也不作文用户编辑", async () => {
+  it("load phase renews across microtasks: late derived writes are not user edits", async () => {
     const lk = { featureKey: "late-norm", id: "l:1" };
     const seed = useFormModel<Record<string, unknown>>({
       defaultValues: () => ({ name: "", cred: undefined }),
@@ -291,7 +291,7 @@ describe("useFormModel 草稿子系统（form.draft）", () => {
     expect(editor.dirty).toBe(false);
   });
 
-  it("值语义：装载后仅补 undefined 键（结构归一化）不算用户编辑、不覆盖旧稿", async () => {
+  it("value semantics: adding only undefined keys after load (normalization) is not a user edit and does not overwrite old draft", async () => {
     const uk = { featureKey: "undef-norm", id: "u:1" };
     const seed = useFormModel<Record<string, unknown>>({
       defaultValues: () => ({ name: "", extra: undefined }),
@@ -319,7 +319,7 @@ describe("useFormModel 草稿子系统（form.draft）", () => {
     expect(editor.dirty).toBe(false);
   });
 
-  it("响应式 id：切换实体（A→B）结算在途稿时锁定 A 的槽，不串稿", async () => {
+  it("reactive id: switching entity (A->B) settles in-flight draft against A's slot, no cross-contamination", async () => {
     const idRef = ref("A");
     const form = useFormModel<{ username: string }>({
       defaultValues: () => ({ username: "" }),
@@ -350,7 +350,7 @@ describe("useFormModel 草稿子系统（form.draft）", () => {
 });
 
 // The draft is a whole-form snapshot: a per-field autosave page may clear it only once every field is persisted.
-describe("useFormModel 逐字段保存与草稿提交", () => {
+describe("useFormModel per-field save and draft commit", () => {
   beforeEach(() => {
     stubLocalStorage();
   });
@@ -369,7 +369,7 @@ describe("useFormModel 逐字段保存与草稿提交", () => {
     await new Promise(r => setTimeout(r, 60));
   };
 
-  it("保存单个字段：草稿保留其它未保存编辑，重挂可恢复", async () => {
+  it("save one field: draft keeps other unsaved edits, remount restores them", async () => {
     const form = createPair();
     form.reset({ a: "srv-a", b: "srv-b" });
     await settle();
@@ -388,7 +388,7 @@ describe("useFormModel 逐字段保存与草稿提交", () => {
     expect(reopened.draft!.present.value).toBe(true);
   });
 
-  it("全部字段保存后：dirty 归零才 commit，重挂不提示", async () => {
+  it("after all fields saved: commit only when dirty is zero, remount shows no prompt", async () => {
     const form = createPair();
     form.reset({ a: "srv-a", b: "srv-b" });
     await settle();
@@ -409,7 +409,7 @@ describe("useFormModel 逐字段保存与草稿提交", () => {
     expect(reopened.draft!.present.value).toBe(false);
   });
 
-  it("服务端改写值（清空→默认值）：回填并推进基线后不产生重复恢复提示", async () => {
+  it("server-rewritten value (cleared->default): backfill and baseline advance produce no duplicate restore prompt", async () => {
     const form = createPair();
     form.reset({ a: ".libci.yaml", b: "main" });
     await settle();

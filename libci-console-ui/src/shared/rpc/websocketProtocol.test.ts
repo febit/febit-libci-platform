@@ -26,7 +26,7 @@ describe("jsonrpc2WebSocketProtocol", () => {
     protocol.handleMessage(JSON.stringify({ jsonrpc: "2.0", id, ...body }));
   }
 
-  it("request 发送 JSON-RPC 2.0 帧（params 为对象）", () => {
+  it("request sends JSON-RPC 2.0 frame (params is object)", () => {
     const pending = protocol.request("/v1/auth", { token: "Fake admin" });
     expect(JSON.parse(sent[0]!)).toEqual({
       jsonrpc: "2.0",
@@ -37,19 +37,19 @@ describe("jsonrpc2WebSocketProtocol", () => {
     void pending;
   });
 
-  it("request 按 id 匹配响应并 resolve result", async () => {
+  it("request matches response by id and resolves result", async () => {
     const pending = protocol.request("/v1/state/subscribe/pipelines", { pipelineIds: [1, 2] });
     sendResponse(1, { result: { ok: [1, 2], denied: [] } });
     await expect(pending).resolves.toEqual({ ok: [1, 2], denied: [] });
   });
 
-  it("error 响应 reject RpcError（code/message）", async () => {
+  it("error response rejects RpcError (code/message)", async () => {
     const pending = protocol.request("/v1/auth", { token: "bad" });
     sendResponse(1, { error: { code: -32601, message: "Method not found" } });
     await expect(pending).rejects.toMatchObject({ code: -32601, message: "Method not found" });
   });
 
-  it("通知分发：前缀匹配，params 透传", () => {
+  it("notification dispatch: prefix match, params passed through", () => {
     const handler = vi.fn();
     protocol.onNotification("/v1/notification/states", (method, params) => handler(method, params));
 
@@ -64,7 +64,7 @@ describe("jsonrpc2WebSocketProtocol", () => {
     expect(handler).toHaveBeenCalledWith("/v1/notification/states/pipeline", { pipelineId: 42, status: "running" });
   });
 
-  it("通知退订：remove 后不再分发", () => {
+  it("unsubscribe: no dispatch after remove", () => {
     const handler = vi.fn();
     const remove = protocol.onNotification("/v1/notification/states", handler);
     remove();
@@ -73,7 +73,7 @@ describe("jsonrpc2WebSocketProtocol", () => {
     expect(handler).not.toHaveBeenCalled();
   });
 
-  it("前缀不匹配的通知不分发", () => {
+  it("notification with non-matching prefix not dispatched", () => {
     const handler = vi.fn();
     protocol.onNotification("/v1/notification/states", handler);
 
@@ -81,22 +81,22 @@ describe("jsonrpc2WebSocketProtocol", () => {
     expect(handler).not.toHaveBeenCalled();
   });
 
-  it("request 超时（30s）reject", async () => {
+  it("request timeout (30s) rejects", async () => {
     const pending = protocol.request("/v1/ping", {});
     await Promise.all([expect(pending).rejects.toThrow(/timeout/), vi.advanceTimersByTimeAsync(30_000 + 10)]);
   });
 
-  it("clear 拒绝全部未决请求（断连防悬挂）", async () => {
+  it("clear rejects all pending requests (no hang on disconnect)", async () => {
     const pending = protocol.request("/v1/state/subscribe/pipelines", { pipelineIds: [1] });
     protocol.clear();
     await expect(pending).rejects.toMatchObject({ code: -32000 });
   });
 
-  it("非法 JSON 静默忽略", () => {
+  it("invalid JSON silently ignored", () => {
     expect(() => protocol.handleMessage("not-json{")).not.toThrow();
   });
 
-  it("send 同步抛错：request reject 且不残留定时器", async () => {
+  it("synchronous send throw: request rejects with no leftover timer", async () => {
     const broken = new Jsonrpc2WebSocketProtocol({
       send: () => {
         throw new Error("socket closed");
@@ -107,7 +107,7 @@ describe("jsonrpc2WebSocketProtocol", () => {
     expect(() => broken.clear()).not.toThrow();
   });
 
-  it("单个通知处理器抛错不影响后续处理器", () => {
+  it("one notification handler throw does not affect later handlers", () => {
     const second = vi.fn();
     protocol.onNotification("/v1/notification", () => {
       throw new Error("boom");
@@ -119,7 +119,7 @@ describe("jsonrpc2WebSocketProtocol", () => {
     expect(second).toHaveBeenCalledTimes(1);
   });
 
-  it("notify 发送无 id 的通知帧", () => {
+  it("notify sends frame without id", () => {
     protocol.notify("/v1/notification/states/pipeline", { pipelineId: 1 });
     expect(JSON.parse(sent[0]!)).toEqual({
       jsonrpc: "2.0",

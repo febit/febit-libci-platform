@@ -39,9 +39,9 @@ function mountTable(fetch: () => ReturnType<typeof fromPromise<Row[]>>, slots?: 
   });
 }
 
-describe("shared/table/LcTableView（加载态）", () => {
+describe("shared/table/LcTableView (loading state)", () => {
   // The loading state lives in the empty cell: an overlay would hide the header and collide with Naive's "no data".
-  it("首次加载在空态单元格里渲染 bars，且不再有骨架条", async () => {
+  it("first load shows bars in empty cell, no skeleton", async () => {
     const wrapper = mountTable(() => fromPromise(new Promise<Row[]>(() => {})));
     await flushPromises();
 
@@ -53,7 +53,7 @@ describe("shared/table/LcTableView（加载态）", () => {
     expect(wrapper.find(".libci-table-view__skeleton").exists()).toBe(false);
   });
 
-  it("数据到达后加载态消失，行正常渲染", async () => {
+  it("loading clears when data arrives, rows render", async () => {
     const wrapper = mountTable(() => fromPromise(Promise.resolve(ROWS)));
     await flushPromises();
     await wrapper.vm.$nextTick();
@@ -63,9 +63,9 @@ describe("shared/table/LcTableView（加载态）", () => {
   });
 });
 
-describe("shared/table/LcTableView（无旧数据的失败态）", () => {
+describe("shared/table/LcTableView (error state, no stale data)", () => {
   // Failure and empty are mutually exclusive states: only one of them may own the empty cell.
-  it("失败态落在空态单元格，不再渲染页面传入的 empty 文案", async () => {
+  it("error shows in empty cell, ignores passed empty slot", async () => {
     const boom = fakeAppError({ code: "BOOM", message: "boom" });
     const wrapper = mountTable(() => fromPromise(Promise.reject(boom)), {
       empty: "<span>暂无自定义记录</span>",

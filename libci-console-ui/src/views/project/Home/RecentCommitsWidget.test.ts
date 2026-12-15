@@ -6,17 +6,18 @@
 import type { PipelineStatus, PipelineVO } from "@/api/schema";
 import PipelineStatusIcon from "@/components/git/PipelineStatusIcon.vue";
 import RecentCommitsWidget from "@/views/project/Home/RecentCommitsWidget.vue";
-import { shallowMount } from "@vue/test-utils";
+import { mount } from "@vue/test-utils";
 import { createI18n } from "vue-i18n";
-import type { Ref } from "vue";
-import { nextTick, ref } from "vue";
+import { nextTick } from "vue";
 import { beforeEach, describe, expect, it, vi } from "vitest";
 
-// Shared, mutable test doubles injected through partially mocked composable modules.
-// `liveStatus` lives in a ref so mutating it triggers the widget's reactive recompute.
+// Shared, mutable test doubles injected through partially mocked modules.
+// `live` is replaced with a reactive object by the runtime-state mock so writes trigger the widget's computed.
 const mocks = vi.hoisted(() => ({
   fetchedData: [] as PipelineVO[],
-  liveStatus: undefined as Ref<Record<number, PipelineStatus>> | undefined,
+  live: {} as Record<number, PipelineStatus>,
+  holds: [] as number[],
+  stops: [] as number[],
 }));
 
 vi.mock("@/shared/composables/useFeedback", async () => {
@@ -26,32 +27,54 @@ vi.mock("@/shared/composables/useFeedback", async () => {
   return { ...actual, useFeedback: () => ({ notify: vi.fn() }) };
 });
 
-vi.mock("@/composables", async () => {
-  const actual = await vi.importActual<typeof import("@/composables")>("@/composables");
-  return {
-    ...actual,
-    useProjectNav: () => ({ go: vi.fn(), goPipeline: vi.fn() }),
-    useProjectScope: () => ({ brief: { id: 7 }, can: () => true }),
-    useProjectScopedFetch: () => ({
-      lastData: {
-        get value() {
-          return mocks.fetchedData;
-        },
-      },
-      loading: { value: false },
-      error: { value: null },
-      run: vi.fn(),
-      retry: vi.fn(),
-    }),
-    useRealtimePipelines: () => ({
-      snapshotOf: (pipelineId: number) => {
-        const live = mocks.liveStatus;
-        const s = live ? live.value[pipelineId] : undefined;
-        return s ? { pipeline: { status: s } } : undefined;
-      },
-    }),
+vi.mock("@/stores/runtimeState", async () => {
+  const { reactive } = await import("vue");
+  const live = reactive<Record<number, PipelineStatus>>({});
+  mocks.live = live;
+  const store = {
+    snapshotOf: (pipelineId: number) => {
+      const status = live[pipelineId];
+      return status ? { pipeline: { status } } : undefined;
+    },
+    holdPipeline: (pipelineId: number) => {
+      mocks.holds.push(pipelineId);
+      let stopped = false;
+      return () => {
+        if (stopped) {
+          return;
+        }
+        stopped = true;
+        mocks.stops.push(pipelineId);
+      };
+    },
   };
+  return { useRuntimeStateStore: () => store };
 });
+
+vi.mock("@/composables/useProjectNav", async importOriginal => ({
+  ...(await importOriginal<typeof import("@/composables/useProjectNav")>()),
+  useProjectNav: () => ({ go: vi.fn(), goPipeline: vi.fn() }),
+}));
+
+vi.mock("@/composables/useProjectScope", async importOriginal => ({
+  ...(await importOriginal<typeof import("@/composables/useProjectScope")>()),
+  useProjectScope: () => ({ brief: { id: 7 }, can: () => true }),
+}));
+
+vi.mock("@/composables/useProjectScopedFetch", async importOriginal => ({
+  ...(await importOriginal<typeof import("@/composables/useProjectScopedFetch")>()),
+  useProjectScopedFetch: () => ({
+    lastData: {
+      get value() {
+        return mocks.fetchedData;
+      },
+    },
+    loading: { value: false },
+    error: { value: undefined },
+    run: vi.fn(),
+    retry: vi.fn(),
+  }),
+}));
 
 function buildPipeline(id: number, status: PipelineStatus): PipelineVO {
   return {
@@ -77,54 +100,58 @@ function buildPipeline(id: number, status: PipelineStatus): PipelineVO {
 
 function mountWidget() {
   const i18n = createI18n({ legacy: false, locale: "en", messages: { en: {} } });
-  return shallowMount(RecentCommitsWidget, {
+  return mount(RecentCommitsWidget, {
     global: {
       plugins: [i18n],
-      // Stub the heavy children (drawer/buttons) but keep `PipelineStatusIcon` real so we can read its `status` prop.
+      // Stub the heavy drawer/action widgets; keep the row and its `PipelineStatusIcon` real.
       stubs: {
         PipelineTriggerDrawer: true,
         ActionButton: true,
         WidgetState: true,
-        NButton: true,
       },
     },
   });
 }
 
-describe("views/project/Home/RecentCommitsWidget（realtime 联动）", () => {
+describe("views/project/Home/RecentCommitsWidget (realtime sync)", () => {
   beforeEach(() => {
     mocks.fetchedData = [buildPipeline(101, "running")];
-    mocks.liveStatus = ref<Record<number, PipelineStatus>>({});
+    for (const key of Object.keys(mocks.live)) {
+      delete mocks.live[Number(key)];
+    }
+    mocks.holds.length = 0;
+    mocks.stops.length = 0;
   });
 
-  it("初始展示 fetch 到的状态（无 realtime 数据时使用 fetched 状态）", async () => {
+  it("no live snapshot shows fetch status and holds subscription", async () => {
     const wrapper = mountWidget();
     await nextTick();
 
+    expect(mocks.holds).toEqual([101]);
     const icon = wrapper.findComponent(PipelineStatusIcon);
     expect(icon.exists()).toBe(true);
     expect(icon.props("status")).toBe("running");
+    wrapper.unmount();
   });
 
-  it("realtime 状态变化时就地覆盖 fetched 状态，无需重新挂载", async () => {
+  it("live snapshot updates status in place, no row rebuild or resubscribe", async () => {
     const wrapper = mountWidget();
     await nextTick();
 
+    const rowEl = wrapper.find(".libci-compact-row").element;
     expect(wrapper.findComponent(PipelineStatusIcon).props("status")).toBe("running");
+    expect(mocks.holds).toEqual([101]);
 
     // 模拟 realtime 推送：正在运行的流水线结束了。
-    const live = mocks.liveStatus!;
-    live.value = { ...live.value, 101: "success" };
+    mocks.live[101] = "success";
     await nextTick();
 
     expect(wrapper.findComponent(PipelineStatusIcon).props("status")).toBe("success");
-  });
+    expect(wrapper.find(".libci-compact-row").element).toBe(rowEl);
+    expect(mocks.holds).toEqual([101]);
+    expect(mocks.stops).toEqual([]);
 
-  it("realtime 状态与 fetched 一致时不产生新对象（保留引用）", async () => {
-    mocks.liveStatus = ref<Record<number, PipelineStatus>>({ 101: "running" });
-    const wrapper = mountWidget();
-    await nextTick();
-
-    expect(wrapper.findComponent(PipelineStatusIcon).props("status")).toBe("running");
+    wrapper.unmount();
+    expect(mocks.stops).toEqual([101]);
   });
 });

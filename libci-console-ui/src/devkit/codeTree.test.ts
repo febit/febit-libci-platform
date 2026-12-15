@@ -12,14 +12,14 @@ function find(nodes: CodeNode[], seg: string): CodeNode | undefined {
 }
 
 describe("buildPermissionTree", () => {
-  it("按冒号分层、段内按字母排序", () => {
+  it("splits by colon, sorts segments alphabetically", () => {
     const tree = buildPermissionTree(["a:b:c", "a:x", "z"], []);
     expect(tree.map(n => n.segment)).toEqual(["a", "z"]);
     const a = find(tree, "a")!;
     expect(a.children.map(n => n.segment)).toEqual(["b", "x"]);
   });
 
-  it("末段节点为叶子，path 指向完整权限码，leaves 仅自身", () => {
+  it("last segment is leaf, path is full code, leaves is itself", () => {
     const tree = buildPermissionTree(["a:b:c"], []);
     const c = find(find(tree, "a")!.children, "b")!.children[0]!;
     expect(c.segment).toBe("c");
@@ -28,7 +28,7 @@ describe("buildPermissionTree", () => {
     expect(c.leaves).toEqual(["a:b:c"]);
   });
 
-  it("前缀节点非叶子，leaves 聚合全部后代叶子路径", () => {
+  it("prefix node is not leaf, leaves aggregates all descendant leaf paths", () => {
     const tree = buildPermissionTree(["a:b:c", "a:b:d", "a:x"], []);
     const a = find(tree, "a")!;
     expect(a.isLeaf).toBe(false);
@@ -43,7 +43,7 @@ describe("buildPermissionTree", () => {
     expect(b.leaves.sort()).toEqual(["a:b:c", "a:b:d"]);
   });
 
-  it("owned 中但不在 catalog 的码也会作为叶子出现", () => {
+  it("codes in owned but not catalog also appear as leaves", () => {
     const tree = buildPermissionTree([], ["solo"]);
     const solo = find(tree, "solo")!;
     expect(solo.isLeaf).toBe(true);
@@ -56,7 +56,7 @@ describe("buildPermissionTree", () => {
     expect(find(find(tree3, "a")!.children, "b")!.children).toHaveLength(1);
   });
 
-  it("空 catalog 与空 owned 返回空树", () => {
+  it("empty catalog and owned return empty tree", () => {
     expect(buildPermissionTree([], [])).toEqual([]);
   });
 });

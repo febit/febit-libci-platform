@@ -16,7 +16,8 @@ vi.mock("@/api", async importOriginal => {
   const actual = await importOriginal<typeof import("@/api")>();
   return { ...actual, ProjectGitRepoPinsApi: { ...actual.ProjectGitRepoPinsApi, list: vi.fn(), set: vi.fn() } };
 });
-vi.mock("@/shared/composables/useFeedback", () => ({
+vi.mock("@/shared/composables/useFeedback", async importOriginal => ({
+  ...(await importOriginal<typeof import("@/shared/composables/useFeedback")>()),
   useFeedback: () => ({ message: vi.fn(), notify: vi.fn() }),
 }));
 
@@ -32,14 +33,14 @@ function repo(id: number): GitRepoBrief {
   return { id } as GitRepoBrief;
 }
 
-describe("stores/projectGitRepoPins（项目切换装载）", () => {
+describe("stores/projectGitRepoPins (project switch loading)", () => {
   beforeEach(() => {
     setupPinia();
     list.mockReset();
     useAuthStore().$patch({ token: "stable-token" });
   });
 
-  it("同一项目并发 ensureLoaded 只拉一次", async () => {
+  it("concurrent ensureLoaded for same project -> one fetch", async () => {
     list.mockImplementation(() => fromPromise<GitRepoBrief[]>(Promise.resolve([])));
     const pins = useProjectGitRepoPinsStore();
 
@@ -50,7 +51,7 @@ describe("stores/projectGitRepoPins（项目切换装载）", () => {
     expect(list).toHaveBeenCalledTimes(1);
   });
 
-  it("上一个项目的请求未回来时切项目，仍会发起新项目加载", async () => {
+  it("switching project with pending request -> new fetch", async () => {
     const first = deferred<GitRepoBrief[]>();
     const second = deferred<GitRepoBrief[]>();
     list.mockImplementation(({ id }) => fromPromise(id === 1 ? first.promise : second.promise));

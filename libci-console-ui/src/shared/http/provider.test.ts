@@ -35,13 +35,13 @@ function lastConfig(): AxiosRequestConfig {
   return mocks.request.mock.calls.at(-1)![0] as AxiosRequestConfig;
 }
 
-describe("shared/http/provider（HTTP 数据提供者）", () => {
+describe("shared/http/provider (HTTP data provider)", () => {
   beforeEach(() => {
     mocks.request.mockReset();
     mocks.request.mockResolvedValue(envelope({ ok: true }));
   });
 
-  it("read 默认 GET，路径占位展开、未匹配参数沉淀为 query", async () => {
+  it("read defaults to GET, expands path placeholders, unmatched params go to query", async () => {
     const provider = createHttpProvider<unknown>({ url: "/projects/{id}/repos/{*slug}" });
     await provider.read({ params: { id: 7, slug: "a/b", q: "x", empty: undefined } }).toPromise();
 
@@ -51,7 +51,7 @@ describe("shared/http/provider（HTTP 数据提供者）", () => {
     expect(cfg.params).toEqual({ q: "x" });
   });
 
-  it("read 的 page 经 pageToQuery 合并进 params（sort 全量）", async () => {
+  it("read page merged into params via pageToQuery (sort in full)", async () => {
     const provider = createHttpProvider<unknown>({ url: "/jobs" });
     const page: Pageable = { page: 2, size: 20, order: "desc", sort: ["createdAt", "id"] };
     await provider.read({ page }).toPromise();
@@ -59,7 +59,7 @@ describe("shared/http/provider（HTTP 数据提供者）", () => {
     expect(lastConfig().params).toEqual({ page: 2, size: 20, order: "desc", sort: ["createdAt", "id"] });
   });
 
-  it("read 无参数时不带 params 与 data", async () => {
+  it("read with no args sends no params or data", async () => {
     const provider = createHttpProvider<unknown>({ url: "/jobs" });
     await provider.read().toPromise();
 
@@ -68,13 +68,13 @@ describe("shared/http/provider（HTTP 数据提供者）", () => {
     expect(cfg.data).toBeUndefined();
   });
 
-  it("spec.method 覆盖 read 的默认 GET", async () => {
+  it("spec.method overrides read default GET", async () => {
     const provider = createHttpProvider<unknown>({ url: "/search", method: "POST" });
     await provider.read({ body: { q: 1 } }).toPromise();
     expect(lastConfig().method).toBe("POST");
   });
 
-  it("write 按 kind 映射方法，并把 id 注入 params", async () => {
+  it("write maps method by kind and injects id into params", async () => {
     const provider = createHttpProvider<unknown>({ url: "/repos" });
     const kinds = [
       ["create", "POST"],
@@ -91,7 +91,7 @@ describe("shared/http/provider（HTTP 数据提供者）", () => {
     }
   });
 
-  it("write 的 id 命中路径占位时展开进 URL，不再重复进 query", async () => {
+  it("write id matching path placeholder expands into URL, not duplicated in query", async () => {
     const provider = createHttpProvider<unknown>({ url: "/repos/{id}" });
     await provider.write({ kind: "update", id: 42 }).toPromise();
 
@@ -100,14 +100,14 @@ describe("shared/http/provider（HTTP 数据提供者）", () => {
     expect(cfg.params).toBeUndefined();
   });
 
-  it("write 不带 id 时不凭空注入 id 参数", async () => {
+  it("write without id does not inject id param", async () => {
     const provider = createHttpProvider<unknown>({ url: "/repos" });
     await provider.write({ kind: "create", body: { name: "r" } }).toPromise();
 
     expect(lastConfig().params).toBeUndefined();
   });
 
-  it("body 仅对非 GET/DELETE 生效", async () => {
+  it("body applies only to non-GET/DELETE", async () => {
     const provider = createHttpProvider<unknown>({ url: "/x" });
     await provider.write({ kind: "update", body: { a: 1 } }).toPromise();
     expect(lastConfig().data).toEqual({ a: 1 });
@@ -119,25 +119,25 @@ describe("shared/http/provider（HTTP 数据提供者）", () => {
     expect(lastConfig().data).toBeUndefined();
   });
 
-  it("body 为 undefined 时不设置 data 字段", async () => {
+  it("undefined body does not set data field", async () => {
     const provider = createHttpProvider<unknown>({ url: "/x" });
     await provider.write({ kind: "create" }).toPromise();
     expect(lastConfig().data).toBeUndefined();
   });
 
-  it("signal 经 DataQuery 透传给 axios config", async () => {
+  it("signal passed through DataQuery to axios config", async () => {
     const provider = createHttpProvider<unknown>({ url: "/x" });
     const controller = new AbortController();
     await provider.read({ signal: controller.signal }).toPromise();
     expect(lastConfig().signal).toBe(controller.signal);
   });
 
-  it("信封 success=true → 解包出 data", async () => {
+  it("envelope success=true -> unwraps data", async () => {
     const provider = createHttpProvider<{ ok: boolean }>({ url: "/x" });
     await expect(provider.read().toPromise()).resolves.toEqual({ ok: true });
   });
 
-  it("信封 success=false → 抛业务错误（携带信封 code）", async () => {
+  it("envelope success=false -> throws business error with envelope code", async () => {
     mocks.request.mockResolvedValue(envelope(null, false));
     const provider = createHttpProvider<unknown>({ url: "/x" });
     await expect(provider.read().toPromise()).rejects.toMatchObject({

@@ -39,7 +39,7 @@ afterEach(() => {
 });
 
 describe("consumeSse", () => {
-  it("解析单个具名事件（JSON data）", async () => {
+  it("parses single named event (JSON data)", async () => {
     const events: Array<[string, unknown]> = [];
     mockFetchOk(streamOf(['event: trace\ndata: {"a":1}\n\n']));
     await consumeSse({
@@ -49,21 +49,21 @@ describe("consumeSse", () => {
     expect(events).toEqual([["trace", { a: 1 }]]);
   });
 
-  it("无 event 名时默认为 message", async () => {
+  it("defaults to message when no event name", async () => {
     const events: Array<[string, unknown]> = [];
     mockFetchOk(streamOf(["data: hello\n\n"]));
     await consumeSse({ url: "http://x/stream", onEvent: (name, data) => events.push([name, data]) });
     expect(events).toEqual([["message", "hello"]]);
   });
 
-  it("多行 data 以换行拼接", async () => {
+  it("multi-line data joined with newlines", async () => {
     const events: Array<[string, unknown]> = [];
     mockFetchOk(streamOf(["data: line1\ndata: line2\n\n"]));
     await consumeSse({ url: "http://x/stream", onEvent: (name, data) => events.push([name, data]) });
     expect(events).toEqual([["message", "line1\nline2"]]);
   });
 
-  it("data: 空负载也是有效事件（心跳/清空）", async () => {
+  it("empty data: payload is a valid event (heartbeat / clear)", async () => {
     const events: Array<[string, unknown]> = [];
     mockFetchOk(streamOf(["event: tick\ndata:\n\n"]));
     await consumeSse({ url: "http://x/stream", onEvent: (name, data) => events.push([name, data]) });
@@ -71,14 +71,14 @@ describe("consumeSse", () => {
     expect(logger.warn).not.toHaveBeenCalled();
   });
 
-  it("多行 data 首行为空时后续行不被丢弃", async () => {
+  it("empty first data line does not drop following lines", async () => {
     const events: Array<[string, unknown]> = [];
     mockFetchOk(streamOf(["data:\ndata: x\n\n"]));
     await consumeSse({ url: "http://x/stream", onEvent: (name, data) => events.push([name, data]) });
     expect(events).toEqual([["message", "\nx"]]);
   });
 
-  it("无换行的超长帧触发错误且缓冲不无限增长", async () => {
+  it("oversized frame without newline errors and buffer stays bounded", async () => {
     const onEvent = vi.fn();
     const onError = vi.fn();
     const huge = "x".repeat(8 * 1024 * 1024 + 1);
@@ -91,21 +91,21 @@ describe("consumeSse", () => {
     expect(onEvent).not.toHaveBeenCalled();
   });
 
-  it("流结束时的半帧被丢弃（不派发截断事件）", async () => {
+  it("partial frame at stream end discarded (no truncated event)", async () => {
     const events: Array<[string, unknown]> = [];
     mockFetchOk(streamOf(['data: {"a":1}\n\ndata: {"b":2']));
     await consumeSse({ url: "http://x/stream", onEvent: (name, data) => events.push([name, data]) });
     expect(events).toEqual([["message", { a: 1 }]]);
   });
 
-  it("连接被拒时 onError 携带 HTTP 状态（供鉴权失败分流）", async () => {
+  it("rejected connection -> onError carries HTTP status (for auth failure handling)", async () => {
     vi.stubGlobal("fetch", vi.fn().mockResolvedValue(new Response(null, { status: 401 })));
     const onError = vi.fn();
     await consumeSse({ url: "http://x/stream", onError });
     expect(onError).toHaveBeenCalledWith(expect.any(Error), 401);
   });
 
-  it("跳过多事件间的注释行（心跳）", async () => {
+  it("skips comment lines between events (heartbeat)", async () => {
     const events: Array<[string, unknown]> = [];
     mockFetchOk(streamOf([": heartbeat comment\nevent: a\ndata: 1\n\n: another\n\nevent: b\ndata: 2\n\n"]));
     await consumeSse({ url: "http://x/stream", onEvent: (name, data) => events.push([name, data]) });
@@ -115,7 +115,7 @@ describe("consumeSse", () => {
     ]);
   });
 
-  it("分块传输跨块边界不丢帧", async () => {
+  it("chunked transfer keeps frames across chunk boundaries", async () => {
     const events: Array<[string, unknown]> = [];
     mockFetchOk(streamOf(["event: tr", "ace\nda", 'ta: {"n":', "1}\n\n", "data: 2\n\n"]));
     await consumeSse({ url: "http://x/stream", onEvent: (name, data) => events.push([name, data]) });
@@ -125,7 +125,7 @@ describe("consumeSse", () => {
     ]);
   });
 
-  it("非 JSON data 透传原始串，但显式标记解析失败并记日志", async () => {
+  it("non-JSON data passed through with parse failure marked and logged", async () => {
     const events: Array<[string, unknown, boolean | undefined]> = [];
     mockFetchOk(streamOf(["event: x\ndata: not-json\n\n"]));
     await consumeSse({
@@ -136,7 +136,7 @@ describe("consumeSse", () => {
     expect(logger.warn).toHaveBeenCalledWith("sse", "SSE frame data is not JSON", { event: "x" });
   });
 
-  it("hTTP 非 2xx 触发 onError", async () => {
+  it("non-2xx HTTP triggers onError", async () => {
     const fn = vi.fn().mockResolvedValue(new Response(null, { status: 500 }));
     vi.stubGlobal("fetch", fn);
     const onError = vi.fn();
@@ -146,14 +146,14 @@ describe("consumeSse", () => {
     expect(err?.message).toContain("500");
   });
 
-  it("正常流结束后触发 onClose", async () => {
+  it("onClose fires after normal stream end", async () => {
     const onClose = vi.fn();
     mockFetchOk(streamOf(["data: 1\n\n"]));
     await consumeSse({ url: "http://x/stream", onClose });
     expect(onClose).toHaveBeenCalledTimes(1);
   });
 
-  it("fetch 阶段超过 timeoutMs 触发 onError（服务端不发 header 不永久挂起）", async () => {
+  it("fetch over timeoutMs triggers onError (no permanent hang when server sends no header)", async () => {
     vi.stubGlobal(
       "fetch",
       vi.fn(
@@ -176,7 +176,7 @@ describe("consumeSse", () => {
     expect(onClose).not.toHaveBeenCalled();
   });
 
-  it("abort 中断触发 onClose（非 onError）", async () => {
+  it("abort triggers onClose (not onError)", async () => {
     const controller = new AbortController();
     const onClose = vi.fn();
     const onError = vi.fn();

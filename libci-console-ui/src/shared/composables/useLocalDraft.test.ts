@@ -15,12 +15,12 @@ import {
   useLocalDraft,
 } from "./useLocalDraft";
 
-describe("useLocalDraft（本地草稿）", () => {
+describe("useLocalDraft (local drafts)", () => {
   beforeEach(() => {
     stubLocalStorage();
   });
 
-  it("save 后 load 能取回完全对齐的草稿", () => {
+  it("load retrieves the exact saved draft", () => {
     const d = useLocalDraft<{ name: string }>({ featureKey: "wh", id: "1" });
     expect(d.has.value).toBe(false);
     d.save({ name: "x" });
@@ -28,14 +28,14 @@ describe("useLocalDraft（本地草稿）", () => {
     expect(d.load()).toEqual({ name: "x" });
   });
 
-  it("同 feature+id 覆盖写，仅保留一份（单草稿）", () => {
+  it("same feature+id overwrites, keeps only one (single draft)", () => {
     const d = useLocalDraft<{ v: number }>({ featureKey: "wh", id: "1" });
     d.save({ v: 1 });
     d.save({ v: 2 });
     expect(d.load()).toEqual({ v: 2 });
   });
 
-  it("不同 id 互不可见", () => {
+  it("different ids are invisible to each other", () => {
     const a = useLocalDraft<{ v: number }>({ featureKey: "wh", id: "1" });
     const b = useLocalDraft<{ v: number }>({ featureKey: "wh", id: "2" });
     a.save({ v: 1 });
@@ -43,7 +43,7 @@ describe("useLocalDraft（本地草稿）", () => {
     expect(b.load()).toBeNull();
   });
 
-  it("不同表单互不覆盖（多标签页同时编辑不丢稿）", () => {
+  it("different forms do not overwrite each other (concurrent tabs keep drafts)", () => {
     const a = useLocalDraft<{ v: number }>({ featureKey: "wh", id: "1" });
     const b = useLocalDraft<{ v: number }>({ featureKey: "ci", id: "1" });
     a.save({ v: 1 });
@@ -52,7 +52,7 @@ describe("useLocalDraft（本地草稿）", () => {
     expect(b.load()).toEqual({ v: 2 });
   });
 
-  it("id 为响应式（computed / ref）时随变化重新对齐", () => {
+  it("reactive id (computed / ref) realigns on change", () => {
     const id = ref("1");
     const d = useLocalDraft<{ v: number }>({ featureKey: "wh", id });
     d.save({ v: 1 });
@@ -61,14 +61,14 @@ describe("useLocalDraft（本地草稿）", () => {
     expect(d.load()).toBeNull();
   });
 
-  it("computed featureKey / id 同样对齐", () => {
+  it("computed featureKey / id also realign", () => {
     const fk = computed(() => "wh");
     const d = useLocalDraft<{ v: number }>({ featureKey: fk, id: "1" });
     d.save({ v: 1 });
     expect(d.load()).toEqual({ v: 1 });
   });
 
-  it("clear 后 has / load 消失", () => {
+  it("clear removes the draft from has / load", () => {
     const d = useLocalDraft<{ v: number }>({ featureKey: "wh", id: "1" });
     d.save({ v: 1 });
     d.clear();
@@ -76,7 +76,7 @@ describe("useLocalDraft（本地草稿）", () => {
     expect(d.load()).toBeNull();
   });
 
-  it("save 后 savedAt 为最近的毫秒时间戳", () => {
+  it("savedAt is the latest millisecond timestamp after save", () => {
     const d = useLocalDraft<{ v: number }>({ featureKey: "wh", id: "1" });
     const before = Date.now();
     d.save({ v: 1 });
@@ -85,14 +85,14 @@ describe("useLocalDraft（本地草稿）", () => {
     expect(d.savedAt.value).toBeLessThanOrEqual(after);
   });
 
-  it("损坏的 JSON 不抛错，视为无草稿", () => {
+  it("corrupt JSON does not throw, treated as no draft", () => {
     localStorage.setItem(draftStorageKey("wh", "1"), "{not json");
     const d = useLocalDraft<{ v: number }>({ featureKey: "wh", id: "1" });
     expect(d.has.value).toBe(false);
     expect(d.load()).toBeNull();
   });
 
-  it("派生独立槽位：不同 id 的草稿互不串稿", () => {
+  it("derived independent slots: drafts of different ids stay separate", () => {
     const a = useLocalDraft<{ v: number }>({ featureKey: "wh", id: "1" });
     const b = useLocalDraft<{ v: number }>({ featureKey: "wh", id: "2" });
     a.save({ v: 1 });
@@ -100,7 +100,7 @@ describe("useLocalDraft（本地草稿）", () => {
     expect(b.load()).toBeNull();
   });
 
-  it("自定义 storageKey 可隔离出独立的草稿槽", () => {
+  it("custom storageKey isolates an independent draft slot", () => {
     const a = useLocalDraft<{ v: number }>({ featureKey: "wh", id: "1", storageKey: "slot-a" });
     const b = useLocalDraft<{ v: number }>({ featureKey: "wh", id: "1", storageKey: "slot-b" });
     a.save({ v: 1 });
@@ -110,7 +110,7 @@ describe("useLocalDraft（本地草稿）", () => {
     expect(b.has.value).toBe(false);
   });
 
-  it("过期的草稿视为无并懒清理", () => {
+  it("expired drafts are treated as absent and lazily cleaned", () => {
     const key = draftStorageKey("wh", "1");
     localStorage.setItem(
       key,
@@ -122,7 +122,7 @@ describe("useLocalDraft（本地草稿）", () => {
     expect(localStorage.getItem(key)).toBeNull();
   });
 
-  it("clearAllDrafts 只清草稿前缀，保留其他本地数据", () => {
+  it("clearAllDrafts only clears the draft prefix, keeps other local data", () => {
     const d = useLocalDraft<{ v: number }>({ featureKey: "wh", id: "1" });
     d.save({ v: 1 });
     localStorage.setItem("unrelated", "keep");
@@ -133,7 +133,7 @@ describe("useLocalDraft（本地草稿）", () => {
     expect(localStorage.getItem("unrelated")).toBe("keep");
   });
 
-  it("purgeExpiredDrafts 清理过期 / 损坏草稿", () => {
+  it("purgeExpiredDrafts removes expired / corrupt drafts", () => {
     const now = 1_000_000_000_000;
     const write = (fk: string, id: string, savedAt: number) =>
       localStorage.setItem(draftStorageKey(fk, id), JSON.stringify({ featureKey: fk, id, savedAt, data: 1 }));
@@ -148,7 +148,7 @@ describe("useLocalDraft（本地草稿）", () => {
     expect(localStorage.getItem(draftStorageKey("c", "1"))).not.toBeNull();
   });
 
-  it("purgeExpiredDrafts 超过软上限时按 savedAt 升序淘汰最旧", () => {
+  it("purgeExpiredDrafts evicts oldest by savedAt ascending over soft limit", () => {
     const now = 3_000_000_000_000;
     const total = DRAFT_MAX_COUNT + 5;
     for (let i = 0; i < total; i++) {

@@ -6,16 +6,16 @@
 import { describe, expect, it } from "vitest";
 import { isActionFailure } from "./actionResult";
 
-describe("isActionFailure（动作失败判定）", () => {
-  it("legacy `false` 视为失败", () => {
+describe("isActionFailure (failure detection)", () => {
+  it("legacy `false` counts as failure", () => {
     expect(isActionFailure(false)).toBe(true);
   });
 
-  it("mutation 结果的 ok:false 视为失败", () => {
+  it("mutation ok:false counts as failure", () => {
     expect(isActionFailure({ ok: false, error: { code: "X" } })).toBe(true);
   });
 
-  it("成功与无返回值都不算失败", () => {
+  it("success and no return value pass", () => {
     expect(isActionFailure({ ok: true, data: 1 })).toBe(false);
     expect(isActionFailure(undefined)).toBe(false);
     expect(isActionFailure(null)).toBe(false);
