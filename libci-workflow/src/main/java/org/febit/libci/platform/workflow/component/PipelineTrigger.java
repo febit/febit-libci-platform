@@ -24,7 +24,7 @@ import org.febit.libci.platform.workflow.service.PipelineVarsService;
 
 import lombok.extern.slf4j.Slf4j;
 
-import static org.febit.libci.core.predefined.Predefined.CI_CONFIG_PATH;
+import static org.febit.libci.engine.predefined.Predefined.CI_CONFIG_PATH;
 
 @Slf4j
 @Service
@@ -40,7 +40,7 @@ public class PipelineTrigger {
     private final PipelinePlanRepo planRepo;
 
     private final PipelineVarsService varsService;
-    private final ProfileComposer profileComposer;
+    private final PipelineComposer pipelineComposer;
 
     public IResponse<PipelineStub> trigger(PipelineTriggerParams form) {
         log.info(
@@ -49,7 +49,7 @@ public class PipelineTrigger {
         );
 
         var inputs = varsService.assemble(form);
-        var plan = profileComposer.compose(inputs);
+        var plan = pipelineComposer.compose(inputs);
 
         if (plan.stages().isEmpty()) {
             return WorkflowErrors.WORKFLOW_PLAN_EMPTY.response(

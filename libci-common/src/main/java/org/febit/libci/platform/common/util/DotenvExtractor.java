@@ -5,7 +5,7 @@
  */
 package org.febit.libci.platform.common.util;
 
-import org.febit.libci.core.dotenv.DotenvParser;
+import org.febit.libci.engine.dotenv.Dotenv;
 import org.febit.libci.platform.common.domain.artifact.DotenvReport;
 
 import lombok.experimental.UtilityClass;
@@ -41,7 +41,7 @@ public class DotenvExtractor {
                         log.warn("[System] Dotenv report exceeds {} bytes, skipped: {}", MAX_REPORT_BYTES, path);
                         continue;
                     }
-                    var entries = DotenvParser.parse(new String(bytes, StandardCharsets.UTF_8));
+                    var entries = Dotenv.parse(new String(bytes, StandardCharsets.UTF_8));
                     reports.add(new DotenvReport(path, entries));
                 }
             }

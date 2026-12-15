@@ -7,9 +7,9 @@ package org.febit.libci.platform.runner.coordinator.service;
 
 import org.junit.jupiter.api.Test;
 
-import org.febit.libci.core.VarsHeap;
-import org.febit.libci.core.variable.VarDefinedPhase;
-import org.febit.libci.core.variable.VarMeta;
+import org.febit.libci.engine.var.VarMeta;
+import org.febit.libci.engine.var.VarOrigin;
+import org.febit.libci.engine.var.VarsHeap;
 import org.febit.libci.platform.common.crypto.CryptoException;
 import org.febit.libci.platform.common.crypto.StoredValueCipher;
 import org.febit.libci.platform.common.domain.crypto.CipherBlob;
@@ -34,7 +34,7 @@ class JobVariablesTest {
     private final StoredValueCipher cipher = mock(StoredValueCipher.class);
 
     private static VarsHeap.Entry entry(VarMeta meta) {
-        return new VarsHeap.Entry(VarDefinedPhase.PERSISTED_PIPELINE, "TOKEN", null, "t", meta);
+        return new VarsHeap.Entry(VarOrigin.PERSISTED_PIPELINE, "TOKEN", null, "t", meta);
     }
 
     private static JobPlanPO jobPlan() {

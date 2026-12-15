@@ -10,7 +10,7 @@ import org.jooq.JSONB;
 import org.jooq.impl.AbstractConverter;
 import tools.jackson.databind.JavaType;
 
-import org.febit.libci.core.spec.support.SpecMapper;
+import org.febit.libci.engine.util.SpecMapper;
 
 import org.jspecify.annotations.Nullable;
 

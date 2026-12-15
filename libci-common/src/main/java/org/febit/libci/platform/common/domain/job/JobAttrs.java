@@ -5,7 +5,7 @@
  */
 package org.febit.libci.platform.common.domain.job;
 
-import org.febit.libci.core.spec.JobSpec;
+import org.febit.libci.engine.model.spec.JobSpec;
 
 import org.jspecify.annotations.Nullable;
 

@@ -8,7 +8,7 @@ package org.febit.libci.platform.workflow.repository;
 import org.springframework.stereotype.Repository;
 import org.springframework.transaction.annotation.Transactional;
 
-import org.febit.libci.core.VarsHeap;
+import org.febit.libci.engine.var.VarsHeap;
 import org.febit.libci.platform.common.domain.git.CommitStats;
 import org.febit.libci.platform.jmodel.po.GitCommitPO;
 import org.febit.libci.platform.workflow.repository.dao.GitCommitDao;
@@ -17,13 +17,13 @@ import lombok.extern.slf4j.Slf4j;
 
 import java.time.Instant;
 
-import static org.febit.libci.core.predefined.Predefined.CI_COMMIT_AUTHOR_EMAIL;
-import static org.febit.libci.core.predefined.Predefined.CI_COMMIT_AUTHOR_NAME;
-import static org.febit.libci.core.predefined.Predefined.CI_COMMIT_MESSAGE;
-import static org.febit.libci.core.predefined.Predefined.CI_COMMIT_SHA;
-import static org.febit.libci.core.predefined.Predefined.CI_COMMIT_SHORT_SHA;
-import static org.febit.libci.core.predefined.Predefined.CI_COMMIT_TIMESTAMP;
-import static org.febit.libci.core.predefined.Predefined.CI_COMMIT_TITLE;
+import static org.febit.libci.engine.predefined.Predefined.CI_COMMIT_AUTHOR_EMAIL;
+import static org.febit.libci.engine.predefined.Predefined.CI_COMMIT_AUTHOR_NAME;
+import static org.febit.libci.engine.predefined.Predefined.CI_COMMIT_MESSAGE;
+import static org.febit.libci.engine.predefined.Predefined.CI_COMMIT_SHA;
+import static org.febit.libci.engine.predefined.Predefined.CI_COMMIT_SHORT_SHA;
+import static org.febit.libci.engine.predefined.Predefined.CI_COMMIT_TIMESTAMP;
+import static org.febit.libci.engine.predefined.Predefined.CI_COMMIT_TITLE;
 
 @Slf4j
 @Repository

@@ -13,9 +13,9 @@ import org.febit.lang.util.Lists;
 import tools.jackson.databind.PropertyNamingStrategies;
 import tools.jackson.databind.annotation.JsonNaming;
 
-import org.febit.libci.core.VarsHeap;
-import org.febit.libci.core.spec.ArtifactsSpec;
-import org.febit.libci.core.spec.JobSpec;
+import org.febit.libci.engine.model.spec.ArtifactsSpec;
+import org.febit.libci.engine.model.spec.JobSpec;
+import org.febit.libci.engine.var.VarsHeap;
 import org.febit.libci.platform.common.security.SecretString;
 
 import org.jspecify.annotations.Nullable;

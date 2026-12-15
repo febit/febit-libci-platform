@@ -5,7 +5,7 @@
  */
 package org.febit.libci.platform.common.domain.artifact;
 
-import org.febit.libci.core.dotenv.DotenvEntry;
+import org.febit.libci.engine.dotenv.DotenvEntry;
 
 import java.util.List;
 

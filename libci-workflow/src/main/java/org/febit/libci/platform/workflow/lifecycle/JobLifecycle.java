@@ -18,6 +18,7 @@ import org.febit.lang.util.Maps;
 import org.springframework.beans.factory.annotation.Qualifier;
 import org.springframework.stereotype.Service;
 
+import org.febit.libci.engine.model.plan.JobRelation;
 import org.febit.libci.platform.common.domain.job.JobAttemptStatus;
 import org.febit.libci.platform.common.domain.operation.Actor;
 import org.febit.libci.platform.common.domain.stub.JobAttemptStub;
@@ -44,7 +45,6 @@ import org.febit.libci.platform.workflow.repository.JobAttemptRepo;
 import org.febit.libci.platform.workflow.repository.JobPlanRepo;
 import org.febit.libci.platform.workflow.store.JobStore;
 import org.febit.libci.platform.workflow.store.RelationStore;
-import org.febit.libci.runtime.plan.JobRelation;
 
 import lombok.experimental.Accessors;
 import lombok.extern.slf4j.Slf4j;

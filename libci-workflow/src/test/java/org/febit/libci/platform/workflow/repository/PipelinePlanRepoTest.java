@@ -11,23 +11,23 @@ import org.mockito.InjectMocks;
 import org.mockito.Mock;
 import org.mockito.junit.jupiter.MockitoExtension;
 
-import org.febit.libci.core.VarsHeap;
-import org.febit.libci.core.variable.VarDefinedPhase;
+import org.febit.libci.engine.model.plan.PipelinePlan;
+import org.febit.libci.engine.var.VarOrigin;
+import org.febit.libci.engine.var.VarsHeap;
 import org.febit.libci.platform.common.domain.pipeline.PipelineSource;
 import org.febit.libci.platform.jmodel.po.PipelinePlanPO;
 import org.febit.libci.platform.workflow.component.Vars;
 import org.febit.libci.platform.workflow.repository.dao.PipelinePlanDao;
-import org.febit.libci.runtime.plan.PipelinePlan;
 
 import java.util.List;
 import java.util.Map;
 
 import static org.assertj.core.api.Assertions.assertThat;
-import static org.febit.libci.core.predefined.Predefined.CI_COMMIT_REF_NAME;
-import static org.febit.libci.core.predefined.Predefined.CI_COMMIT_SHA;
-import static org.febit.libci.core.predefined.Predefined.CI_COMMIT_TITLE;
-import static org.febit.libci.core.predefined.Predefined.CI_CONFIG_PATH;
-import static org.febit.libci.core.predefined.Predefined.CI_PIPELINE_SOURCE;
+import static org.febit.libci.engine.predefined.Predefined.CI_COMMIT_REF_NAME;
+import static org.febit.libci.engine.predefined.Predefined.CI_COMMIT_SHA;
+import static org.febit.libci.engine.predefined.Predefined.CI_COMMIT_TITLE;
+import static org.febit.libci.engine.predefined.Predefined.CI_CONFIG_PATH;
+import static org.febit.libci.engine.predefined.Predefined.CI_PIPELINE_SOURCE;
 import static org.febit.libci.platform.workflow.contract.model.LibciExtraPredefined.LIBCI_EVENT_ID;
 import static org.febit.libci.platform.workflow.contract.model.LibciExtraPredefined.LIBCI_GIT_REPO_ID;
 import static org.febit.libci.platform.workflow.contract.model.LibciExtraPredefined.LIBCI_PROJECT_ID;
@@ -59,14 +59,14 @@ class PipelinePlanRepoTest {
         LIBCI_EVENT_ID.set(vars, "evt-1");
         LIBCI_GIT_REPO_ID.set(vars, REPO_ID);
         CI_PIPELINE_SOURCE.set(vars, PipelineSource.PUSH.getValue());
-        vars.withPhase(VarDefinedPhase.CUSTOM).directMulti(Map.of("MY_VAR", "value"));
+        vars.withOrigin(VarOrigin.CUSTOM).directMulti(Map.of("MY_VAR", "value"));
         return vars;
     }
 
     private static PipelinePlan plan() {
         var plan = mock(PipelinePlan.class, RETURNS_DEEP_STUBS);
-        when(plan.spec().pipelineVars()).thenAnswer(invocation -> Vars.initial());
-        when(plan.spec().workflow().name()).thenReturn("Deploy");
+        when(plan.run().pipelineVars()).thenAnswer(invocation -> Vars.initial());
+        when(plan.run().workflow().name()).thenReturn("Deploy");
         when(plan.stages()).thenReturn(List.of());
         when(plan.jobs()).thenReturn(List.of());
         when(plan.relations()).thenReturn(List.of());

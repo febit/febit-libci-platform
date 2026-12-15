@@ -8,7 +8,7 @@ package org.febit.libci.platform.console.service;
 import org.febit.lang.protocol.IResponse;
 import org.springframework.stereotype.Service;
 
-import org.febit.libci.core.Profile;
+import org.febit.libci.engine.model.spec.PipelineSpec;
 import org.febit.libci.platform.common.domain.operation.Actor;
 import org.febit.libci.platform.common.domain.operation.Actors;
 import org.febit.libci.platform.common.domain.pipeline.PipelineSource;
@@ -47,11 +47,11 @@ public class PipelineTriggerBiz {
         return Actors.scope(actor.unwrap(), () -> workflowApi.explainAsDocument(toParams(form)));
     }
 
-    public IResponse<Profile> compile(PipelineTriggerForm form) {
-        return Actors.scope(actor.unwrap(), () -> workflowApi.explain(toParams(form)));
+    public IResponse<PipelineSpec> explainAsSpec(PipelineTriggerForm form) {
+        return Actors.scope(actor.unwrap(), () -> workflowApi.explainAsSpec(toParams(form)));
     }
 
-    public IResponse<PipelinePlanRawVO> plan(PipelineTriggerForm form) {
+    public IResponse<PipelinePlanRawVO> explainAsPlan(PipelineTriggerForm form) {
         return Actors.scope(actor.unwrap(), () -> workflowApi.explainAsPlan(toParams(form)));
     }
 

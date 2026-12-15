@@ -7,8 +7,8 @@ package org.febit.libci.platform.workflow.contract.state;
 
 import org.junit.jupiter.api.Test;
 
+import org.febit.libci.engine.model.plan.JobRelation;
 import org.febit.libci.platform.common.domain.job.JobAttemptStatus;
-import org.febit.libci.runtime.plan.JobRelation;
 
 import java.time.Instant;
 

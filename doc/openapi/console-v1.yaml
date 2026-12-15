@@ -2,7 +2,7 @@
 openapi: 3.1.0
 info:
   title: LibCI OpenAPI
-  version: v1.0.0-SNAPSHOT-2026-12-09T08:05:57Z
+  version: v1.0.0-SNAPSHOT-2026-12-14T03:10:27Z
 servers:
   - url: http://localhost:8052
     description: Generated server url
@@ -5495,6 +5495,37 @@ paths:
         type: ALLOW_LIST
         items:
           - libci:any:basic
+  /api/v1/pipeline-plans/explain/spec:
+    post:
+      tags:
+        - Pipeline Plans
+      description: Explains pipeline plan as spec.
+      operationId: explainAsSpec
+      requestBody:
+        content:
+          application/json:
+            schema:
+              $ref: '#/components/schemas/PipelineTriggerForm'
+        required: true
+      responses:
+        '200':
+          description: OK
+          content:
+            application/json:
+              schema:
+                $ref: '#/components/schemas/IResponse<PipelineSpec>'
+        '404':
+          description: Resource not found
+        '403':
+          description: Caller is not permitted
+      security:
+        - Fake-Token: []
+          Bearer: []
+      x-method-name: explainAsSpec
+      x-permission:
+        type: ALLOW_LIST
+        items:
+          - libci:any:basic
   /api/v1/pipeline-plans/explain/plan:
     post:
       tags:
@@ -5553,37 +5584,6 @@ paths:
         - Fake-Token: []
           Bearer: []
       x-method-name: explainAsDocument
-      x-permission:
-        type: ALLOW_LIST
-        items:
-          - libci:any:basic
-  /api/v1/pipeline-plans/explain/compiled:
-    post:
-      tags:
-        - Pipeline Plans
-      description: Explains pipeline plan as compiled.
-      operationId: explainAsCompiled
-      requestBody:
-        content:
-          application/json:
-            schema:
-              $ref: '#/components/schemas/PipelineTriggerForm'
-        required: true
-      responses:
-        '200':
-          description: OK
-          content:
-            application/json:
-              schema:
-                $ref: '#/components/schemas/IResponse<Profile>'
-        '404':
-          description: Resource not found
-        '403':
-          description: Caller is not permitted
-      security:
-        - Fake-Token: []
-          Bearer: []
-      x-method-name: explainAsCompiled
       x-permission:
         type: ALLOW_LIST
         items:
@@ -16058,7 +16058,7 @@ components:
             - conservative
             - interruptible
             - none
-          x-enum-full-class: org.febit.libci.core.spec.WorkflowSpec.AutoCancel.OnNewCommit
+          x-enum-full-class: org.febit.libci.engine.model.spec.WorkflowSpec.AutoCancel.OnNewCommit
           x-enum-class: OnNewCommit
           x-class: OnNewCommit
         onJobFailure:
@@ -16066,7 +16066,7 @@ components:
           enum:
             - all
             - none
-          x-enum-full-class: org.febit.libci.core.spec.WorkflowSpec.AutoCancel.OnJobFailure
+          x-enum-full-class: org.febit.libci.engine.model.spec.WorkflowSpec.AutoCancel.OnJobFailure
           x-enum-class: OnJobFailure
           x-class: OnJobFailure
     IResponse<Page<PipelinePlanBriefVO>>:
@@ -16193,7 +16193,7 @@ components:
             - always
             - on_success
             - on_failure
-          x-enum-full-class: org.febit.libci.core.spec.ArtifactsSpec.When
+          x-enum-full-class: org.febit.libci.engine.model.spec.ArtifactsSpec.When
           x-enum-class: When
           x-class: When
         access:
@@ -16202,7 +16202,7 @@ components:
             - all
             - developer
             - none
-          x-enum-full-class: org.febit.libci.core.spec.ArtifactsSpec.Access
+          x-enum-full-class: org.febit.libci.engine.model.spec.ArtifactsSpec.Access
           x-enum-class: Access
           x-class: Access
         paths:
@@ -16245,7 +16245,7 @@ components:
             - always
             - on_success
             - on_failure
-          x-enum-full-class: org.febit.libci.core.spec.JobSpec.CacheWhen
+          x-enum-full-class: org.febit.libci.engine.model.spec.JobSpec.CacheWhen
           x-enum-class: CacheWhen
           x-class: CacheWhen
         policy:
@@ -16254,7 +16254,7 @@ components:
             - pull
             - push
             - pull-push
-          x-enum-full-class: org.febit.libci.core.spec.JobSpec.CachePolicy
+          x-enum-full-class: org.febit.libci.engine.model.spec.JobSpec.CachePolicy
           x-enum-class: CachePolicy
           x-class: CachePolicy
         paths:
@@ -16296,7 +16296,7 @@ components:
             - stop
             - verify
             - access
-          x-enum-full-class: org.febit.libci.core.spec.JobSpec.EnvAction
+          x-enum-full-class: org.febit.libci.engine.model.spec.JobSpec.EnvAction
           x-enum-class: EnvAction
           x-class: EnvAction
         deploymentTier:
@@ -16355,11 +16355,7 @@ components:
             type: string
             x-class: String
           x-class: List
-    IDefined:
-      properties:
-        'null':
-          $ref: '#/components/schemas/VarsHeap<Object>'
-    IResponse<PipelinePlanRawVO>:
+    IResponse<PipelineSpec>:
       properties:
         success:
           type: boolean
@@ -16375,8 +16371,7 @@ components:
           format: date-time
           x-class: Instant
         data:
-          $ref: '#/components/schemas/PipelinePlanRawVO'
-    IVariable: {}
+          $ref: '#/components/schemas/PipelineSpec'
     IdToken:
       properties:
         aud:
@@ -16398,7 +16393,7 @@ components:
               - always
               - if-not-present
               - never
-            x-enum-full-class: org.febit.libci.core.spec.JobSpec.ImagePullPolicy
+            x-enum-full-class: org.febit.libci.engine.model.spec.JobSpec.ImagePullPolicy
             x-enum-class: ImagePullPolicy
             x-class: ImagePullPolicy
           x-class: List
@@ -16433,77 +16428,6 @@ components:
         variables:
           type: object
           x-class: InheritPolicy
-    JobDependency:
-      properties:
-        scope:
-          type: string
-          enum:
-            - EARLIER_STAGE
-            - SAME_OR_EARLIER_STAGE
-            - PROJECT
-            - PIPELINE
-          x-enum-full-class: org.febit.libci.runtime.plan.JobDependency.Scope
-          x-enum-class: Scope
-          x-class: Scope
-        job:
-          type: string
-          x-class: String
-        project:
-          type: string
-          x-class: String
-        ref:
-          type: string
-          x-class: String
-        pipeline:
-          type: string
-          x-class: String
-        parallel:
-          $ref: '#/components/schemas/Parallel'
-        optional:
-          type: boolean
-          x-class: boolean
-        artifacts:
-          type: boolean
-          x-class: boolean
-    JobPlan:
-      properties:
-        iid:
-          type: integer
-          format: int32
-          x-class: int
-        stageIid:
-          type: integer
-          format: int32
-          x-class: int
-        matrixIid:
-          type: integer
-          format: int32
-          x-class: int
-        matrixTotal:
-          type: integer
-          format: int32
-          x-class: int
-        name:
-          type: string
-          x-class: String
-        slug:
-          type: string
-          x-class: String
-        spec:
-          $ref: '#/components/schemas/JobSpec'
-        vars:
-          $ref: '#/components/schemas/VarsHeap<Object>'
-        matrixVars:
-          type: object
-          additionalProperties:
-            type: string
-            x-class: String
-          x-class: Map
-        dependencies:
-          type: array
-          items:
-            $ref: '#/components/schemas/JobDependency'
-          x-class: List
     JobRuleVariable:
       properties:
         value:
@@ -16544,7 +16468,7 @@ components:
             - on_failure
             - delayed
             - never
-          x-enum-full-class: org.febit.libci.core.spec.JobSpec.When
+          x-enum-full-class: org.febit.libci.engine.model.spec.JobSpec.When
           x-enum-class: When
           x-class: When
         allow_failure:
@@ -16594,14 +16518,7 @@ components:
             $ref: '#/components/schemas/Func'
           x-class: List
         variables:
-          type: object
-          additionalProperties:
-            $ref: '#/components/schemas/IVariable'
-          properties:
-            empty:
-              type: boolean
-              x-class: boolean
-          x-class: VariablesSpec
+          $ref: '#/components/schemas/VariablesSpec<Variable>'
         environment:
           $ref: '#/components/schemas/Env'
         coverage:
@@ -16704,23 +16621,30 @@ components:
           type: boolean
           x-class: boolean
       x-class: ParallelMatrix
-    PipelinePlanRawVO:
+    PipelineSpec:
       properties:
+        variables:
+          type: object
+          additionalProperties:
+            $ref: '#/components/schemas/Variable'
+          properties:
+            empty:
+              type: boolean
+              x-class: boolean
+          x-class: VariablesSpec
+        workflow:
+          $ref: '#/components/schemas/WorkflowSpec'
         stages:
           type: array
           items:
-            $ref: '#/components/schemas/StagePlanVO'
+            type: string
+            x-class: String
           x-class: List
         jobs:
-          type: array
-          items:
-            $ref: '#/components/schemas/JobPlan'
-          x-class: List
-        relations:
-          type: array
-          items:
-            $ref: '#/components/schemas/JobRelation'
-          x-class: List
+          type: object
+          additionalProperties:
+            $ref: '#/components/schemas/JobSpec'
+          x-class: SortedMap
     Release:
       properties:
         tagName:
@@ -16767,7 +16691,7 @@ components:
             - runbook
             - image
             - package
-          x-enum-full-class: org.febit.libci.core.spec.JobSpec.ReleaseAssetLinkType
+          x-enum-full-class: org.febit.libci.engine.model.spec.JobSpec.ReleaseAssetLinkType
           x-enum-class: ReleaseAssetLinkType
           x-class: ReleaseAssetLinkType
     ReleaseAssets:
@@ -16801,7 +16725,7 @@ components:
               - unmet_prerequisites
               - scheduler_failure
               - data_integrity_failure
-            x-enum-full-class: org.febit.libci.core.spec.JobSpec.RetryWhen
+            x-enum-full-class: org.febit.libci.engine.model.spec.JobSpec.RetryWhen
             x-enum-class: RetryWhen
             x-class: RetryWhen
           x-class: List
@@ -16830,7 +16754,7 @@ components:
             - on_failure
             - delayed
             - never
-          x-enum-full-class: org.febit.libci.core.spec.JobSpec.When
+          x-enum-full-class: org.febit.libci.engine.model.spec.JobSpec.When
           x-enum-class: When
           x-class: When
         allowFailure:
@@ -16969,7 +16893,7 @@ components:
           enum:
             - depend
             - mirror
-          x-enum-full-class: org.febit.libci.core.spec.JobSpec.TriggerStrategy
+          x-enum-full-class: org.febit.libci.engine.model.spec.JobSpec.TriggerStrategy
           x-enum-class: TriggerStrategy
           x-class: TriggerStrategy
         forward:
@@ -17020,15 +16944,137 @@ components:
             type: object
             x-class: Object
           x-class: Map
-    VariablesSpec<IVariable>:
+    Variable: {}
+    VariablesSpec<Variable>:
       type: object
       additionalProperties:
-        $ref: '#/components/schemas/IVariable'
+        $ref: '#/components/schemas/Variable'
       properties:
         empty:
           type: boolean
           x-class: boolean
       x-class: VariablesSpec
+    WorkflowSpec:
+      properties:
+        name:
+          type: string
+          x-class: String
+        autoCancel:
+          $ref: '#/components/schemas/AutoCancel'
+        rules:
+          type: array
+          items:
+            $ref: '#/components/schemas/Rule'
+          x-class: List
+    IDefined:
+      properties:
+        'null':
+          $ref: '#/components/schemas/VarsHeap<Object>'
+    IResponse<PipelinePlanRawVO>:
+      properties:
+        success:
+          type: boolean
+          x-class: boolean
+        code:
+          type: string
+          x-class: String
+        message:
+          type: string
+          x-class: String
+        timestamp:
+          type: string
+          format: date-time
+          x-class: Instant
+        data:
+          $ref: '#/components/schemas/PipelinePlanRawVO'
+    JobDependency:
+      properties:
+        scope:
+          type: string
+          enum:
+            - EARLIER_STAGE
+            - SAME_OR_EARLIER_STAGE
+            - PROJECT
+            - PIPELINE
+          x-enum-full-class: org.febit.libci.engine.model.plan.JobDependency.Scope
+          x-enum-class: Scope
+          x-class: Scope
+        job:
+          type: string
+          x-class: String
+        project:
+          type: string
+          x-class: String
+        ref:
+          type: string
+          x-class: String
+        pipeline:
+          type: string
+          x-class: String
+        parallel:
+          $ref: '#/components/schemas/Parallel'
+        optional:
+          type: boolean
+          x-class: boolean
+        artifacts:
+          type: boolean
+          x-class: boolean
+    JobPlan:
+      properties:
+        iid:
+          type: integer
+          format: int32
+          x-class: int
+        stageIid:
+          type: integer
+          format: int32
+          x-class: int
+        matrixIid:
+          type: integer
+          format: int32
+          x-class: int
+        matrixTotal:
+          type: integer
+          format: int32
+          x-class: int
+        name:
+          type: string
+          x-class: String
+        slug:
+          type: string
+          x-class: String
+        spec:
+          $ref: '#/components/schemas/JobSpec'
+        vars:
+          $ref: '#/components/schemas/VarsHeap<Object>'
+        matrixVars:
+          type: object
+          additionalProperties:
+            type: string
+            x-class: String
+          x-class: Map
+        dependencies:
+          type: array
+          items:
+            $ref: '#/components/schemas/JobDependency'
+          x-class: List
+    PipelinePlanRawVO:
+      properties:
+        stages:
+          type: array
+          items:
+            $ref: '#/components/schemas/StagePlanVO'
+          x-class: List
+        jobs:
+          type: array
+          items:
+            $ref: '#/components/schemas/JobPlan'
+          x-class: List
+        relations:
+          type: array
+          items:
+            $ref: '#/components/schemas/JobRelation'
+          x-class: List
     VarsHeap<Object>:
       properties:
         'null':
@@ -17054,52 +17100,6 @@ components:
             type: object
             x-class: Object
           x-class: Map
-    IResponse<Profile>:
-      properties:
-        success:
-          type: boolean
-          x-class: boolean
-        code:
-          type: string
-          x-class: String
-        message:
-          type: string
-          x-class: String
-        timestamp:
-          type: string
-          format: date-time
-          x-class: Instant
-        data:
-          $ref: '#/components/schemas/Profile'
-    Profile:
-      properties:
-        variables:
-          $ref: '#/components/schemas/VariablesSpec<IVariable>'
-        workflow:
-          $ref: '#/components/schemas/WorkflowSpec'
-        stages:
-          type: array
-          items:
-            type: string
-            x-class: String
-          x-class: List
-        jobs:
-          type: object
-          additionalProperties:
-            $ref: '#/components/schemas/JobSpec'
-          x-class: SortedMap
-    WorkflowSpec:
-      properties:
-        name:
-          type: string
-          x-class: String
-        autoCancel:
-          $ref: '#/components/schemas/AutoCancel'
-        rules:
-          type: array
-          items:
-            $ref: '#/components/schemas/Rule'
-          x-class: List
     IResponse<JobAttemptStub>:
       properties:
         success:
@@ -20816,7 +20816,7 @@ components:
               - unmet_prerequisites
               - scheduler_failure
               - data_integrity_failure
-            x-enum-full-class: org.febit.libci.core.spec.JobSpec.RetryWhen
+            x-enum-full-class: org.febit.libci.engine.model.spec.JobSpec.RetryWhen
             x-enum-class: RetryWhen
             x-class: RetryWhen
           x-class: List

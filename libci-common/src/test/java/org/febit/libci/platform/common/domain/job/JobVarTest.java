@@ -8,9 +8,9 @@ package org.febit.libci.platform.common.domain.job;
 import org.febit.lang.jackson.JacksonUtils;
 import org.junit.jupiter.api.Test;
 
-import org.febit.libci.core.VarsHeap;
-import org.febit.libci.core.variable.VarDefinedPhase;
-import org.febit.libci.core.variable.VarMeta;
+import org.febit.libci.engine.var.VarMeta;
+import org.febit.libci.engine.var.VarOrigin;
+import org.febit.libci.engine.var.VarsHeap;
 import org.febit.libci.platform.common.domain.crypto.CipherBlob;
 import org.febit.libci.platform.common.domain.crypto.CryptoKeyRef;
 
@@ -47,7 +47,7 @@ class JobVarTest {
 
     @Test
     void masksCopyOntoCipherAndDropsPlainValue() {
-        var entry = new VarsHeap.Entry(VarDefinedPhase.PERSISTED_PIPELINE, "TOKEN", null, "t", VarMeta.MASKED);
+        var entry = new VarsHeap.Entry(VarOrigin.PERSISTED_PIPELINE, "TOKEN", null, "t", VarMeta.MASKED);
 
         var encrypted = JobVar.of(entry).withEncrypted(KEY_REF, BLOB);
 

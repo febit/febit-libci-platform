@@ -11,7 +11,7 @@ import org.junit.jupiter.api.BeforeAll;
 import org.junit.jupiter.api.Test;
 import org.junit.jupiter.api.extension.RegisterExtension;
 
-import org.febit.libci.core.spec.JobSpec;
+import org.febit.libci.engine.model.spec.JobSpec;
 import org.febit.libci.platform.common.domain.job.JobAttemptStatus;
 import org.febit.libci.platform.common.domain.job.JobAttrs;
 import org.febit.libci.platform.common.domain.job.RunWhen;

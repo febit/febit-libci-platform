@@ -12,7 +12,10 @@ import org.mockito.InjectMocks;
 import org.mockito.Mock;
 import org.mockito.junit.jupiter.MockitoExtension;
 
-import org.febit.libci.core.VarsHeap;
+import org.febit.libci.engine.model.plan.JobPlan;
+import org.febit.libci.engine.model.plan.PipelinePlan;
+import org.febit.libci.engine.model.plan.StagePlan;
+import org.febit.libci.engine.var.VarsHeap;
 import org.febit.libci.platform.common.activity.Activities;
 import org.febit.libci.platform.common.domain.pipeline.PipelineSource;
 import org.febit.libci.platform.common.domain.pipeline.PipelineStatus;
@@ -24,13 +27,10 @@ import org.febit.libci.platform.workflow.lifecycle.PipelineLifecycle;
 import org.febit.libci.platform.workflow.repository.PipelinePlanRepo;
 import org.febit.libci.platform.workflow.repository.PipelineRepo;
 import org.febit.libci.platform.workflow.service.PipelineVarsService;
-import org.febit.libci.runtime.plan.JobPlan;
-import org.febit.libci.runtime.plan.PipelinePlan;
-import org.febit.libci.runtime.plan.StagePlan;
 
 import java.util.List;
 
-import static org.febit.libci.core.predefined.Predefined.CI_CONFIG_PATH;
+import static org.febit.libci.engine.predefined.Predefined.CI_CONFIG_PATH;
 import static org.junit.jupiter.api.Assertions.*;
 import static org.mockito.ArgumentMatchers.any;
 import static org.mockito.ArgumentMatchers.anyLong;
@@ -57,7 +57,7 @@ class PipelineTriggerTest {
     @Mock
     private PipelineVarsService varsService;
     @Mock
-    private ProfileComposer profileComposer;
+    private PipelineComposer pipelineComposer;
 
     @InjectMocks
     private PipelineTrigger trigger;
@@ -118,7 +118,7 @@ class PipelineTriggerTest {
 
     private void arrangeAssemblers(PipelinePlan plan) {
         doReturn(inputs()).when(varsService).assemble(any());
-        when(profileComposer.compose(any())).thenReturn(plan);
+        when(pipelineComposer.compose(any())).thenReturn(plan);
     }
 
     @Test

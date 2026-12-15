@@ -11,7 +11,7 @@ import org.eclipse.jgit.transport.CredentialsProvider;
 import org.febit.boot.util.Errors;
 import org.springframework.stereotype.Service;
 
-import org.febit.libci.core.resource.support.jgit.JgitRepoUtils;
+import org.febit.libci.engine.extern.jgit.JgitRepoUtils;
 
 import lombok.extern.slf4j.Slf4j;
 import org.jspecify.annotations.Nullable;

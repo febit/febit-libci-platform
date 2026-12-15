@@ -23,8 +23,8 @@ febitFlyway {
 
 codegenJooq {
   def DOMAIN_PKG = "${PKG}.common.domain"
-  def LIBCI_PLAN_PKG = "org.febit.libci.runtime.plan"
-  def LIBCI_SPEC_PKG = "org.febit.libci.core.spec"
+  def ENGINE_SPEC_PKG = "org.febit.libci.engine.model.spec"
+  def ENGINE_PLAN_PKG = "org.febit.libci.engine.model.plan"
 
   containerDatabase {
     type = DbType.POSTGRES
@@ -51,8 +51,8 @@ codegenJooq {
   forcedTypes {
     timeToInstant()
     add({
-      userType = "${LIBCI_SPEC_PKG}.JobSpec"
-      converter = "org.febit.libci.platform.common.jooq.LibciSpecConverter.forBean(${LIBCI_SPEC_PKG}.JobSpec.class)"
+      userType = "${ENGINE_SPEC_PKG}.JobSpec"
+      converter = "org.febit.libci.platform.common.jooq.LibciSpecConverter.forBean(${ENGINE_SPEC_PKG}.JobSpec.class)"
       includeExpression = ".*\\.job_plan\\.spec"
     })
     // iam
@@ -159,16 +159,16 @@ codegenJooq {
     // workflow
     mapping([
         pipeline_plan: [
-            stages       : "json: List<${LIBCI_PLAN_PKG}.StagePlan>",
-            relations    : "json: List<${LIBCI_PLAN_PKG}.JobRelation>",
+            stages       : "json: List<${ENGINE_PLAN_PKG}.StagePlan>",
+            relations    : "json: List<${ENGINE_PLAN_PKG}.JobRelation>",
             declared_vars: "json: Map<String, String>",
             inputs       : "json: Map<String, String>",
             options      : "json: ${DOMAIN_PKG}.pipeline.PipelinePlanOptions",
             source       : "enum: ${DOMAIN_PKG}.pipeline.PipelineSource",
         ],
         job_plan     : [
-            dependencies: "json: List<${LIBCI_PLAN_PKG}.JobDependency>",
-            relations   : "json: List<${LIBCI_PLAN_PKG}.JobRelation>",
+            dependencies: "json: List<${ENGINE_PLAN_PKG}.JobDependency>",
+            relations   : "json: List<${ENGINE_PLAN_PKG}.JobRelation>",
             matrix_vars : "json: List<${DOMAIN_PKG}.job.JobVar>",
             vars        : "json: List<${DOMAIN_PKG}.job.JobVar>",
             attrs       : "json: ${DOMAIN_PKG}.job.JobAttrs",
@@ -211,7 +211,7 @@ dependencies {
   api 'org.febit:febit-commons-jooq'
   api 'org.febit.boot:febit-boot'
 
-  api(libs.libci.core, {
+  api(libs.libci.engine, {
     exclude group: 'org.eclipse.jgit', module: 'org.eclipse.jgit'
   })
 

@@ -8,7 +8,7 @@ package org.febit.libci.platform.common.domain.job;
 import com.fasterxml.jackson.annotation.JsonValue;
 import org.febit.lang.Valued;
 
-import org.febit.libci.core.spec.JobSpec;
+import org.febit.libci.engine.model.spec.JobSpec;
 import org.febit.libci.platform.common.domain.workflow.StageFate;
 
 @lombok.Getter

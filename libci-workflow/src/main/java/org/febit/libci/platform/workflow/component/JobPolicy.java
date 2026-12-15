@@ -5,7 +5,7 @@
  */
 package org.febit.libci.platform.workflow.component;
 
-import org.febit.libci.core.spec.JobSpec;
+import org.febit.libci.engine.model.spec.JobSpec;
 import org.febit.libci.platform.common.domain.job.JobAttemptStatus;
 import org.febit.libci.platform.common.domain.job.JobAttrs;
 import org.febit.libci.platform.workflow.contract.model.JobReport;

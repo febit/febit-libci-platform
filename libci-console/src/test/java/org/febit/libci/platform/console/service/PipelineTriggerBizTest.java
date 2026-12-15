@@ -130,18 +130,18 @@ class PipelineTriggerBizTest {
 
     @Test
     void compile_delegatesWithSameParams() {
-        when(workflowApi.explain(any())).thenReturn(IResponse.ok());
+        when(workflowApi.explainAsSpec(any())).thenReturn(IResponse.ok());
 
-        service.compile(form());
+        service.explainAsSpec(form());
 
-        verify(workflowApi).explain(argThat(p -> REPO_ID.equals(p.gitRepoId())));
+        verify(workflowApi).explainAsSpec(argThat(p -> REPO_ID.equals(p.gitRepoId())));
     }
 
     @Test
     void plan_delegatesWithSameParams() {
         when(workflowApi.explainAsPlan(any())).thenReturn(IResponse.ok());
 
-        service.plan(form());
+        service.explainAsPlan(form());
 
         verify(workflowApi).explainAsPlan(argThat(p -> "refs/heads/main".equals(p.ref())));
     }

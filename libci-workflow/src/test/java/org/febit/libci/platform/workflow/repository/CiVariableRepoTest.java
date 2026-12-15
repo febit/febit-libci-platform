@@ -11,7 +11,7 @@ import org.mockito.InjectMocks;
 import org.mockito.Mock;
 import org.mockito.junit.jupiter.MockitoExtension;
 
-import org.febit.libci.core.variable.VarMeta;
+import org.febit.libci.engine.var.VarMeta;
 import org.febit.libci.platform.boot.config.CipherProps;
 import org.febit.libci.platform.boot.crypto.StaticStoredValueCipher;
 import org.febit.libci.platform.common.crypto.CryptoException;

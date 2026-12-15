@@ -8,8 +8,8 @@ package org.febit.libci.platform.workflow.contract.state;
 import com.fasterxml.jackson.annotation.JsonIgnore;
 import com.fasterxml.jackson.annotation.JsonInclude;
 
+import org.febit.libci.engine.model.plan.JobRelation;
 import org.febit.libci.platform.common.domain.job.JobAttemptStatus;
-import org.febit.libci.runtime.plan.JobRelation;
 
 import org.jspecify.annotations.Nullable;
 

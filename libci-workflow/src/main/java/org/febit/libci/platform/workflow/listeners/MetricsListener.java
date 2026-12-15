@@ -9,7 +9,7 @@ import org.springframework.amqp.core.Message;
 import org.springframework.amqp.rabbit.annotation.RabbitListener;
 import org.springframework.stereotype.Component;
 
-import org.febit.libci.core.annotation.VisibleForTesting;
+import org.febit.libci.platform.common.annotation.VisibleForTesting;
 import org.febit.libci.platform.common.domain.job.JobAttemptStatus;
 import org.febit.libci.platform.workflow.component.LifecycleMetrics;
 import org.febit.libci.platform.workflow.contract.cdc.event.JobHeartbeatLostEvent;

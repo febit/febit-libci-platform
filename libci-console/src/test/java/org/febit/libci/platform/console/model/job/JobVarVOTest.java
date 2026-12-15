@@ -8,7 +8,7 @@ package org.febit.libci.platform.console.model.job;
 import org.febit.lang.jackson.JacksonUtils;
 import org.junit.jupiter.api.Test;
 
-import org.febit.libci.core.variable.VarMeta;
+import org.febit.libci.engine.var.VarMeta;
 import org.febit.libci.platform.common.domain.crypto.CipherBlob;
 import org.febit.libci.platform.common.domain.crypto.CryptoKeyRef;
 import org.febit.libci.platform.common.domain.job.JobVar;

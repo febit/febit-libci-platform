@@ -75,8 +75,6 @@ mapping([
 ])
 ```
 
-`LIBCI_SPEC_PKG = "org.febit.libci.core.spec"`。
-
 ## 参考
 
 ### SPI 扩展

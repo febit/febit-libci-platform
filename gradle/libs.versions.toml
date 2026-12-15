@@ -3,7 +3,7 @@ febit-boot = '4.2.0-M2'
 febit-boot-devkit = '4.1.1'
 febit-commons = '4.2.0-M2'
 febit-devkit = '1.7.0'
-libci-core = '1.0.0-M2'
+libci-engine = '1.0.0-M3'
 
 spring-boot = '4.2.0'
 jetcache = '2.8.0.RC'
@@ -21,7 +21,7 @@ febit-commons-deps = { module = 'org.febit:febit-commons-dependencies', version.
 febit-boot-deps = { module = 'org.febit.boot:febit-boot-dependencies', version.ref = 'febit-boot' }
 spring-boot-deps = { module = 'org.springframework.boot:spring-boot-dependencies', version.ref = 'spring-boot' }
 
-libci-core = { module = 'org.febit.libci:febit-libci-core', version.ref = 'libci-core' }
+libci-engine = { module = 'org.febit.libci:libci-engine', version.ref = 'libci-engine' }
 jetcache-starter-redis = { module = 'com.alicp.jetcache:jetcache-starter-redis', version.ref = 'jetcache' }
 jetcd-core = { module = 'io.etcd:jetcd-core', version.ref = 'jetcd' }
 jetcd-test = { module = 'io.etcd:jetcd-test', version.ref = 'jetcd' }

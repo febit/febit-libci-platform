@@ -5,7 +5,7 @@
  */
 package org.febit.libci.platform.common.domain.pipeline;
 
-import org.febit.libci.core.spec.WorkflowSpec;
+import org.febit.libci.engine.model.spec.WorkflowSpec;
 
 @lombok.Getter
 @lombok.Setter

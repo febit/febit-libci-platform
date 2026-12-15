@@ -7,7 +7,7 @@ package org.febit.libci.platform.workflow.contract.model;
 
 import com.fasterxml.jackson.annotation.JsonPropertyOrder;
 
-import org.febit.libci.runtime.plan.StagePlan;
+import org.febit.libci.engine.model.plan.StagePlan;
 
 import org.jspecify.annotations.Nullable;
 

@@ -5,7 +5,7 @@
 <script lang="ts" setup>
 import { computed } from "vue";
 import { useI18n } from "vue-i18n";
-import { asList, asText } from "@/domain/job-spec";
+import { asRecord, asText } from "@/domain/job-spec";
 import { createRowKey } from "@/shared/utils/rowKey";
 import { whenIcon } from "./whenMeta";
 
@@ -39,8 +39,13 @@ const list = computed<Record<string, unknown>[]>(() =>
 
 const rowKey = createRowKey<Record<string, unknown>>();
 
+function rulePaths(value: unknown): string[] {
+  const paths = asRecord(value)?.paths;
+  return Array.isArray(paths) ? paths.map(asText) : [];
+}
+
 function hasCond(rule: Record<string, unknown>): boolean {
-  return typeof rule.if === "string" || Array.isArray(rule.changes) || Array.isArray(rule.exists);
+  return typeof rule.if === "string" || rulePaths(rule.changes).length > 0 || rulePaths(rule.exists).length > 0;
 }
 
 function ruleNeeds(needs: unknown): string[] {
@@ -67,22 +72,22 @@ function ruleNeeds(needs: unknown): string[] {
       <div class="libci-rule__cond">
         <template v-if="hasCond(rule)">
           <code v-if="typeof rule.if === 'string'" class="libci-code-inline">if：{{ rule.if }}</code>
-          <span v-if="Array.isArray(rule.changes)" class="libci-rule__cond-item">
+          <span v-if="rulePaths(rule.changes).length" class="libci-rule__cond-item">
             <span class="libci-rule__cond-label">changes</span>
-            <ColorTag v-for="c in asList(rule.changes)" :key="c" :label="c" :bordered="false" size="small" />
+            <ColorTag v-for="c in rulePaths(rule.changes)" :key="c" :label="c" :bordered="false" size="small" />
           </span>
-          <span v-if="Array.isArray(rule.exists)" class="libci-rule__cond-item">
+          <span v-if="rulePaths(rule.exists).length" class="libci-rule__cond-item">
             <span class="libci-rule__cond-label">exists</span>
-            <ColorTag v-for="c in asList(rule.exists)" :key="c" :label="c" :bordered="false" size="small" />
+            <ColorTag v-for="c in rulePaths(rule.exists)" :key="c" :label="c" :bordered="false" size="small" />
           </span>
         </template>
         <span v-else class="libci-rule__default">{{ t("entity.jobSpec.props.rules.default.label") }}</span>
       </div>
 
-      <div v-if="rule.allow_failure !== undefined" class="libci-rule__row">
-        <span class="libci-rule__row-label">allow_failure</span>
+      <div v-if="asRecord(rule.allowFailure)?.value !== undefined" class="libci-rule__row">
+        <span class="libci-rule__row-label">allowFailure</span>
         <span class="libci-rule__row-val">{{
-          rule.allow_failure
+          asRecord(rule.allowFailure)?.value
             ? t("entity.jobSpec.props.rules.allowFailure.label")
             : t("entity.jobSpec.props.rules.blockPipeline.label")
         }}</span>

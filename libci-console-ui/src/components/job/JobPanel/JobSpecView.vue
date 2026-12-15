@@ -170,8 +170,8 @@ const allowFailureOn = computed(() => {
 });
 const allowFailureCodes = computed(() => {
   const value = allowFailure.value;
-  if (value && typeof value === "object" && Array.isArray(value.exit_codes)) {
-    return value.exit_codes;
+  if (value && typeof value === "object" && Array.isArray(value.exitCodes)) {
+    return value.exitCodes;
   }
   return [];
 });
@@ -379,13 +379,10 @@ const deliveryCount = computed(() => countGroup(deliveryKeys));
           </div>
         </div>
 
-        <div v-if="hooks?.pre_get_sources_script?.length" class="libci-job-spec-view-row">
-          <span class="libci-job-spec-view-label">pre_get_sources_script</span>
+        <div v-if="hooks?.preGetSourcesScript?.length" class="libci-job-spec-view-row">
+          <span class="libci-job-spec-view-label">preGetSourcesScript</span>
           <div class="libci-job-spec-view-value libci-job-spec-view-value--block">
-            <pre
-              class="libci-job-spec-view-code hljs"
-              v-html="highlightShell(hooks.pre_get_sources_script.join('\n'))"
-            />
+            <pre class="libci-job-spec-view-code hljs" v-html="highlightShell(hooks.preGetSourcesScript.join('\n'))" />
           </div>
         </div>
       </NCollapseItem>
@@ -487,9 +484,9 @@ const deliveryCount = computed(() => countGroup(deliveryKeys));
                 }}</span>
                 <ColorTag v-for="w in retry.when" :key="w" :label="w" :bordered="false" size="small" />
               </div>
-              <div v-if="retry.exit_codes?.length" class="libci-job-spec-view-sub">
+              <div v-if="retry.exitCodes?.length" class="libci-job-spec-view-sub">
                 <span class="libci-job-spec-view-sub-label">{{ t("entity.jobAttempt.props.exitCode.label") }}</span>
-                <span>{{ retry.exit_codes.join(", ") }}</span>
+                <span>{{ retry.exitCodes.join(", ") }}</span>
               </div>
             </template>
             <span v-else class="libci-job-spec-view-empty">{{ t("entity.jobSpec.empty.notSpecified") }}</span>
@@ -631,19 +628,19 @@ const deliveryCount = computed(() => countGroup(deliveryKeys));
                   {{ envActionLabel(envObj.action) }}
                 </NTag>
               </div>
-              <div v-if="envObj.on_stop" class="libci-job-spec-view-sub">
+              <div v-if="envObj.onStop" class="libci-job-spec-view-sub">
                 <span class="libci-job-spec-view-sub-label">{{
                   t("entity.jobSpec.props.environment.stopTask.label")
                 }}</span
-                ><code class="libci-code-inline">{{ asText(envObj.on_stop) }}</code>
+                ><code class="libci-code-inline">{{ asText(envObj.onStop) }}</code>
               </div>
-              <div v-if="envObj.auto_stop_in" class="libci-job-spec-view-sub">
+              <div v-if="envObj.autoStopIn" class="libci-job-spec-view-sub">
                 <span class="libci-job-spec-view-sub-label">{{ t("base.props.autoStop") }}</span
-                ><span>{{ asText(envObj.auto_stop_in) }}</span>
+                ><span>{{ asText(envObj.autoStopIn) }}</span>
               </div>
-              <div v-if="envObj.deployment_tier" class="libci-job-spec-view-sub">
+              <div v-if="envObj.deploymentTier" class="libci-job-spec-view-sub">
                 <span class="libci-job-spec-view-sub-label">{{ t("base.props.tier") }}</span>
-                <ColorTag :label="asText(envObj.deployment_tier)" :bordered="false" size="small" />
+                <ColorTag :label="asText(envObj.deploymentTier)" :bordered="false" size="small" />
               </div>
             </template>
             <span v-else class="libci-job-spec-view-empty">{{ t("entity.jobSpec.empty.notSpecified") }}</span>
@@ -688,9 +685,9 @@ const deliveryCount = computed(() => countGroup(deliveryKeys));
                 size="small"
               />
             </div>
-            <div v-if="asRecord(artifacts)?.expire_in" class="libci-job-spec-view-sub">
+            <div v-if="asRecord(artifacts)?.expireIn" class="libci-job-spec-view-sub">
               <span class="libci-job-spec-view-sub-label">{{ t("entity.jobSpec.props.artifacts.expire.label") }}</span
-              ><span>{{ asText(asRecord(artifacts)?.expire_in) }}</span>
+              ><span>{{ asText(asRecord(artifacts)?.expireIn) }}</span>
             </div>
             <div v-if="asRecord(artifacts)?.when" class="libci-job-spec-view-sub">
               <span class="libci-job-spec-view-sub-label">{{
@@ -760,9 +757,9 @@ const deliveryCount = computed(() => countGroup(deliveryKeys));
             <NIcon class="libci-job-spec-view-value-icon">
               <IconLucideTag />
             </NIcon>
-            <div v-if="asRecord(release)?.tag_name" class="libci-job-spec-view-sub">
+            <div v-if="asRecord(release)?.tagName" class="libci-job-spec-view-sub">
               <span class="libci-job-spec-view-sub-label">{{ t("entity.jobSpec.props.release.tag.label") }}</span>
-              <ColorTag :label="asText(asRecord(release)?.tag_name)" :bordered="false" strong />
+              <ColorTag :label="asText(asRecord(release)?.tagName)" :bordered="false" strong />
             </div>
             <div v-if="asRecord(release)?.name" class="libci-job-spec-view-sub">
               <span class="libci-job-spec-view-sub-label">{{ t("base.props.name") }}</span
@@ -845,9 +842,9 @@ const deliveryCount = computed(() => countGroup(deliveryKeys));
               <IconLucideFileText />
             </NIcon>
             <span>{{ t("entity.jobSpec.props.pages.publish.label") }}</span>
-            <span v-if="asRecord(spec.pages)?.path_prefix" class="libci-job-spec-view-sub"
+            <span v-if="asRecord(spec.pages)?.pathPrefix" class="libci-job-spec-view-sub"
               ><span class="libci-job-spec-view-sub-label">{{ t("entity.jobSpec.props.pages.pathPrefix.label") }}</span
-              ><code class="libci-code-inline">{{ asText(asRecord(spec.pages)?.path_prefix) }}</code></span
+              ><code class="libci-code-inline">{{ asText(asRecord(spec.pages)?.pathPrefix) }}</code></span
             >
           </div>
         </div>

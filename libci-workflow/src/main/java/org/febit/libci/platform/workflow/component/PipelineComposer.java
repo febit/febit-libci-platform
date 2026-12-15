@@ -10,23 +10,23 @@ import org.eclipse.jgit.transport.UsernamePasswordCredentialsProvider;
 import org.febit.boot.util.Errors;
 import org.springframework.stereotype.Service;
 
-import org.febit.libci.core.Profile;
-import org.febit.libci.core.ProfileCompiler;
-import org.febit.libci.core.ProfileDocument;
-import org.febit.libci.core.ProfileLoader;
-import org.febit.libci.core.VarSupplier;
-import org.febit.libci.core.VarsHeap;
-import org.febit.libci.core.annotation.VisibleForTesting;
-import org.febit.libci.core.exception.ProfileException;
-import org.febit.libci.core.resource.loader.GenericPathResourceLoader;
-import org.febit.libci.core.resource.loader.JgitRepositoryResourceLoader;
-import org.febit.libci.core.resource.source.JgitRepositorySource;
-import org.febit.libci.core.resource.support.jgit.JgitRepoUtils;
-import org.febit.libci.core.spec.support.SlugUtils;
+import org.febit.libci.engine.Document;
+import org.febit.libci.engine.DocumentLoader;
+import org.febit.libci.engine.PipelineAssembler;
+import org.febit.libci.engine.PipelineEvaluator;
+import org.febit.libci.engine.PipelinePlanner;
+import org.febit.libci.engine.exception.LibciException;
+import org.febit.libci.engine.extern.jgit.JgitRepoUtils;
+import org.febit.libci.engine.extern.jgit.JgitRepositoryResourceLoader;
+import org.febit.libci.engine.extern.jgit.JgitRepositorySource;
+import org.febit.libci.engine.model.plan.PipelinePlan;
+import org.febit.libci.engine.model.spec.PipelineSpec;
+import org.febit.libci.engine.resource.loader.GenericPathResourceLoader;
+import org.febit.libci.engine.util.SlugUtils;
+import org.febit.libci.engine.var.VarSupplier;
+import org.febit.libci.engine.var.VarsHeap;
+import org.febit.libci.platform.common.annotation.VisibleForTesting;
 import org.febit.libci.platform.workflow.WorkflowErrors;
-import org.febit.libci.runtime.PipelineEvaluator;
-import org.febit.libci.runtime.PipelinePlanner;
-import org.febit.libci.runtime.plan.PipelinePlan;
 
 import lombok.extern.slf4j.Slf4j;
 import org.jspecify.annotations.Nullable;
@@ -36,20 +36,20 @@ import java.util.Optional;
 import java.util.function.Function;
 
 import static org.febit.lang.util.Defaults.nvl;
-import static org.febit.libci.core.predefined.Predefined.CI_COMMIT_REF_NAME;
-import static org.febit.libci.core.predefined.Predefined.CI_COMMIT_SHA;
-import static org.febit.libci.core.predefined.Predefined.CI_CONFIG_PATH;
-import static org.febit.libci.core.predefined.Predefined.CI_PIPELINE_NAME;
-import static org.febit.libci.core.predefined.Predefined.CI_PROJECT_ID;
-import static org.febit.libci.core.predefined.Predefined.CI_PROJECT_NAME;
-import static org.febit.libci.core.predefined.Predefined.CI_REPOSITORY_URL;
-import static org.febit.libci.core.predefined.Predefined.CI_SERVER_URL;
+import static org.febit.libci.engine.predefined.Predefined.CI_COMMIT_REF_NAME;
+import static org.febit.libci.engine.predefined.Predefined.CI_COMMIT_SHA;
+import static org.febit.libci.engine.predefined.Predefined.CI_CONFIG_PATH;
+import static org.febit.libci.engine.predefined.Predefined.CI_PIPELINE_NAME;
+import static org.febit.libci.engine.predefined.Predefined.CI_PROJECT_ID;
+import static org.febit.libci.engine.predefined.Predefined.CI_PROJECT_NAME;
+import static org.febit.libci.engine.predefined.Predefined.CI_REPOSITORY_URL;
+import static org.febit.libci.engine.predefined.Predefined.CI_SERVER_URL;
 import static org.febit.libci.platform.workflow.contract.model.LibciExtraPredefined.LIBCI_GIT_REPO_ID;
 
 @Slf4j
 @Service
 @lombok.RequiredArgsConstructor
-public class ProfileComposer {
+public class PipelineComposer {
 
     private final GitRepoCredentialResolver credentialResolver;
     private final GitFetcher fetcher;
@@ -62,21 +62,21 @@ public class ProfileComposer {
         return value;
     }
 
-    private static PipelinePlan compose(ProfileDocument doc, VarsHeap<?> inputs) {
-        var profile = ProfileCompiler.compile(doc);
-        var spec = PipelineEvaluator.builder()
-                .profile(profile)
+    private static PipelinePlan compose(Document doc, VarsHeap<?> inputs) {
+        var spec = PipelineAssembler.assemble(doc);
+        var run = PipelineEvaluator.builder()
+                .spec(spec)
                 .baseVars(inputs)
                 .build()
                 .evaluate();
 
-        CI_PIPELINE_NAME.set(inputs, nvl(spec.workflow().name(), "Unnamed"));
-        return PipelinePlanner.create(spec, inputs)
+        CI_PIPELINE_NAME.set(inputs, nvl(run.workflow().name(), "Unnamed"));
+        return PipelinePlanner.create(run, inputs)
                 .plan();
     }
 
-    public Profile compile(VarsHeap<?> inputs) {
-        return translate(inputs, ProfileCompiler::compile);
+    public PipelineSpec assemble(VarsHeap<?> inputs) {
+        return translate(inputs, PipelineAssembler::assemble);
     }
 
     public PipelinePlan compose(VarsHeap<?> inputs) {
@@ -110,15 +110,15 @@ public class ProfileComposer {
                 : null;
     }
 
-    public ProfileDocument load(VarsHeap<?> inputs) {
+    public Document load(VarsHeap<?> inputs) {
         return translate(inputs, Function.identity());
     }
 
-    private <R> R translate(VarsHeap<?> inputs, Function<ProfileDocument, R> action) {
+    private <R> R translate(VarsHeap<?> inputs, Function<Document, R> action) {
         try {
             var doc = doLoad(inputs);
             return action.apply(doc);
-        } catch (ProfileException e) {
+        } catch (LibciException e) {
             // An IOException cause means unreadable resource, not an invalid profile.
             if (e.getCause() instanceof IOException) {
                 log.error("[Workflow] Failed to read profile resource", e);
@@ -130,7 +130,7 @@ public class ProfileComposer {
         }
     }
 
-    private ProfileDocument doLoad(VarsHeap<?> inputs) {
+    private Document doLoad(VarsHeap<?> inputs) {
         var entry = CI_CONFIG_PATH.require(inputs);
         var baseUrl = CI_SERVER_URL.require(inputs);
         var ref = gitRepoRef(inputs);
@@ -158,7 +158,7 @@ public class ProfileComposer {
                             .resolveRepoUrlByBaseUrl(baseUrl, null)
                             .build()
             ) {
-                return ProfileLoader.loader()
+                return DocumentLoader.loader()
                         .vars(inputs)
                         .entry(local.resource(entry))
                         .resourceLoader(GenericPathResourceLoader.get())

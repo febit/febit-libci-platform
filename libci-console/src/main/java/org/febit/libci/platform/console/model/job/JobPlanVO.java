@@ -7,12 +7,12 @@ package org.febit.libci.platform.console.model.job;
 
 import com.fasterxml.jackson.annotation.JsonPropertyOrder;
 
-import org.febit.libci.core.spec.JobSpec;
+import org.febit.libci.engine.model.plan.JobDependency;
+import org.febit.libci.engine.model.plan.JobRelation;
+import org.febit.libci.engine.model.spec.JobSpec;
 import org.febit.libci.platform.common.domain.job.JobAttrs;
 import org.febit.libci.platform.common.domain.job.JobVar;
 import org.febit.libci.platform.jmodel.po.JobPlanPO;
-import org.febit.libci.runtime.plan.JobDependency;
-import org.febit.libci.runtime.plan.JobRelation;
 
 import org.jspecify.annotations.Nullable;
 

@@ -14,7 +14,7 @@ import org.springframework.web.bind.annotation.PostMapping;
 import org.springframework.web.bind.annotation.RequestBody;
 import org.springframework.web.bind.annotation.RestController;
 
-import org.febit.libci.core.Profile;
+import org.febit.libci.engine.model.spec.PipelineSpec;
 import org.febit.libci.platform.common.auth.Permissions;
 import org.febit.libci.platform.common.domain.stub.PipelineStub;
 import org.febit.libci.platform.common.domain.stub.StageStub;
@@ -135,14 +135,14 @@ public class PipelineApi implements IBasicApi {
     }
 
     @Permissions.Internal
-    @Operation(description = "Explains pipeline as compiled profile.")
-    @PostMapping("/explain/compiled")
+    @Operation(description = "Explains pipeline as spec.")
+    @PostMapping("/explain/spec")
     @ApiResponse(responseCode = "400", description = "Missing required plan input variable")
     @ApiResponse(responseCode = "422", description = "Plan is empty, or the CI configuration / ref is invalid")
-    public IResponse<Profile> explain(
+    public IResponse<PipelineSpec> explainAsSpec(
             @RequestBody @Valid PipelineTriggerParams form
     ) {
-        return ok(explainBiz.explain(form));
+        return ok(explainBiz.explainAsSpec(form));
     }
 
     @Permissions.Internal

@@ -7,7 +7,7 @@ package org.febit.libci.platform.workflow.component;
 
 import org.junit.jupiter.api.Test;
 
-import org.febit.libci.core.predefined.Predefined;
+import org.febit.libci.engine.predefined.Predefined;
 import org.febit.libci.platform.common.domain.common.PasswordCredential;
 import org.febit.libci.platform.common.domain.crypto.CipherBlob;
 import org.febit.libci.platform.common.domain.crypto.CryptoKeyRef;

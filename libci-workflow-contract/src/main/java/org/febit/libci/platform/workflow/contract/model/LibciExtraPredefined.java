@@ -5,12 +5,12 @@
  */
 package org.febit.libci.platform.workflow.contract.model;
 
-import org.febit.libci.core.variable.IDefined;
-import org.febit.libci.core.variable.VarDefinedPhase;
+import org.febit.libci.engine.var.IDefined;
+import org.febit.libci.engine.var.VarOrigin;
 
 import lombok.experimental.Accessors;
 
-import static org.febit.libci.core.variable.VarDefinedPhase.PREDEFINED_SYS;
+import static org.febit.libci.engine.var.VarOrigin.PREDEFINED_SYS;
 
 @Accessors(fluent = true)
 @lombok.RequiredArgsConstructor
@@ -40,6 +40,6 @@ public enum LibciExtraPredefined implements IDefined {
     ;
 
     @lombok.Getter
-    private final VarDefinedPhase phase;
+    private final VarOrigin origin;
 
 }

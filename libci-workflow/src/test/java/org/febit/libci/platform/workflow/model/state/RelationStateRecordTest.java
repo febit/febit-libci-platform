@@ -7,10 +7,10 @@ package org.febit.libci.platform.workflow.model.state;
 
 import org.junit.jupiter.api.Test;
 
+import org.febit.libci.engine.model.plan.JobRelation;
 import org.febit.libci.platform.common.domain.stub.JobStub;
 import org.febit.libci.platform.common.domain.stub.RelationStub;
 import org.febit.libci.platform.workflow.contract.state.RelationState;
-import org.febit.libci.runtime.plan.JobRelation;
 
 import java.util.Optional;
 

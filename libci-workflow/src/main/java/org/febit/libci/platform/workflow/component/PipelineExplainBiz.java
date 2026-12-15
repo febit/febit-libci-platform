@@ -7,7 +7,7 @@ package org.febit.libci.platform.workflow.component;
 
 import org.springframework.stereotype.Service;
 
-import org.febit.libci.core.Profile;
+import org.febit.libci.engine.model.spec.PipelineSpec;
 import org.febit.libci.platform.workflow.contract.model.PipelinePlanRawVO;
 import org.febit.libci.platform.workflow.contract.model.PipelineTriggerParams;
 import org.febit.libci.platform.workflow.service.PipelineVarsService;
@@ -22,22 +22,22 @@ import java.util.Map;
 public class PipelineExplainBiz {
 
     private final PipelineVarsService varsService;
-    private final ProfileComposer composer;
+    private final PipelineComposer composer;
 
     public Map<String, Object> explainAsDocument(PipelineTriggerParams form) {
         log.info(
                 "[Workflow] Pipeline explain requested mode=document repo={} ref={} entry={}",
                 form.gitRepoId(), form.ref(), form.entry()
         );
-        return composer.load(varsService.assemble(form)).resolved();
+        return composer.load(varsService.assemble(form)).inlined();
     }
 
-    public Profile explain(PipelineTriggerParams form) {
+    public PipelineSpec explainAsSpec(PipelineTriggerParams form) {
         log.info(
-                "[Workflow] Pipeline explain requested mode=compiled repo={} ref={} entry={}",
+                "[Workflow] Pipeline explain requested mode=spec repo={} ref={} entry={}",
                 form.gitRepoId(), form.ref(), form.entry()
         );
-        return composer.compile(varsService.assemble(form));
+        return composer.assemble(varsService.assemble(form));
     }
 
     public PipelinePlanRawVO explainAsPlan(PipelineTriggerParams form) {
@@ -45,6 +45,8 @@ public class PipelineExplainBiz {
                 "[Workflow] Pipeline explain requested mode=plan repo={} ref={} entry={}",
                 form.gitRepoId(), form.ref(), form.entry()
         );
-        return PipelinePlanRawVO.of(composer.compose(varsService.assemble(form)));
+        return PipelinePlanRawVO.of(composer.compose(
+                varsService.assemble(form)
+        ));
     }
 }

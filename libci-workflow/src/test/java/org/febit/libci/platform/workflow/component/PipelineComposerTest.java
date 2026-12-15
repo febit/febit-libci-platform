@@ -16,9 +16,8 @@ import org.mockito.InjectMocks;
 import org.mockito.Mock;
 import org.mockito.junit.jupiter.MockitoExtension;
 
-import org.febit.libci.core.ProfileDocument;
-import org.febit.libci.core.VarsHeap;
-import org.febit.libci.core.predefined.Predefined;
+import org.febit.libci.engine.predefined.Predefined;
+import org.febit.libci.engine.var.VarsHeap;
 import org.febit.libci.platform.common.domain.common.PasswordPlainCredential;
 import org.febit.libci.platform.common.security.SecretString;
 
@@ -39,7 +38,7 @@ import static org.mockito.ArgumentMatchers.eq;
 import static org.mockito.Mockito.when;
 
 @ExtendWith(MockitoExtension.class)
-class ProfileComposerTest {
+class PipelineComposerTest {
 
     @Mock
     private GitRepoCredentialResolver credentialResolver;
@@ -47,7 +46,7 @@ class ProfileComposerTest {
     private GitFetcher fetcher;
 
     @InjectMocks
-    private ProfileComposer service;
+    private PipelineComposer service;
 
     private static VarsHeap<?> inputsWithGitRepoRef() {
         var vars = Vars.initial();
@@ -118,7 +117,7 @@ class ProfileComposerTest {
     }
 
     @Test
-    void load_readsProfileDocumentFromRepository(@TempDir Path repoDir) throws Exception {
+    void load_readsDocumentFromRepository(@TempDir Path repoDir) throws Exception {
         try (Git git = Git.init().setDirectory(repoDir.toFile()).call()) {
             Path configFile = repoDir.resolve(".libci").resolve("config.yml");
             Files.createDirectories(configFile.getParent());
@@ -143,11 +142,11 @@ class ProfileComposerTest {
             when(fetcher.fetch(anyString(), anyString(), any()))
                     .thenReturn(Git.open(repoDir.toFile()).getRepository());
 
-            ProfileDocument doc = service.load(vars);
+            var doc = service.load(vars);
 
             assertNotNull(doc);
             assertNotNull(doc.resource());
-            assertThat(doc.resolved()).containsKey("version");
+            assertThat(doc.inlined()).containsKey("version");
         }
     }
 

@@ -10,13 +10,13 @@ import org.junit.jupiter.api.Test;
 import org.mockito.Mockito;
 import org.tabletest.junit.TableTest;
 
-import org.febit.libci.core.spec.JobSpec;
+import org.febit.libci.engine.model.plan.JobRelation;
+import org.febit.libci.engine.model.spec.JobSpec;
 import org.febit.libci.platform.common.domain.job.JobAttemptStatus;
 import org.febit.libci.platform.common.domain.job.JobAttrs;
 import org.febit.libci.platform.common.domain.job.RunWhen;
 import org.febit.libci.platform.jmodel.po.JobAttemptPO;
 import org.febit.libci.platform.jmodel.po.JobPlanPO;
-import org.febit.libci.runtime.plan.JobRelation;
 
 import java.time.Duration;
 import java.time.Instant;

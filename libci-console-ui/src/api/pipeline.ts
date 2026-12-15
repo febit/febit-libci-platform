@@ -4,7 +4,6 @@
  * SPDX-License-Identifier: Apache-2.0
  */
 import type {
-  CompiledProfileVO,
   JobPlanVO,
   JobVO,
   KeysetPage,
@@ -18,6 +17,7 @@ import type {
   PipelinePlanFilter,
   PipelinePlanRawVO,
   PipelinePlanVO,
+  PipelineSpec,
   PipelineStateVO,
   PipelineStatsQuery,
   PipelineStatsVO,
@@ -135,9 +135,9 @@ export const PipelinePlansApi = defineApi({
     returns: typeOf<PipelinePlanExplanation>(),
     body: triggerWire,
   }),
-  explainCompiled: POST({
-    url: "/pipeline-plans/explain/compiled",
-    returns: typeOf<CompiledProfileVO>(),
+  explainSpec: POST({
+    url: "/pipeline-plans/explain/spec",
+    returns: typeOf<PipelineSpec>(),
     body: triggerWire,
   }),
   explainPlan: POST({

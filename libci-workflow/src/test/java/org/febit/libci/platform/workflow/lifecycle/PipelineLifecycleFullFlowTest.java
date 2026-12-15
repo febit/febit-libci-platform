@@ -12,7 +12,8 @@ import org.junit.jupiter.api.BeforeEach;
 import org.junit.jupiter.api.Test;
 import org.junit.jupiter.api.extension.RegisterExtension;
 
-import org.febit.libci.core.spec.JobSpec;
+import org.febit.libci.engine.model.plan.JobRelation;
+import org.febit.libci.engine.model.spec.JobSpec;
 import org.febit.libci.platform.common.domain.job.JobAttemptStatus;
 import org.febit.libci.platform.common.domain.job.JobAttrs;
 import org.febit.libci.platform.common.domain.pipeline.PipelineStatus;
@@ -32,7 +33,6 @@ import org.febit.libci.platform.workflow.repository.PipelineRepo;
 import org.febit.libci.platform.workflow.store.JobStore;
 import org.febit.libci.platform.workflow.store.PipelineStore;
 import org.febit.libci.platform.workflow.store.StageStore;
-import org.febit.libci.runtime.plan.JobRelation;
 
 import java.time.Instant;
 import java.util.List;

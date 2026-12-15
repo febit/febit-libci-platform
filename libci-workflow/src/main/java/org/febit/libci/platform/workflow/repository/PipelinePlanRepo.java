@@ -10,15 +10,15 @@ import org.febit.lang.util.MapCollectors;
 import org.springframework.stereotype.Repository;
 import org.springframework.transaction.annotation.Transactional;
 
-import org.febit.libci.core.VarsHeap;
-import org.febit.libci.core.variable.VarDefinedPhase;
+import org.febit.libci.engine.model.plan.PipelinePlan;
+import org.febit.libci.engine.var.VarOrigin;
+import org.febit.libci.engine.var.VarsHeap;
 import org.febit.libci.platform.common.domain.pipeline.PipelinePlanOptions;
 import org.febit.libci.platform.common.domain.pipeline.PipelineSource;
 import org.febit.libci.platform.jmodel.po.PipelinePlanPO;
 import org.febit.libci.platform.workflow.WorkflowErrors;
 import org.febit.libci.platform.workflow.component.Vars;
 import org.febit.libci.platform.workflow.repository.dao.PipelinePlanDao;
-import org.febit.libci.runtime.plan.PipelinePlan;
 
 import org.jspecify.annotations.Nullable;
 
@@ -27,11 +27,11 @@ import java.util.LinkedHashMap;
 import java.util.Map;
 
 import static org.febit.lang.util.Defaults.nvl;
-import static org.febit.libci.core.predefined.Predefined.CI_COMMIT_REF_NAME;
-import static org.febit.libci.core.predefined.Predefined.CI_COMMIT_SHA;
-import static org.febit.libci.core.predefined.Predefined.CI_COMMIT_TITLE;
-import static org.febit.libci.core.predefined.Predefined.CI_CONFIG_PATH;
-import static org.febit.libci.core.predefined.Predefined.CI_PIPELINE_SOURCE;
+import static org.febit.libci.engine.predefined.Predefined.CI_COMMIT_REF_NAME;
+import static org.febit.libci.engine.predefined.Predefined.CI_COMMIT_SHA;
+import static org.febit.libci.engine.predefined.Predefined.CI_COMMIT_TITLE;
+import static org.febit.libci.engine.predefined.Predefined.CI_CONFIG_PATH;
+import static org.febit.libci.engine.predefined.Predefined.CI_PIPELINE_SOURCE;
 import static org.febit.libci.platform.workflow.contract.model.LibciExtraPredefined.LIBCI_GIT_REPO_ID;
 import static org.febit.libci.platform.workflow.contract.model.LibciExtraPredefined.LIBCI_PROJECT_ID;
 
@@ -41,9 +41,9 @@ public class PipelinePlanRepo {
 
     private final PipelinePlanDao dao;
 
-    private static Map<String, String> collectVars(VarsHeap<?> vars, @Nullable VarDefinedPhase phase) {
+    private static Map<String, String> collectVars(VarsHeap<?> vars, @Nullable VarOrigin phase) {
         return vars.entries().stream()
-                .filter(e -> phase == null || e.phase() == phase)
+                .filter(e -> phase == null || e.origin() == phase)
                 .collect(MapCollectors.overwriting(
                         VarsHeap.Entry::name,
                         VarsHeap.Entry::expanded,
@@ -90,8 +90,8 @@ public class PipelinePlanRepo {
         var po = new PipelinePlanPO();
         fillSource(po, inputs);
         fillStructure(po, plan);
-        po.setInputs(collectVars(inputs, VarDefinedPhase.CUSTOM));
-        po.setDeclaredVars(collectVars(plan.spec().pipelineVars(), null));
+        po.setInputs(collectVars(inputs, VarOrigin.CUSTOM));
+        po.setDeclaredVars(collectVars(plan.run().pipelineVars(), null));
         po.setCreatedAt(Instant.now());
         return po;
     }
@@ -113,7 +113,7 @@ public class PipelinePlanRepo {
         po.setStages(plan.stages());
         po.setRelations(plan.relations());
 
-        var workflow = plan.spec().workflow();
+        var workflow = plan.run().workflow();
         po.setName(nvl(workflow.name(), ""));
         var options = new PipelinePlanOptions();
         options.setAutoCancel(workflow.autoCancel());

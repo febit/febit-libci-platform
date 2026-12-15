@@ -10,7 +10,7 @@ import org.febit.lang.protocol.IResponse;
 import org.febit.lang.util.Lists;
 import org.springframework.stereotype.Service;
 
-import org.febit.libci.core.annotation.VisibleForTesting;
+import org.febit.libci.platform.common.annotation.VisibleForTesting;
 import org.febit.libci.platform.common.domain.job.JobAttemptStatus;
 import org.febit.libci.platform.common.domain.operation.Actor;
 import org.febit.libci.platform.common.domain.pipeline.PipelineStatus;

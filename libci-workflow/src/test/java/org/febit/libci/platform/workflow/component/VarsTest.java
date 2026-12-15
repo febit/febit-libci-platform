@@ -8,7 +8,7 @@ package org.febit.libci.platform.workflow.component;
 import org.junit.jupiter.api.Test;
 import org.tabletest.junit.TableTest;
 
-import org.febit.libci.core.predefined.Predefined;
+import org.febit.libci.engine.predefined.Predefined;
 import org.febit.libci.platform.workflow.contract.model.LibciExtraPredefined;
 
 import static org.assertj.core.api.Assertions.assertThat;

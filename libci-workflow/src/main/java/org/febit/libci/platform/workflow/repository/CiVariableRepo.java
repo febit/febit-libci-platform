@@ -7,7 +7,7 @@ package org.febit.libci.platform.workflow.repository;
 
 import org.springframework.stereotype.Repository;
 
-import org.febit.libci.core.variable.VarMeta;
+import org.febit.libci.engine.var.VarMeta;
 import org.febit.libci.platform.common.crypto.CryptoException;
 import org.febit.libci.platform.common.crypto.StoredValueCipher;
 import org.febit.libci.platform.common.domain.ci.CiVariableKind;

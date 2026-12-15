@@ -9,10 +9,10 @@ import org.febit.lang.PeriodDuration;
 import org.junit.jupiter.api.Test;
 import org.mockito.Mockito;
 
-import org.febit.libci.core.predefined.LibciPredefined;
-import org.febit.libci.core.predefined.Predefined;
-import org.febit.libci.core.spec.JobSpec;
-import org.febit.libci.core.variable.VarsHeapImpl;
+import org.febit.libci.engine.model.spec.JobSpec;
+import org.febit.libci.engine.predefined.LibciPredefined;
+import org.febit.libci.engine.predefined.Predefined;
+import org.febit.libci.engine.var.VarsHeapImpl;
 import org.febit.libci.platform.jmodel.po.JobPlanPO;
 import org.febit.libci.platform.jmodel.po.PipelinePO;
 

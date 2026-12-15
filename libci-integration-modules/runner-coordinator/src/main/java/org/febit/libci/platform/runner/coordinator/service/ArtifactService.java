@@ -11,7 +11,7 @@ import org.febit.lang.util.Lists;
 import org.springframework.stereotype.Service;
 import org.springframework.web.multipart.MultipartFile;
 
-import org.febit.libci.core.spec.ArtifactsSpec;
+import org.febit.libci.engine.model.spec.ArtifactsSpec;
 import org.febit.libci.platform.common.domain.stub.JobAttemptStub;
 import org.febit.libci.platform.common.util.DotenvExtractor;
 import org.febit.libci.platform.runner.coordinator.config.JobArtifactProps;

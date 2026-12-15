@@ -21,10 +21,10 @@ import org.mockito.junit.jupiter.MockitoExtension;
 import org.springframework.util.unit.DataSize;
 import org.tabletest.junit.TableTest;
 
-import org.febit.libci.core.dotenv.DotenvEntry;
-import org.febit.libci.core.spec.ArtifactsSpec;
-import org.febit.libci.core.spec.DefaultSpec;
-import org.febit.libci.core.spec.JobSpec;
+import org.febit.libci.engine.dotenv.DotenvEntry;
+import org.febit.libci.engine.model.spec.ArtifactsSpec;
+import org.febit.libci.engine.model.spec.DefaultSpec;
+import org.febit.libci.engine.model.spec.JobSpec;
 import org.febit.libci.platform.common.auth.RunnerTokenGenerator;
 import org.febit.libci.platform.common.crypto.CryptoException;
 import org.febit.libci.platform.common.crypto.StoredValueCipher;

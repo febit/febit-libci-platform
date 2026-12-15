@@ -5,7 +5,7 @@
  */
 import type { GitCommitLiteVO } from "./git-commit";
 import type { GitRepoLiteVO } from "./git-repo";
-import type { JobRelation } from "./job-plan";
+import type { JobDependency, JobRelation } from "./job-plan";
 import type { JobSpec } from "./job-spec";
 
 export type PipelineSource =
@@ -68,62 +68,42 @@ export interface PipelinePlanBriefVO {
   updatedAt?: string;
 }
 
-export interface PipelinePlanJobDependency {
-  scope?: "EARLIER_STAGE" | "SAME_OR_EARLIER_STAGE" | "PROJECT" | "PIPELINE";
-  job?: string;
-  project?: string;
-  ref?: string;
-  pipeline?: string;
-  parallel?: unknown;
-}
-
-export interface PipelinePlanRawJob {
+export interface JobPlan {
+  iid?: number;
+  stageIid?: number;
+  matrixIid?: number;
+  matrixTotal?: number;
   name?: string;
-  stage?: string;
-  if?: string | null;
-  image?: string | null;
-  services?: JobSpec[];
-  cache?: JobSpec[];
-  dependencies?: PipelinePlanJobDependency[];
-  needs?: unknown;
-  inherit?: unknown;
-  trigger?: unknown;
-  retry?: unknown;
-  timeout?: number | null;
-  allowFailure?: boolean | null;
-  rules?: JobSpec.Rule[];
-  attrs?: Record<string, unknown>;
-  environment?: unknown;
-  artifacts?: unknown;
-  script?: unknown;
-  afterScript?: unknown;
-  beforeScript?: unknown;
-  coverage?: string | null;
+  slug?: string;
+  spec?: JobSpec;
+  vars?: Record<string, unknown>;
+  matrixVars?: Record<string, string>;
+  dependencies?: JobDependency[];
 }
 
 export interface PipelinePlanRawVO {
   stages?: StagePlanVO[];
-  jobs?: PipelinePlanRawJob[];
-  relations?: PipelinePlanJobDependency[];
+  jobs?: JobPlan[];
+  relations?: JobRelation[];
 }
 
 export type PipelinePlanExplanation = Record<string, unknown>;
 
-export interface CompiledVariables {
+export interface VariablesSpec {
   empty?: boolean;
 
   [key: string]: unknown;
 }
 
-export interface CompiledWorkflow {
+export interface WorkflowSpec {
   name?: string;
   autoCancel?: AutoCancel;
   rules?: JobSpec.Rule[];
 }
 
-export interface CompiledProfileVO {
-  variables?: CompiledVariables;
-  workflow?: CompiledWorkflow;
+export interface PipelineSpec {
+  variables?: VariablesSpec;
+  workflow?: WorkflowSpec;
   stages?: string[];
   jobs?: Record<string, JobSpec>;
 }

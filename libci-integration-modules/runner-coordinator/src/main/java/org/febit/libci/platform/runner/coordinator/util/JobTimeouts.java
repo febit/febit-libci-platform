@@ -5,7 +5,7 @@
  */
 package org.febit.libci.platform.runner.coordinator.util;
 
-import org.febit.libci.core.spec.JobSpec;
+import org.febit.libci.engine.model.spec.JobSpec;
 import org.febit.libci.platform.common.domain.ci.CiOption;
 
 import lombok.experimental.UtilityClass;

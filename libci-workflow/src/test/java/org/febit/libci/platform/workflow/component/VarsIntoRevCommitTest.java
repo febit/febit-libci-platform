@@ -9,7 +9,7 @@ import org.eclipse.jgit.lib.PersonIdent;
 import org.eclipse.jgit.revwalk.RevCommit;
 import org.junit.jupiter.api.Test;
 
-import org.febit.libci.core.predefined.Predefined;
+import org.febit.libci.engine.predefined.Predefined;
 
 import java.time.Instant;
 

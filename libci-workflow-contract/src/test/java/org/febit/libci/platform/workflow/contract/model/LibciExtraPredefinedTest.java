@@ -7,8 +7,8 @@ package org.febit.libci.platform.workflow.contract.model;
 
 import org.junit.jupiter.api.Test;
 
-import org.febit.libci.core.variable.VarDefinedPhase;
-import org.febit.libci.core.variable.VarsHeapImpl;
+import org.febit.libci.engine.var.VarOrigin;
+import org.febit.libci.engine.var.VarsHeapImpl;
 
 import static org.assertj.core.api.Assertions.assertThat;
 import static org.junit.jupiter.api.Assertions.assertEquals;
@@ -18,7 +18,7 @@ class LibciExtraPredefinedTest {
     @Test
     void everyConstantIsPredefinedSysPhaseWithNonBlankName() {
         for (var defined : LibciExtraPredefined.values()) {
-            assertEquals(VarDefinedPhase.PREDEFINED_SYS, defined.phase());
+            assertEquals(VarOrigin.PREDEFINED_SYS, defined.origin());
             assertThat(defined.name()).isNotBlank();
         }
     }

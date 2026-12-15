@@ -9,12 +9,13 @@ import org.febit.lang.util.Lists;
 import org.febit.lang.util.Maps;
 import org.springframework.stereotype.Service;
 
-import org.febit.libci.core.VarsHeap;
-import org.febit.libci.core.annotation.VisibleForTesting;
-import org.febit.libci.core.spec.JobSpec;
-import org.febit.libci.core.variable.VarDefinedPhase;
-import org.febit.libci.core.variable.VarMeta;
-import org.febit.libci.core.variable.VarsHeapImpl;
+import org.febit.libci.engine.model.plan.JobRelation;
+import org.febit.libci.engine.model.spec.JobSpec;
+import org.febit.libci.engine.var.VarMeta;
+import org.febit.libci.engine.var.VarOrigin;
+import org.febit.libci.engine.var.VarsHeap;
+import org.febit.libci.engine.var.VarsHeapImpl;
+import org.febit.libci.platform.common.annotation.VisibleForTesting;
 import org.febit.libci.platform.common.auth.RunnerTokenGenerator;
 import org.febit.libci.platform.common.crypto.CryptoException;
 import org.febit.libci.platform.common.crypto.StoredValueCipher;
@@ -57,7 +58,6 @@ import org.febit.libci.platform.runner.coordinator.repository.PipelineRepo;
 import org.febit.libci.platform.runner.coordinator.util.Vars;
 import org.febit.libci.platform.workflow.client.WfPipelineApi;
 import org.febit.libci.platform.workflow.contract.model.JobStateVO;
-import org.febit.libci.runtime.plan.JobRelation;
 
 import lombok.extern.slf4j.Slf4j;
 import org.jspecify.annotations.Nullable;
@@ -70,29 +70,29 @@ import java.util.ArrayList;
 import java.util.List;
 import java.util.Map;
 
-import static org.febit.libci.core.predefined.LibciPredefined.LIBCI_JOB_RETRY_ATTEMPT;
-import static org.febit.libci.core.predefined.LibciPredefined.LIBCI_JOB_RETRY_MAX;
-import static org.febit.libci.core.predefined.LibciPredefined.LIBCI_STAGE_STARTED_AT;
-import static org.febit.libci.core.predefined.Predefined.CI_COMMIT_BEFORE_SHA;
-import static org.febit.libci.core.predefined.Predefined.CI_COMMIT_REF_NAME;
-import static org.febit.libci.core.predefined.Predefined.CI_COMMIT_REF_PROTECTED;
-import static org.febit.libci.core.predefined.Predefined.CI_COMMIT_SHA;
-import static org.febit.libci.core.predefined.Predefined.CI_JOB_MANUAL;
-import static org.febit.libci.core.predefined.Predefined.CI_JOB_STARTED_AT;
-import static org.febit.libci.core.predefined.Predefined.CI_JOB_STARTED_AT_SLUG;
-import static org.febit.libci.core.predefined.Predefined.CI_JOB_STATUS;
-import static org.febit.libci.core.predefined.Predefined.CI_JOB_TOKEN;
-import static org.febit.libci.core.predefined.Predefined.CI_PROJECT_ID;
-import static org.febit.libci.core.predefined.Predefined.CI_PROJECT_NAME;
-import static org.febit.libci.core.predefined.Predefined.CI_PROJECT_NAMESPACE_ID;
-import static org.febit.libci.core.predefined.Predefined.CI_PROJECT_PATH;
-import static org.febit.libci.core.predefined.Predefined.CI_REPOSITORY_URL;
-import static org.febit.libci.core.predefined.Predefined.CI_RUNNER_DESCRIPTION;
-import static org.febit.libci.core.predefined.Predefined.CI_RUNNER_EXECUTABLE_ARCH;
-import static org.febit.libci.core.predefined.Predefined.CI_RUNNER_ID;
-import static org.febit.libci.core.predefined.Predefined.CI_RUNNER_REVISION;
-import static org.febit.libci.core.predefined.Predefined.CI_RUNNER_TAGS;
-import static org.febit.libci.core.predefined.Predefined.CI_RUNNER_VERSION;
+import static org.febit.libci.engine.predefined.LibciPredefined.LIBCI_JOB_RETRY_ATTEMPT;
+import static org.febit.libci.engine.predefined.LibciPredefined.LIBCI_JOB_RETRY_MAX;
+import static org.febit.libci.engine.predefined.LibciPredefined.LIBCI_STAGE_STARTED_AT;
+import static org.febit.libci.engine.predefined.Predefined.CI_COMMIT_BEFORE_SHA;
+import static org.febit.libci.engine.predefined.Predefined.CI_COMMIT_REF_NAME;
+import static org.febit.libci.engine.predefined.Predefined.CI_COMMIT_REF_PROTECTED;
+import static org.febit.libci.engine.predefined.Predefined.CI_COMMIT_SHA;
+import static org.febit.libci.engine.predefined.Predefined.CI_JOB_MANUAL;
+import static org.febit.libci.engine.predefined.Predefined.CI_JOB_STARTED_AT;
+import static org.febit.libci.engine.predefined.Predefined.CI_JOB_STARTED_AT_SLUG;
+import static org.febit.libci.engine.predefined.Predefined.CI_JOB_STATUS;
+import static org.febit.libci.engine.predefined.Predefined.CI_JOB_TOKEN;
+import static org.febit.libci.engine.predefined.Predefined.CI_PROJECT_ID;
+import static org.febit.libci.engine.predefined.Predefined.CI_PROJECT_NAME;
+import static org.febit.libci.engine.predefined.Predefined.CI_PROJECT_NAMESPACE_ID;
+import static org.febit.libci.engine.predefined.Predefined.CI_PROJECT_PATH;
+import static org.febit.libci.engine.predefined.Predefined.CI_REPOSITORY_URL;
+import static org.febit.libci.engine.predefined.Predefined.CI_RUNNER_DESCRIPTION;
+import static org.febit.libci.engine.predefined.Predefined.CI_RUNNER_EXECUTABLE_ARCH;
+import static org.febit.libci.engine.predefined.Predefined.CI_RUNNER_ID;
+import static org.febit.libci.engine.predefined.Predefined.CI_RUNNER_REVISION;
+import static org.febit.libci.engine.predefined.Predefined.CI_RUNNER_TAGS;
+import static org.febit.libci.engine.predefined.Predefined.CI_RUNNER_VERSION;
 import static org.febit.libci.platform.runner.coordinator.util.JobTimeouts.SCRIPT_TIMEOUT_DEFAULT_SECONDS;
 import static org.febit.libci.platform.runner.coordinator.util.JobTimeouts.jobTokenTtlSeconds;
 import static org.febit.libci.platform.runner.coordinator.util.JobTimeouts.resolveTimeoutSeconds;
@@ -163,7 +163,7 @@ public class JobRequestComposer {
         var vars = VarsHeapImpl.create();
         for (var jobVar : jobPlan.getVars()) {
             var value = resolveValue(cipher, jobPlan, jobVar);
-            vars.direct(VarDefinedPhase.UNDEFINED, jobVar.key(), value, jobVar.meta());
+            vars.direct(VarOrigin.UNDEFINED, jobVar.key(), value, jobVar.meta());
         }
 
         Vars.into(vars, payload.pipeline());
@@ -175,7 +175,7 @@ public class JobRequestComposer {
         CI_JOB_MANUAL.set(vars, jobPlan.getSpec().when().isManual());
 
         // Must be masked: `echo $CI_JOB_TOKEN` must never reach the log.
-        vars.direct(CI_JOB_TOKEN.phase(), CI_JOB_TOKEN.name(), payload.token().reveal(),
+        vars.direct(CI_JOB_TOKEN.origin(), CI_JOB_TOKEN.name(), payload.token().reveal(),
                 VarMeta.MASKED);
 
         LIBCI_JOB_RETRY_ATTEMPT.set(vars, payload.attempt().getAttempt());

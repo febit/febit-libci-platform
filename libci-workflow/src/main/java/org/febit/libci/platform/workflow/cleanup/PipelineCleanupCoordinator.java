@@ -11,7 +11,7 @@ import org.febit.common.etcd.locks.EtcdLockRegistry;
 import org.springframework.scheduling.TaskScheduler;
 import org.springframework.stereotype.Component;
 
-import org.febit.libci.core.annotation.VisibleForTesting;
+import org.febit.libci.platform.common.annotation.VisibleForTesting;
 import org.febit.libci.platform.workflow.component.GuardMetrics;
 import org.febit.libci.platform.workflow.config.guard.GuardCleanupProps;
 import org.febit.libci.platform.workflow.config.guard.GuardDelayProps;

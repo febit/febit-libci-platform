@@ -8,7 +8,7 @@ package org.febit.libci.platform.runner.coordinator.repository.dao;
 import org.jooq.Configuration;
 import org.springframework.stereotype.Repository;
 
-import org.febit.libci.core.spec.JobSpec;
+import org.febit.libci.engine.model.spec.JobSpec;
 import org.febit.libci.platform.common.domain.stub.JobStub;
 import org.febit.libci.platform.common.jooq.BaseQueryDao;
 import org.febit.libci.platform.jmodel.po.JobPlanPO;

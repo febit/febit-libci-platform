@@ -7,9 +7,9 @@ package org.febit.libci.platform.console.repository.dao;
 
 import org.junit.jupiter.api.Test;
 
-import org.febit.libci.core.spec.DefaultSpec;
-import org.febit.libci.core.spec.JobSpec;
-import org.febit.libci.core.variable.VarMeta;
+import org.febit.libci.engine.model.spec.DefaultSpec;
+import org.febit.libci.engine.model.spec.JobSpec;
+import org.febit.libci.engine.var.VarMeta;
 import org.febit.libci.platform.common.domain.crypto.CipherBlob;
 import org.febit.libci.platform.common.domain.crypto.CryptoKeyRef;
 import org.febit.libci.platform.common.domain.job.JobVar;

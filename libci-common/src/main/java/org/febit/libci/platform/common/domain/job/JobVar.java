@@ -8,8 +8,8 @@ package org.febit.libci.platform.common.domain.job;
 import com.fasterxml.jackson.annotation.JsonCreator;
 import com.fasterxml.jackson.annotation.JsonProperty;
 
-import org.febit.libci.core.VarsHeap;
-import org.febit.libci.core.variable.VarMeta;
+import org.febit.libci.engine.var.VarMeta;
+import org.febit.libci.engine.var.VarsHeap;
 import org.febit.libci.platform.common.domain.crypto.CipherBlob;
 import org.febit.libci.platform.common.domain.crypto.CryptoKeyRef;
 import org.febit.libci.platform.common.domain.crypto.WithCryptoKeyRef;

@@ -7,7 +7,7 @@ package org.febit.libci.platform.console.auth;
 
 import org.springframework.stereotype.Service;
 
-import org.febit.libci.core.annotation.VisibleForTesting;
+import org.febit.libci.platform.common.annotation.VisibleForTesting;
 import org.febit.libci.platform.common.auth.Auths;
 import org.febit.libci.platform.common.auth.PermissionAuthService;
 import org.febit.libci.platform.common.domain.access.Access;

@@ -9,8 +9,8 @@ import org.apache.commons.lang3.StringUtils;
 import org.febit.lang.util.Maps;
 import org.springframework.stereotype.Service;
 
-import org.febit.libci.core.VarsHeap;
-import org.febit.libci.core.variable.VarDefinedPhase;
+import org.febit.libci.engine.var.VarOrigin;
+import org.febit.libci.engine.var.VarsHeap;
 import org.febit.libci.platform.common.domain.ci.CiOption;
 import org.febit.libci.platform.common.domain.ci.ProtectedRef;
 import org.febit.libci.platform.common.domain.git.event.MergeRequestEvent;
@@ -31,20 +31,20 @@ import java.util.function.Function;
 import java.util.function.Supplier;
 
 import static org.febit.lang.util.Defaults.nvl;
-import static org.febit.libci.core.predefined.Predefined.CI_COMMIT_REF_NAME;
-import static org.febit.libci.core.predefined.Predefined.CI_COMMIT_REF_PROTECTED;
-import static org.febit.libci.core.predefined.Predefined.CI_CONFIG_PATH;
-import static org.febit.libci.core.predefined.Predefined.CI_DEFAULT_BRANCH;
-import static org.febit.libci.core.predefined.Predefined.CI_MERGE_REQUEST_DRAFT;
-import static org.febit.libci.core.predefined.Predefined.CI_MERGE_REQUEST_ID;
-import static org.febit.libci.core.predefined.Predefined.CI_MERGE_REQUEST_IID;
-import static org.febit.libci.core.predefined.Predefined.CI_MERGE_REQUEST_SOURCE_BRANCH_NAME;
-import static org.febit.libci.core.predefined.Predefined.CI_MERGE_REQUEST_SOURCE_BRANCH_SHA;
-import static org.febit.libci.core.predefined.Predefined.CI_MERGE_REQUEST_TARGET_BRANCH_NAME;
-import static org.febit.libci.core.predefined.Predefined.CI_MERGE_REQUEST_TARGET_BRANCH_SHA;
-import static org.febit.libci.core.predefined.Predefined.CI_MERGE_REQUEST_TITLE;
-import static org.febit.libci.core.predefined.Predefined.CI_PIPELINE_SOURCE;
-import static org.febit.libci.core.predefined.Predefined.RUNNERS_SHARED_ENABLED;
+import static org.febit.libci.engine.predefined.Predefined.CI_COMMIT_REF_NAME;
+import static org.febit.libci.engine.predefined.Predefined.CI_COMMIT_REF_PROTECTED;
+import static org.febit.libci.engine.predefined.Predefined.CI_CONFIG_PATH;
+import static org.febit.libci.engine.predefined.Predefined.CI_DEFAULT_BRANCH;
+import static org.febit.libci.engine.predefined.Predefined.CI_MERGE_REQUEST_DRAFT;
+import static org.febit.libci.engine.predefined.Predefined.CI_MERGE_REQUEST_ID;
+import static org.febit.libci.engine.predefined.Predefined.CI_MERGE_REQUEST_IID;
+import static org.febit.libci.engine.predefined.Predefined.CI_MERGE_REQUEST_SOURCE_BRANCH_NAME;
+import static org.febit.libci.engine.predefined.Predefined.CI_MERGE_REQUEST_SOURCE_BRANCH_SHA;
+import static org.febit.libci.engine.predefined.Predefined.CI_MERGE_REQUEST_TARGET_BRANCH_NAME;
+import static org.febit.libci.engine.predefined.Predefined.CI_MERGE_REQUEST_TARGET_BRANCH_SHA;
+import static org.febit.libci.engine.predefined.Predefined.CI_MERGE_REQUEST_TITLE;
+import static org.febit.libci.engine.predefined.Predefined.CI_PIPELINE_SOURCE;
+import static org.febit.libci.engine.predefined.Predefined.RUNNERS_SHARED_ENABLED;
 import static org.febit.libci.platform.workflow.contract.model.LibciExtraPredefined.LIBCI_BUILD_TIMEOUT;
 import static org.febit.libci.platform.workflow.contract.model.LibciExtraPredefined.LIBCI_EVENT_ID;
 import static org.febit.libci.platform.workflow.contract.model.LibciExtraPredefined.LIBCI_GIT_DEPTH;
@@ -99,7 +99,7 @@ public class PipelineVarsService {
         if (StringUtils.isNotBlank(form.varNamespace())) {
             custom.remove(LibciExtraPredefined.LIBCI_VAR_NAMESPACE.name());
         }
-        vars.withPhase(VarDefinedPhase.CUSTOM)
+        vars.withOrigin(VarOrigin.CUSTOM)
                 .directMulti(custom);
 
         LIBCI_GIT_REPO_ID.set(vars, form.gitRepoId());
@@ -138,7 +138,7 @@ public class PipelineVarsService {
                 && CI_COMMIT_REF_PROTECTED.requireBoolean(vars);
 
         for (var item : ciVariableRepo.resolveForNamespace(namespace, projectId, repoId, allowProtected)) {
-            vars.direct(VarDefinedPhase.PERSISTED_PIPELINE, item.key(), item.rawValue().reveal(), item.meta());
+            vars.direct(VarOrigin.PERSISTED_PIPELINE, item.key(), item.rawValue().reveal(), item.meta());
         }
     }
 

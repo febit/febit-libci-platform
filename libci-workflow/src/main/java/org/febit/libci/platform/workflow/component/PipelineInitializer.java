@@ -8,12 +8,12 @@ package org.febit.libci.platform.workflow.component;
 import org.springframework.stereotype.Service;
 import org.springframework.transaction.annotation.Transactional;
 
-import org.febit.libci.core.VarsHeap;
+import org.febit.libci.engine.model.plan.PipelinePlan;
+import org.febit.libci.engine.var.VarsHeap;
 import org.febit.libci.platform.common.domain.Traits;
 import org.febit.libci.platform.jmodel.po.PipelinePO;
 import org.febit.libci.platform.jmodel.po.PipelinePlanPO;
 import org.febit.libci.platform.workflow.repository.*;
-import org.febit.libci.runtime.plan.PipelinePlan;
 
 import lombok.extern.slf4j.Slf4j;
 import org.jspecify.annotations.Nullable;

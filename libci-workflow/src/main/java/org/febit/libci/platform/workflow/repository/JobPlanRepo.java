@@ -9,7 +9,8 @@ import org.febit.boot.util.Errors;
 import org.springframework.stereotype.Repository;
 import org.springframework.transaction.annotation.Transactional;
 
-import org.febit.libci.core.VarsHeap;
+import org.febit.libci.engine.model.plan.JobPlan;
+import org.febit.libci.engine.var.VarsHeap;
 import org.febit.libci.platform.common.crypto.CryptoException;
 import org.febit.libci.platform.common.crypto.StoredValueCipher;
 import org.febit.libci.platform.common.domain.crypto.CipherPayload;
@@ -18,7 +19,6 @@ import org.febit.libci.platform.common.domain.job.JobVar;
 import org.febit.libci.platform.jmodel.po.JobPlanPO;
 import org.febit.libci.platform.jmodel.po.PipelinePlanPO;
 import org.febit.libci.platform.workflow.repository.dao.JobPlanDao;
-import org.febit.libci.runtime.plan.JobPlan;
 
 import lombok.extern.slf4j.Slf4j;
 
@@ -26,8 +26,8 @@ import java.time.Instant;
 import java.util.ArrayList;
 import java.util.List;
 
-import static org.febit.libci.core.predefined.Predefined.CI_COMMIT_REF_PROTECTED;
-import static org.febit.libci.core.predefined.Predefined.RUNNERS_SHARED_ENABLED;
+import static org.febit.libci.engine.predefined.Predefined.CI_COMMIT_REF_PROTECTED;
+import static org.febit.libci.engine.predefined.Predefined.RUNNERS_SHARED_ENABLED;
 
 @Slf4j
 @Repository

@@ -10,7 +10,7 @@ import org.springframework.context.SmartLifecycle;
 import org.springframework.stereotype.Service;
 import org.springframework.web.servlet.mvc.method.annotation.SseEmitter;
 
-import org.febit.libci.core.annotation.VisibleForTesting;
+import org.febit.libci.platform.common.annotation.VisibleForTesting;
 import org.febit.libci.platform.common.app.AppLifecyclePhases;
 import org.febit.libci.platform.common.domain.job.JobTracePaths;
 import org.febit.libci.platform.console.config.JobTraceProps;

@@ -11,9 +11,12 @@ import org.mockito.InjectMocks;
 import org.mockito.Mock;
 import org.mockito.junit.jupiter.MockitoExtension;
 
-import org.febit.libci.core.VarsHeap;
-import org.febit.libci.core.variable.VarDefinedPhase;
-import org.febit.libci.core.variable.VarMeta;
+import org.febit.libci.engine.model.plan.JobPlan;
+import org.febit.libci.engine.model.plan.JobRelation;
+import org.febit.libci.engine.model.plan.StagePlan;
+import org.febit.libci.engine.var.VarMeta;
+import org.febit.libci.engine.var.VarOrigin;
+import org.febit.libci.engine.var.VarsHeap;
 import org.febit.libci.platform.boot.config.CipherProps;
 import org.febit.libci.platform.boot.crypto.StaticStoredValueCipher;
 import org.febit.libci.platform.common.crypto.CryptoException;
@@ -28,17 +31,14 @@ import org.febit.libci.platform.jmodel.po.JobPlanPO;
 import org.febit.libci.platform.jmodel.po.PipelinePlanPO;
 import org.febit.libci.platform.workflow.component.Vars;
 import org.febit.libci.platform.workflow.repository.dao.JobPlanDao;
-import org.febit.libci.runtime.plan.JobPlan;
-import org.febit.libci.runtime.plan.JobRelation;
-import org.febit.libci.runtime.plan.StagePlan;
 
 import java.util.List;
 import java.util.Map;
 
 import static org.assertj.core.api.Assertions.assertThat;
 import static org.assertj.core.api.Assertions.assertThatThrownBy;
-import static org.febit.libci.core.predefined.Predefined.CI_COMMIT_REF_PROTECTED;
-import static org.febit.libci.core.predefined.Predefined.RUNNERS_SHARED_ENABLED;
+import static org.febit.libci.engine.predefined.Predefined.CI_COMMIT_REF_PROTECTED;
+import static org.febit.libci.engine.predefined.Predefined.RUNNERS_SHARED_ENABLED;
 import static org.junit.jupiter.api.Assertions.*;
 import static org.mockito.Mockito.*;
 
@@ -152,10 +152,10 @@ class JobPlanRepoTest {
                 .thenReturn(new CipherPayload(KEY_REF, EMPTY_BLOB));
 
         var vars = jobVars(true, null);
-        vars.direct(VarDefinedPhase.PERSISTED_PIPELINE, "TOKEN", "t", VarMeta.MASKED);
-        vars.direct(VarDefinedPhase.PERSISTED_PIPELINE, "CERT", "pem", VarMeta.FILE);
-        vars.direct(VarDefinedPhase.PERSISTED_PIPELINE, "BLANK", "", VarMeta.MASKED);
-        vars.direct(VarDefinedPhase.PERSISTED_PIPELINE, "OPEN", "o");
+        vars.direct(VarOrigin.PERSISTED_PIPELINE, "TOKEN", "t", VarMeta.MASKED);
+        vars.direct(VarOrigin.PERSISTED_PIPELINE, "CERT", "pem", VarMeta.FILE);
+        vars.direct(VarOrigin.PERSISTED_PIPELINE, "BLANK", "", VarMeta.MASKED);
+        vars.direct(VarOrigin.PERSISTED_PIPELINE, "OPEN", "o");
 
         var po = repo.create(pipeline(), List.of(jobPlan(vars))).getFirst();
 
@@ -189,7 +189,7 @@ class JobPlanRepoTest {
         var realRepo = new JobPlanRepo(dao, realCipher);
 
         var vars = jobVars(true, null);
-        vars.direct(VarDefinedPhase.PERSISTED_PIPELINE, "TOKEN", "s3cr3t", VarMeta.MASKED);
+        vars.direct(VarOrigin.PERSISTED_PIPELINE, "TOKEN", "s3cr3t", VarMeta.MASKED);
         var po = realRepo.create(pipeline(), List.of(jobPlan(vars))).getFirst();
 
         var encrypted = po.getVars().stream()
@@ -206,7 +206,7 @@ class JobPlanRepoTest {
         when(cipher.encryptUtf8("t", "job-plan")).thenThrow(new CryptoException("boom"));
 
         var vars = jobVars(true, null);
-        vars.direct(VarDefinedPhase.PERSISTED_PIPELINE, "TOKEN", "t", VarMeta.MASKED);
+        vars.direct(VarOrigin.PERSISTED_PIPELINE, "TOKEN", "t", VarMeta.MASKED);
         var plans = List.of(jobPlan(vars));
 
         assertThatThrownBy(() -> repo.create(pipeline(), plans))

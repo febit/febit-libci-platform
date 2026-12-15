@@ -5,7 +5,7 @@
  */
 package org.febit.libci.platform.common.domain.stub;
 
-import org.febit.libci.runtime.plan.JobRelation;
+import org.febit.libci.engine.model.plan.JobRelation;
 
 public record RelationStub(
         long pipelineId,

@@ -11,13 +11,13 @@ import org.mockito.InjectMocks;
 import org.mockito.Mock;
 import org.mockito.junit.jupiter.MockitoExtension;
 
-import org.febit.libci.core.Profile;
-import org.febit.libci.core.ProfileDocument;
-import org.febit.libci.core.VarsHeap;
+import org.febit.libci.engine.Document;
+import org.febit.libci.engine.model.plan.PipelinePlan;
+import org.febit.libci.engine.model.spec.PipelineSpec;
+import org.febit.libci.engine.var.VarsHeap;
 import org.febit.libci.platform.common.domain.pipeline.PipelineSource;
 import org.febit.libci.platform.workflow.contract.model.PipelineTriggerParams;
 import org.febit.libci.platform.workflow.service.PipelineVarsService;
-import org.febit.libci.runtime.plan.PipelinePlan;
 
 import java.util.List;
 import java.util.Map;
@@ -39,13 +39,13 @@ class PipelineExplainBizTest {
     @Mock
     private PipelineVarsService varsService;
     @Mock
-    private ProfileComposer composer;
+    private PipelineComposer composer;
     @Mock
     private VarsHeap<?> vars;
     @Mock
-    private ProfileDocument document;
+    private Document document;
     @Mock
-    private Profile profile;
+    private PipelineSpec spec;
     @Mock
     private PipelinePlan plan;
 
@@ -57,7 +57,7 @@ class PipelineExplainBizTest {
         doReturn(vars).when(varsService).assemble(FORM);
         when(composer.load(vars)).thenReturn(document);
         var data = Map.<String, Object>of("name", "demo");
-        when(document.resolved()).thenReturn(data);
+        when(document.inlined()).thenReturn(data);
 
         assertThat(biz.explainAsDocument(FORM)).isSameAs(data);
 
@@ -68,12 +68,12 @@ class PipelineExplainBizTest {
     @Test
     void explainAssemblesThenCompiles() {
         doReturn(vars).when(varsService).assemble(FORM);
-        when(composer.compile(vars)).thenReturn(profile);
+        when(composer.assemble(vars)).thenReturn(spec);
 
-        assertThat(biz.explain(FORM)).isSameAs(profile);
+        assertThat(biz.explainAsSpec(FORM)).isSameAs(spec);
 
         verify(varsService).assemble(FORM);
-        verify(composer).compile(vars);
+        verify(composer).assemble(vars);
     }
 
     @Test

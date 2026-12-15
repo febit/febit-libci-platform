@@ -7,12 +7,12 @@ package org.febit.libci.platform.console.model.plan;
 
 import com.fasterxml.jackson.annotation.JsonPropertyOrder;
 
+import org.febit.libci.engine.model.plan.JobRelation;
 import org.febit.libci.platform.common.domain.pipeline.PipelinePlanOptions;
 import org.febit.libci.platform.console.model.aware.GitRepoAware;
 import org.febit.libci.platform.console.model.lite.GitRepoLiteVO;
 import org.febit.libci.platform.jmodel.po.PipelinePlanPO;
 import org.febit.libci.platform.workflow.contract.model.StagePlanVO;
-import org.febit.libci.runtime.plan.JobRelation;
 
 import org.jspecify.annotations.Nullable;
 

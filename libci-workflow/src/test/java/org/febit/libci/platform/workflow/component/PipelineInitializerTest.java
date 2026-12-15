@@ -11,11 +11,11 @@ import org.mockito.InjectMocks;
 import org.mockito.Mock;
 import org.mockito.junit.jupiter.MockitoExtension;
 
-import org.febit.libci.core.VarsHeap;
+import org.febit.libci.engine.model.plan.PipelinePlan;
+import org.febit.libci.engine.var.VarsHeap;
 import org.febit.libci.platform.jmodel.po.PipelinePlanPO;
 import org.febit.libci.platform.workflow.contract.model.LibciExtraPredefined;
 import org.febit.libci.platform.workflow.repository.*;
-import org.febit.libci.runtime.plan.PipelinePlan;
 
 import java.util.List;
 

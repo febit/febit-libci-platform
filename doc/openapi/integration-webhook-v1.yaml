@@ -2,7 +2,7 @@
 openapi: 3.1.0
 info:
   title: LibCI Integration OpenAPI
-  version: v1.0.0-SNAPSHOT-2026-12-09T08:05:34Z
+  version: v1.0.0-SNAPSHOT-2026-12-14T03:10:27Z
 servers:
   - url: http://localhost:8054
     description: Generated server url

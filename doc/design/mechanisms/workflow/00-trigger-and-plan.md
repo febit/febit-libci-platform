@@ -62,5 +62,5 @@ DB 读模型先行、etcd 后写，两步之间没有分布式事务：
 
 ## 边界
 
-- 配置语法与语义（`.gitlab-ci.yml` 方言）归 libci-core 的编译器；本文只描述平台侧链路与失败契约。
+- 配置语法与语义（`.gitlab-ci.yml` 方言）归 libci-engine 的编译器；本文只描述平台侧链路与失败契约。
 - 触发之后的状态流转归 [01-state-machine.md](01-state-machine.md)；事件与持久化归 [06-events.md](06-events.md) / [04-persistence.md](04-persistence.md)。

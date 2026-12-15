@@ -11,11 +11,11 @@ import org.febit.libci.platform.common.git.GitShas;
 import org.febit.libci.platform.workflow.contract.model.LibciExtraPredefined;
 
 import static org.assertj.core.api.Assertions.assertThat;
-import static org.febit.libci.core.predefined.Predefined.CI_COMMIT_BRANCH;
-import static org.febit.libci.core.predefined.Predefined.CI_COMMIT_REF_NAME;
-import static org.febit.libci.core.predefined.Predefined.CI_COMMIT_SHA;
-import static org.febit.libci.core.predefined.Predefined.CI_COMMIT_SHORT_SHA;
-import static org.febit.libci.core.predefined.Predefined.CI_COMMIT_TAG;
+import static org.febit.libci.engine.predefined.Predefined.CI_COMMIT_BRANCH;
+import static org.febit.libci.engine.predefined.Predefined.CI_COMMIT_REF_NAME;
+import static org.febit.libci.engine.predefined.Predefined.CI_COMMIT_SHA;
+import static org.febit.libci.engine.predefined.Predefined.CI_COMMIT_SHORT_SHA;
+import static org.febit.libci.engine.predefined.Predefined.CI_COMMIT_TAG;
 import static org.junit.jupiter.api.Assertions.*;
 
 class VarsInjectRefTest {

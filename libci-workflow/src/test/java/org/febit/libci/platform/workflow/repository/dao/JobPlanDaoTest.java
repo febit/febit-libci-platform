@@ -7,8 +7,8 @@ package org.febit.libci.platform.workflow.repository.dao;
 
 import org.junit.jupiter.api.Test;
 
-import org.febit.libci.core.spec.DefaultSpec;
-import org.febit.libci.core.spec.JobSpec;
+import org.febit.libci.engine.model.spec.DefaultSpec;
+import org.febit.libci.engine.model.spec.JobSpec;
 import org.febit.libci.platform.common.domain.job.JobAttrs;
 import org.febit.libci.platform.jmodel.po.JobPlanPO;
 import org.febit.libci.platform.test.db.RealPostgresTest;

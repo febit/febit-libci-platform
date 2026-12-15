@@ -12,7 +12,7 @@ import org.mockito.InjectMocks;
 import org.mockito.Mock;
 import org.mockito.junit.jupiter.MockitoExtension;
 
-import org.febit.libci.core.Profile;
+import org.febit.libci.engine.model.spec.PipelineSpec;
 import org.febit.libci.platform.common.domain.pipeline.PipelineSource;
 import org.febit.libci.platform.common.domain.stub.PipelineStub;
 import org.febit.libci.platform.workflow.component.PipelineExplainBiz;
@@ -52,7 +52,7 @@ class PipelineApiTest {
     @Mock
     private JobStore jobStore;
     @Mock
-    private Profile profile;
+    private PipelineSpec spec;
     @Mock
     private PipelinePlanRawVO plan;
 
@@ -95,13 +95,13 @@ class PipelineApiTest {
     @Test
     void explainDelegatesToBiz() {
         var params = form();
-        when(explainBiz.explain(params)).thenReturn(profile);
+        when(explainBiz.explainAsSpec(params)).thenReturn(spec);
 
-        var result = api.explain(params);
+        var result = api.explainAsSpec(params);
 
         assertTrue(result.isSuccess());
-        assertEquals(profile, result.getData());
-        verify(explainBiz).explain(params);
+        assertEquals(spec, result.getData());
+        verify(explainBiz).explainAsSpec(params);
     }
 
     @Test

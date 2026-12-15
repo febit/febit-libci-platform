@@ -14,7 +14,7 @@ import org.springframework.web.bind.annotation.PathVariable;
 import org.springframework.web.bind.annotation.PostMapping;
 import org.springframework.web.bind.annotation.RequestBody;
 
-import org.febit.libci.core.Profile;
+import org.febit.libci.engine.model.spec.PipelineSpec;
 import org.febit.libci.platform.common.auth.Permissions;
 import org.febit.libci.platform.common.domain.access.GitRepoAccess;
 import org.febit.libci.platform.common.domain.access.PipelinePlanAccess;
@@ -105,14 +105,14 @@ public class PipelinePlanApi implements IBasicApi {
         return triggerService.explainAsDocument(form);
     }
 
-    @Operation(description = "Explains pipeline plan as compiled.")
-    @PostMapping("/explain/compiled")
+    @Operation(description = "Explains pipeline plan as spec.")
+    @PostMapping("/explain/spec")
     @Permissions.BasicUser
-    public IResponse<Profile> explainAsCompiled(
+    public IResponse<PipelineSpec> explainAsSpec(
             @RequestBody @Valid PipelineTriggerForm form
     ) {
         authing.gitRepos().ensure(GitRepoAccess.VIEW, form.getGitRepoId());
-        return triggerService.compile(form);
+        return triggerService.explainAsSpec(form);
     }
 
     @Operation(description = "Explains pipeline plan as plan.")
@@ -122,6 +122,6 @@ public class PipelinePlanApi implements IBasicApi {
             @RequestBody @Valid PipelineTriggerForm form
     ) {
         authing.gitRepos().ensure(GitRepoAccess.VIEW, form.getGitRepoId());
-        return triggerService.plan(form);
+        return triggerService.explainAsPlan(form);
     }
 }

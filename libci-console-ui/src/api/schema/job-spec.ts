@@ -16,7 +16,7 @@ export type InheritPolicy = boolean | string[];
 
 export interface RuleChangesSpec {
   paths: string[];
-  compare_to?: string | null;
+  compareTo?: string | null;
 }
 
 export interface RuleExistsSpec {
@@ -57,8 +57,8 @@ export interface ArtifactsSpec {
   paths: string[];
   exclude: string[];
   reports: Partial<Record<ArtifactsSpecReportKind, unknown>>;
-  expire_in?: string | null;
-  expose_as?: string | null;
+  expireIn?: string | null;
+  exposeAs?: string | null;
 }
 
 export type PeriodDuration = string;
@@ -144,7 +144,7 @@ export declare namespace JobSpec {
 
   export interface AllowFailure {
     value?: boolean | null;
-    exit_codes: number[];
+    exitCodes: number[];
   }
 
   export interface CacheKey {
@@ -160,27 +160,27 @@ export declare namespace JobSpec {
     when: CacheWhen;
     policy: CachePolicy;
     paths: string[];
-    fallback_keys: string[];
+    fallbackKeys: string[];
   }
 
   export interface EnvKubernetes {
     agent?: string | null;
     namespace?: string | null;
-    flux_resource_path?: string | null;
+    fluxResourcePath?: string | null;
   }
 
   export interface Env {
     name: string;
     action: EnvAction;
-    deployment_tier?: string | null;
+    deploymentTier?: string | null;
     url?: string | null;
-    on_stop?: string | null;
-    auto_stop_in?: PeriodDuration | null;
+    onStop?: string | null;
+    autoStopIn?: PeriodDuration | null;
     kubernetes?: EnvKubernetes | null;
   }
 
   export interface Hooks {
-    pre_get_sources_script?: string[] | null;
+    preGetSourcesScript?: string[] | null;
   }
 
   export interface IdToken {
@@ -198,7 +198,7 @@ export declare namespace JobSpec {
 
   export interface Image {
     name?: string | null;
-    pull_policy?: ImagePullPolicy[] | null;
+    pullPolicy?: ImagePullPolicy[] | null;
     docker?: ImageDocker | null;
     kubernetes?: ImageKubernetes | null;
     entrypoint?: string[] | null;
@@ -219,7 +219,7 @@ export declare namespace JobSpec {
     name?: string | null;
     url?: string | null;
     filepath?: string | null;
-    link_type?: ReleaseAssetLinkType | null;
+    linkType?: ReleaseAssetLinkType | null;
   }
 
   export interface ReleaseAssets {
@@ -227,20 +227,20 @@ export declare namespace JobSpec {
   }
 
   export interface Release {
-    tag_name?: string | null;
-    tag_message?: string | null;
+    tagName?: string | null;
+    tagMessage?: string | null;
     name?: string | null;
     description?: string | null;
     ref?: string | null;
     milestones?: string[] | null;
-    released_at?: string | null;
+    releasedAt?: string | null;
     assets?: ReleaseAssets | null;
   }
 
   export interface Retry {
     max: number;
     when: RetryWhen[];
-    exit_codes: number[];
+    exitCodes: number[];
   }
 
   export interface SecretVaultEngine {
@@ -267,8 +267,8 @@ export declare namespace JobSpec {
 
   export interface Secret {
     vault?: SecretVault | null;
-    gcp_secret_manager?: SecretGcpSecretManager | null;
-    azure_key_vault?: SecretAzureKeyVault | null;
+    gcpSecretManager?: SecretGcpSecretManager | null;
+    azureKeyVault?: SecretAzureKeyVault | null;
     file?: boolean | null;
     token?: string | null;
   }
@@ -289,8 +289,8 @@ export declare namespace JobSpec {
   }
 
   export interface TriggerForward {
-    yaml_variables?: boolean | null;
-    pipeline_variables?: boolean | null;
+    yamlVariables?: boolean | null;
+    pipelineVariables?: boolean | null;
   }
 
   export interface TriggerInclude {
@@ -316,8 +316,8 @@ export declare namespace JobSpec {
   export interface Pages {
     enabled?: boolean | null;
     publish?: string | null;
-    path_prefix?: string | null;
-    expire_in?: PeriodDuration | null;
+    pathPrefix?: string | null;
+    expireIn?: PeriodDuration | null;
   }
 
   export interface Need {
@@ -335,7 +335,7 @@ export declare namespace JobSpec {
     changes: RuleChangesSpec;
     exists: RuleExistsSpec;
     when: When;
-    allow_failure: AllowFailure;
+    allowFailure: AllowFailure;
     needs?: Need[] | null;
     variables?: Record<string, JobRuleVariable> | null;
     interruptible?: boolean | null;

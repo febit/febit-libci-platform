@@ -5,9 +5,9 @@
  */
 package org.febit.libci.platform.workflow.contract.model;
 
-import org.febit.libci.runtime.plan.JobPlan;
-import org.febit.libci.runtime.plan.JobRelation;
-import org.febit.libci.runtime.plan.PipelinePlan;
+import org.febit.libci.engine.model.plan.JobPlan;
+import org.febit.libci.engine.model.plan.JobRelation;
+import org.febit.libci.engine.model.plan.PipelinePlan;
 
 import java.util.List;
 

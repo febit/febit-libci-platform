@@ -7,8 +7,8 @@ package org.febit.libci.platform.runner.coordinator.repository.dao;
 
 import org.junit.jupiter.api.Test;
 
-import org.febit.libci.core.spec.DefaultSpec;
-import org.febit.libci.core.spec.JobSpec;
+import org.febit.libci.engine.model.spec.DefaultSpec;
+import org.febit.libci.engine.model.spec.JobSpec;
 import org.febit.libci.platform.common.domain.stub.JobStub;
 import org.febit.libci.platform.jmodel.po.JobPlanPO;
 import org.febit.libci.platform.jmodel.po.PipelinePO;

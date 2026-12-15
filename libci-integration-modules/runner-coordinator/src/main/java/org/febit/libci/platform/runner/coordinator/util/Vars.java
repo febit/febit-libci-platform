@@ -5,35 +5,35 @@
  */
 package org.febit.libci.platform.runner.coordinator.util;
 
-import org.febit.libci.core.VarsHeap;
-import org.febit.libci.core.predefined.JobPredefined;
-import org.febit.libci.core.variable.VarDefinedPhase;
+import org.febit.libci.engine.predefined.JobPredefined;
+import org.febit.libci.engine.var.VarOrigin;
+import org.febit.libci.engine.var.VarsHeap;
 import org.febit.libci.platform.common.domain.job.JobVar;
 import org.febit.libci.platform.jmodel.po.JobPlanPO;
 import org.febit.libci.platform.jmodel.po.PipelinePO;
 
 import lombok.experimental.UtilityClass;
 
-import static org.febit.libci.core.predefined.LibciPredefined.LIBCI_JOB_IID;
-import static org.febit.libci.core.predefined.LibciPredefined.LIBCI_JOB_MATRIX_IID;
-import static org.febit.libci.core.predefined.LibciPredefined.LIBCI_JOB_MATRIX_TOTAL;
-import static org.febit.libci.core.predefined.LibciPredefined.LIBCI_JOB_SLUG;
-import static org.febit.libci.core.predefined.LibciPredefined.LIBCI_STAGE_IID;
-import static org.febit.libci.core.predefined.LibciPredefined.LIBCI_STAGE_SLUG;
-import static org.febit.libci.core.predefined.Predefined.CI_JOB_GROUP_NAME;
-import static org.febit.libci.core.predefined.Predefined.CI_JOB_ID;
-import static org.febit.libci.core.predefined.Predefined.CI_JOB_IMAGE;
-import static org.febit.libci.core.predefined.Predefined.CI_JOB_NAME;
-import static org.febit.libci.core.predefined.Predefined.CI_JOB_NAME_SLUG;
-import static org.febit.libci.core.predefined.Predefined.CI_JOB_STAGE;
-import static org.febit.libci.core.predefined.Predefined.CI_JOB_TIMEOUT;
-import static org.febit.libci.core.predefined.Predefined.CI_JOB_URL;
-import static org.febit.libci.core.predefined.Predefined.CI_NODE_INDEX;
-import static org.febit.libci.core.predefined.Predefined.CI_NODE_TOTAL;
-import static org.febit.libci.core.predefined.Predefined.CI_PIPELINE_CREATED_AT;
-import static org.febit.libci.core.predefined.Predefined.CI_PIPELINE_ID;
-import static org.febit.libci.core.predefined.Predefined.CI_PIPELINE_IID;
-import static org.febit.libci.core.predefined.Predefined.CI_PIPELINE_URL;
+import static org.febit.libci.engine.predefined.LibciPredefined.LIBCI_JOB_IID;
+import static org.febit.libci.engine.predefined.LibciPredefined.LIBCI_JOB_MATRIX_IID;
+import static org.febit.libci.engine.predefined.LibciPredefined.LIBCI_JOB_MATRIX_TOTAL;
+import static org.febit.libci.engine.predefined.LibciPredefined.LIBCI_JOB_SLUG;
+import static org.febit.libci.engine.predefined.LibciPredefined.LIBCI_STAGE_IID;
+import static org.febit.libci.engine.predefined.LibciPredefined.LIBCI_STAGE_SLUG;
+import static org.febit.libci.engine.predefined.Predefined.CI_JOB_GROUP_NAME;
+import static org.febit.libci.engine.predefined.Predefined.CI_JOB_ID;
+import static org.febit.libci.engine.predefined.Predefined.CI_JOB_IMAGE;
+import static org.febit.libci.engine.predefined.Predefined.CI_JOB_NAME;
+import static org.febit.libci.engine.predefined.Predefined.CI_JOB_NAME_SLUG;
+import static org.febit.libci.engine.predefined.Predefined.CI_JOB_STAGE;
+import static org.febit.libci.engine.predefined.Predefined.CI_JOB_TIMEOUT;
+import static org.febit.libci.engine.predefined.Predefined.CI_JOB_URL;
+import static org.febit.libci.engine.predefined.Predefined.CI_NODE_INDEX;
+import static org.febit.libci.engine.predefined.Predefined.CI_NODE_TOTAL;
+import static org.febit.libci.engine.predefined.Predefined.CI_PIPELINE_CREATED_AT;
+import static org.febit.libci.engine.predefined.Predefined.CI_PIPELINE_ID;
+import static org.febit.libci.engine.predefined.Predefined.CI_PIPELINE_IID;
+import static org.febit.libci.engine.predefined.Predefined.CI_PIPELINE_URL;
 
 @UtilityClass
 public class Vars {
@@ -67,7 +67,7 @@ public class Vars {
         CI_JOB_IMAGE.set(vars, spec.image().name());
         CI_JOB_TIMEOUT.set(vars, spec.timeout().getRaw());
         JobPredefined.deployment(vars, spec);
-        vars.setAsDirect(VarDefinedPhase.DEFINED_JOB, spec.variables());
+        vars.setAsDirect(VarOrigin.DEFINED_JOB, spec.variables());
     }
 
     private static String displayName(JobPlanPO job) {
