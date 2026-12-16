@@ -13,19 +13,10 @@ import org.febit.libci.platform.jmodel.po.JobPO;
 import org.febit.libci.platform.jmodel.record.JobRecord;
 import org.febit.libci.platform.jmodel.table.TJob;
 
-import java.util.List;
-
 @Repository
 public class JobDao extends BaseReadWriteDao<TJob, JobPO, Long, JobRecord> {
 
     public JobDao(Configuration conf) {
         super(conf);
-    }
-
-    public List<JobPO> listByIds(List<Long> ids) {
-        if (ids.isEmpty()) {
-            return List.of();
-        }
-        return listBy(T.ID.in(ids));
     }
 }

@@ -15,8 +15,6 @@ import org.jspecify.annotations.Nullable;
 
 import java.time.Instant;
 
-import static org.febit.lang.util.Defaults.nvl;
-
 @lombok.Builder(
         toBuilder = true,
         builderClassName = "Builder"
@@ -24,7 +22,7 @@ import static org.febit.lang.util.Defaults.nvl;
 @JsonInclude(JsonInclude.Include.NON_NULL)
 public record StageState(
         StageStatus status,
-        @lombok.With StageFate fate,
+        StageFate fate,
         Instant initiatedAt,
         @Nullable Instant startedAt,
         @Nullable Instant completedAt
@@ -35,22 +33,6 @@ public record StageState(
                 .status(StageStatus.WAITING)
                 .initiatedAt(Instant.now())
                 .fate(StageFate.FINE)
-                .build();
-    }
-
-    public StageState combineFate(StageFate newFate) {
-        if (fate.weight() >= newFate.weight()) {
-            return this;
-        }
-        return withFate(newFate);
-    }
-
-    public StageState withStatus(StageStatus newStatus) {
-        var now = Instant.now();
-        return toBuilder()
-                .status(newStatus)
-                .startedAt(nvl(startedAt, now))
-                .completedAt(newStatus.isTerminal() ? now : completedAt)
                 .build();
     }
 

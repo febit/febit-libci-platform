@@ -16,6 +16,7 @@ import org.mockito.Mock;
 import org.mockito.junit.jupiter.MockitoExtension;
 
 import org.febit.libci.platform.common.domain.stub.PipelineStub;
+import org.febit.libci.platform.workflow.component.etcd.EtcdFactory;
 
 import java.util.concurrent.CompletableFuture;
 

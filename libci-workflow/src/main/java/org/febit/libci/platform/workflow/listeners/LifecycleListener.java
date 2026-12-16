@@ -17,7 +17,7 @@ import org.febit.libci.platform.workflow.contract.cdc.event.JobStateRemovedEvent
 import org.febit.libci.platform.workflow.contract.cdc.event.PipelineStateChangedEvent;
 import org.febit.libci.platform.workflow.contract.cdc.event.RunnerHeartbeatLostEvent;
 import org.febit.libci.platform.workflow.contract.cdc.event.StageStateChangedEvent;
-import org.febit.libci.platform.workflow.lifecycle.LifecycleAdvanceHelper;
+import org.febit.libci.platform.workflow.lifecycle.LifecycleSupport;
 import org.febit.libci.platform.workflow.lifecycle.PipelineLifecycle;
 import org.febit.libci.platform.workflow.lifecycle.StageLifecycle;
 import org.febit.libci.platform.workflow.support.CdcMessages;
@@ -35,7 +35,7 @@ public class LifecycleListener {
     private final PipelineLifecycle pipelineLifecycle;
     private final StageLifecycle stageLifecycle;
 
-    private final LifecycleAdvanceHelper advanceHelper;
+    private final LifecycleSupport support;
 
     private static <E> void emit(Consumer<E> consumer, @Nullable E event) {
         if (event == null) {
@@ -80,7 +80,7 @@ public class LifecycleListener {
         var stub = PipelineStub.of(event.stage());
         log.debug("[Workflow] Pipeline advance requested pipeline={} stage={} stageStatus={}",
                 stub, event.stage(), event.state().status());
-        advanceHelper.debounce(stub, pipelineLifecycle::advance);
+        support.debounce(stub, pipelineLifecycle::advance);
     }
 
     @VisibleForTesting
@@ -97,6 +97,6 @@ public class LifecycleListener {
         var stub = event.job().stage();
         log.debug("[Workflow] Stage advance requested stage={} job={} jobStatus={}",
                 stub, event.job(), event.state().status());
-        advanceHelper.debounce(stub, stageLifecycle::advance);
+        support.debounce(stub, stageLifecycle::advance);
     }
 }

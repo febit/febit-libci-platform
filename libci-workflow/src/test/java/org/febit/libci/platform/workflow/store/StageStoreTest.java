@@ -17,6 +17,8 @@ import org.mockito.Mock;
 import org.mockito.junit.jupiter.MockitoExtension;
 
 import org.febit.libci.platform.common.domain.stub.StageStub;
+import org.febit.libci.platform.workflow.component.etcd.EtcdFactory;
+import org.febit.libci.platform.workflow.component.etcd.RuntimeStateUnreadableException;
 import org.febit.libci.platform.workflow.contract.state.StageState;
 
 import java.util.Optional;
@@ -45,8 +47,7 @@ class StageStoreTest {
 
     @BeforeEach
     void setUp() {
-        doReturn(accessor).when(factory).accessor(StageStore.CODEC);
-        doReturn(kv).when(factory).kv();
+        doReturn(accessor).when(factory).accessor(StoreCodecs.STAGE);
         store = new StageStore(factory);
     }
 
@@ -58,6 +59,8 @@ class StageStoreTest {
     @Test
     void returnsNullWhenAbsent() {
         when(accessor.get(STUB)).thenReturn(Optional.empty());
+        when(accessor.codec()).thenReturn(StoreCodecs.STAGE);
+        when(accessor.kv()).thenReturn(kv);
         var resp = getResponse(0);
         when(kv.get(any(ByteSequence.class), any(GetOption.class)))
                 .thenReturn(CompletableFuture.completedFuture(resp));
@@ -68,6 +71,8 @@ class StageStoreTest {
     @Test
     void reportsUnreadableWhenPresentButUndecodable() {
         when(accessor.get(STUB)).thenReturn(Optional.empty());
+        when(accessor.codec()).thenReturn(StoreCodecs.STAGE);
+        when(accessor.kv()).thenReturn(kv);
         var resp = getResponse(1);
         when(kv.get(any(ByteSequence.class), any(GetOption.class)))
                 .thenReturn(CompletableFuture.completedFuture(resp));

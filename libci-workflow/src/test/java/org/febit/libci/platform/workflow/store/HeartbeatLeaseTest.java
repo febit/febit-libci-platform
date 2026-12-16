@@ -18,6 +18,7 @@ import org.mockito.Mock;
 import org.mockito.junit.jupiter.MockitoExtension;
 
 import org.febit.libci.platform.common.domain.stub.JobStub;
+import org.febit.libci.platform.workflow.component.etcd.HeartbeatLease;
 import org.febit.libci.platform.workflow.contract.state.HeartbeatShared;
 
 import java.time.Duration;

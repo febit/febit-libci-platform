@@ -63,10 +63,10 @@ public class PipelineApi implements IBasicApi {
     public IResponse<PipelineStateVO> state(
             @PathVariable Long id
     ) {
-        var record = pipelineStore.find(PipelineStub.of(id));
-        var state = record == null
+        var stateRecord = pipelineStore.find(PipelineStub.of(id));
+        var state = stateRecord == null
                 ? null
-                : PipelineStateVO.of(record.key(), record.value(), record.revision());
+                : PipelineStateVO.of(stateRecord.key(), stateRecord.value(), stateRecord.revision());
         Errors.NOT_FOUND.whenNull(state, "Pipeline state not found: {0}", id);
         assert state != null;
         return ok(state);
@@ -186,10 +186,10 @@ public class PipelineApi implements IBasicApi {
         var stub = PipelineStub.of(id);
         log.debug("[Workflow] Pipeline cancel received pipeline={}", stub);
         var result = pipelineLifecycle.cancel(stub);
-        if (result.isFailed()) {
-            log.warn("[Workflow] Failed to cancel pipeline: pipeline={} response={}", stub, result);
+        if (!result.isOk()) {
+            log.warn("[Workflow] Failed to cancel pipeline: pipeline={} result={}", stub, result);
         }
-        return result;
+        return result.toResponse();
     }
 
     @Permissions.Internal
@@ -216,9 +216,9 @@ public class PipelineApi implements IBasicApi {
         var stub = PipelineStub.of(id);
         log.debug("[Workflow] Pipeline advance received pipeline={}", stub);
         var result = pipelineLifecycle.advance(stub);
-        if (result.isFailed()) {
-            log.warn("[Workflow] Failed to advance pipeline: pipeline={} response={}", stub, result);
+        if (!result.isOk()) {
+            log.warn("[Workflow] Failed to advance pipeline: pipeline={} result={}", stub, result);
         }
-        return result.cleanData();
+        return result.toVoidResponse();
     }
 }

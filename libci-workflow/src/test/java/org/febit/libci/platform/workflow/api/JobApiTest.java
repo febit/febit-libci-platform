@@ -5,11 +5,11 @@
  */
 package org.febit.libci.platform.workflow.api;
 
+import io.micrometer.core.instrument.simple.SimpleMeterRegistry;
 import org.febit.lang.protocol.BusinessException;
-import org.febit.lang.protocol.IResponse;
+import org.junit.jupiter.api.BeforeEach;
 import org.junit.jupiter.api.Test;
 import org.junit.jupiter.api.extension.ExtendWith;
-import org.mockito.InjectMocks;
 import org.mockito.Mock;
 import org.mockito.junit.jupiter.MockitoExtension;
 
@@ -18,12 +18,14 @@ import org.febit.libci.platform.common.domain.stub.JobAttemptStub;
 import org.febit.libci.platform.common.domain.stub.JobStub;
 import org.febit.libci.platform.common.domain.stub.RunnerStub;
 import org.febit.libci.platform.workflow.LifecycleErrors;
+import org.febit.libci.platform.workflow.LifecycleResult;
+import org.febit.libci.platform.workflow.component.etcd.HeartbeatLease;
 import org.febit.libci.platform.workflow.contract.model.JobClaimResult;
 import org.febit.libci.platform.workflow.contract.model.JobReport;
 import org.febit.libci.platform.workflow.contract.model.ScheduledJobPage;
 import org.febit.libci.platform.workflow.lifecycle.JobLifecycle;
+import org.febit.libci.platform.workflow.lifecycle.LifecycleMetrics;
 import org.febit.libci.platform.workflow.lifecycle.PipelineLifecycle;
-import org.febit.libci.platform.workflow.store.HeartbeatLease;
 import org.febit.libci.platform.workflow.store.JobStore;
 import org.febit.libci.platform.workflow.store.ScheduledJobScanner;
 import org.febit.libci.platform.workflow.support.JobAttemptCache;
@@ -54,8 +56,14 @@ class JobApiTest {
     @Mock
     private ScheduledJobScanner scheduledJobScanner;
 
-    @InjectMocks
+    private final SimpleMeterRegistry registry = new SimpleMeterRegistry();
     private JobApi api;
+
+    @BeforeEach
+    void setUp() {
+        api = new JobApi(jobLifecycle, pipelineLifecycle, jobStore, scheduledJobScanner,
+                cache, new LifecycleMetrics(registry));
+    }
 
     private static JobAttemptStub stub() {
         return new JobAttemptStub(10L, 1, 2, 1);
@@ -90,7 +98,7 @@ class JobApiTest {
                 .status(JobAttemptStatus.SUCCESS)
                 .completedAt(Instant.now())
                 .build();
-        when(jobLifecycle.complete(report)).thenReturn(IResponse.ok());
+        when(jobLifecycle.complete(report)).thenReturn(LifecycleResult.ok());
 
         var result = api.report(report);
 
@@ -111,22 +119,27 @@ class JobApiTest {
     @Test
     void cancelReturnsOkWhenLifecycleSucceeds() {
         var stub = givenStub();
-        when(jobLifecycle.cancel(stub, "reason")).thenReturn(IResponse.ok());
+        when(jobLifecycle.cancel(stub, "reason")).thenReturn(LifecycleResult.ok());
+        var before = canceledManualCount();
 
         var result = api.cancel(JOB_ID, ATTEMPT, "reason");
 
         assertTrue(result.isSuccess());
+        assertEquals(before + 1, canceledManualCount());
     }
 
     @Test
     void cancelReturnsFailedResultWhenLifecycleFails() {
         var stub = givenStub();
-        when(jobLifecycle.cancel(stub, "reason")).thenReturn(IResponse.failed("CANCEL_FAILED", "nope"));
+        when(jobLifecycle.cancel(stub, "reason")).thenReturn(LifecycleResult.failed(
+                LifecycleErrors.LIFECYCLE_JOB_CANCEL_INTERNAL_ERROR, "nope"));
+        var before = canceledManualCount();
 
         var result = api.cancel(JOB_ID, ATTEMPT, "reason");
 
         assertTrue(result.isFailed());
-        assertEquals("CANCEL_FAILED", result.getCode());
+        assertEquals("LIFECYCLE_JOB_CANCEL_INTERNAL_ERROR", result.getCode());
+        assertEquals(before, canceledManualCount());
     }
 
     @Test
@@ -144,31 +157,51 @@ class JobApiTest {
         var attempted = new JobAttemptStub(10L, 1, 2, 2);
         givenStub();
         when(pipelineLifecycle.retry(job().pipeline(), List.of(job())))
-                .thenReturn(IResponse.ok(List.of(attempted)));
+                .thenReturn(LifecycleResult.ok(List.of(attempted)));
+        var manualBefore = manualRetriedCount();
+        var pipelineBefore = retriedCount();
 
         var result = api.retry(JOB_ID, ATTEMPT);
 
         assertTrue(result.isSuccess());
         assertEquals(attempted, result.getData());
+        assertEquals(manualBefore + 1, manualRetriedCount());
+        assertEquals(pipelineBefore + 1, retriedCount());
+    }
+
+    @Test
+    void retryFailedDoesNotCount() {
+        givenStub();
+        when(pipelineLifecycle.retry(job().pipeline(), List.of(job())))
+                .thenReturn(LifecycleResult.failed(
+                        LifecycleErrors.LIFECYCLE_JOB_CAS_FAILED, "nope"));
+        var manualBefore = manualRetriedCount();
+        var pipelineBefore = retriedCount();
+
+        api.retry(JOB_ID, ATTEMPT);
+
+        assertEquals(manualBefore, manualRetriedCount());
+        assertEquals(pipelineBefore, retriedCount());
     }
 
     @Test
     void retryReturnsFailedResultWhenLifecycleFails() {
         givenStub();
         when(pipelineLifecycle.retry(job().pipeline(), List.of(job())))
-                .thenReturn(IResponse.failed("RETRY_FAILED", "nope"));
+                .thenReturn(LifecycleResult.failed(
+                        LifecycleErrors.LIFECYCLE_JOB_CAS_FAILED, "nope"));
 
         var result = api.retry(JOB_ID, ATTEMPT);
 
         assertTrue(result.isFailed());
-        assertEquals("RETRY_FAILED", result.getCode());
+        assertEquals("LIFECYCLE_JOB_CAS_FAILED", result.getCode());
     }
 
     @Test
     void retryReturnsOkWithNullDataWhenLifecycleReturnsNullData() {
         givenStub();
         when(pipelineLifecycle.retry(job().pipeline(), List.of(job())))
-                .thenReturn(IResponse.ok((List<JobAttemptStub>) null));
+                .thenReturn(LifecycleResult.ok((List<JobAttemptStub>) null));
 
         var result = api.retry(JOB_ID, ATTEMPT);
 
@@ -190,9 +223,9 @@ class JobApiTest {
     @Test
     void manualConfirmReturnsLifecycleFailure() {
         var stub = givenStub();
-        when(jobLifecycle.confirmManual(stub)).thenReturn(
-                IResponse.failed(422, "LIFECYCLE_JOB_DISALLOWED_BY_STATE", "Operation not allowed in the job's current state: SCHEDULED")
-        );
+        when(jobLifecycle.confirmManual(stub)).thenReturn(LifecycleResult.failed(
+                LifecycleErrors.LIFECYCLE_JOB_DISALLOWED_BY_STATE,
+                "Operation not allowed in the job's current state: SCHEDULED"));
 
         var result = api.manualConfirm(JOB_ID, ATTEMPT);
 
@@ -201,16 +234,30 @@ class JobApiTest {
     }
 
     @Test
+    void manualCancelCountsCanceledManual() {
+        var stub = givenStub();
+        when(jobLifecycle.cancel(stub, "canceled by manual api")).thenReturn(LifecycleResult.ok());
+        var before = canceledManualCount();
+
+        var result = api.manualCancel(JOB_ID, ATTEMPT);
+
+        assertTrue(result.isSuccess());
+        assertEquals(before + 1, canceledManualCount());
+    }
+
+    @Test
     void manualCancelReturnsLifecycleFailure() {
         var stub = givenStub();
-        when(jobLifecycle.cancel(stub, "canceled by manual api")).thenReturn(
-                IResponse.failed(422, "LIFECYCLE_JOB_DISALLOWED_BY_STATE", "Operation not allowed in the job's current state: SUCCESS")
-        );
+        when(jobLifecycle.cancel(stub, "canceled by manual api")).thenReturn(LifecycleResult.failed(
+                LifecycleErrors.LIFECYCLE_JOB_DISALLOWED_BY_STATE,
+                "Operation not allowed in the job's current state: SUCCESS"));
+        var before = canceledManualCount();
 
         var result = api.manualCancel(JOB_ID, ATTEMPT);
 
         assertEquals(422, result.getStatus());
         assertEquals("LIFECYCLE_JOB_DISALLOWED_BY_STATE", result.getCode());
+        assertEquals(before, canceledManualCount());
     }
 
     @Test
@@ -233,5 +280,22 @@ class JobApiTest {
         assertEquals(503, result.getStatus());
         assertEquals("LIFECYCLE_JOB_SCAN_FAILED", result.getCode());
         assertEquals("Failed to scan scheduled jobs", result.getMessage());
+    }
+
+    private double counter(String name) {
+        var found = registry.find(name).counter();
+        return found == null ? 0.0 : found.count();
+    }
+
+    private double canceledManualCount() {
+        return counter("lifecycle.job.canceled.manual");
+    }
+
+    private double manualRetriedCount() {
+        return counter("lifecycle.job.retry.manual");
+    }
+
+    private double retriedCount() {
+        return counter("lifecycle.pipeline.retry");
     }
 }

@@ -13,18 +13,14 @@ import io.etcd.jetcd.options.GetOption;
 import org.febit.boot.util.Errors;
 import org.febit.common.etcd.store.EtcdPagingScanner;
 import org.febit.common.etcd.store.KVRecord;
-import org.febit.common.etcd.store.codec.GenericKVCodec;
 import org.febit.common.etcd.store.codec.KVCodec;
 import org.springframework.stereotype.Component;
 
-import org.febit.libci.platform.common.domain.stub.JobStub;
 import org.febit.libci.platform.common.domain.stub.PipelineStub;
-import org.febit.libci.platform.common.domain.stub.StageStub;
+import org.febit.libci.platform.workflow.component.etcd.EtcdFactory;
+import org.febit.libci.platform.workflow.component.etcd.RuntimeStateUnreadableException;
 import org.febit.libci.platform.workflow.contract.model.PipelinePage;
 import org.febit.libci.platform.workflow.contract.model.PipelineStateVO;
-import org.febit.libci.platform.workflow.contract.state.JobState;
-import org.febit.libci.platform.workflow.contract.state.PipelineState;
-import org.febit.libci.platform.workflow.contract.state.StageState;
 import org.febit.libci.platform.workflow.contract.store.Keys;
 import org.febit.libci.platform.workflow.model.state.JobStateRecord;
 import org.febit.libci.platform.workflow.model.state.PipelineStateRecord;
@@ -61,7 +57,7 @@ public class HoldoutStore {
     }
 
     public PipelinePage page(@Nullable String after, int pageSize) {
-        var size = Math.max(1, Math.min(pageSize, ScheduledJobScanner.MAX_PAGE_SIZE));
+        var size = Math.clamp(pageSize, 1, ScheduledJobScanner.MAX_PAGE_SIZE);
         var pipelinesPrefix = Keys.PathParts.HOLDOUT_PIPELINES;
         var fromKey = (after == null || after.isBlank())
                 ? pipelinesPrefix
@@ -75,15 +71,14 @@ public class HoldoutStore {
         var items = new ArrayList<PipelineStateVO>(size);
         String lastKey = null;
         while (items.size() < size && scanner.hasNext()) {
-            var kv = scanner.next();
-            var record = Decoding.pipeline(kv);
-            if (record != null) {
-                items.add(PipelineStateVO.of(record.key(), record.value(), record.revision()));
-                lastKey = kv.getKey().toString(StandardCharsets.UTF_8);
+            var entry = scanner.next();
+            var state = Decoding.pipeline(entry);
+            if (state != null) {
+                items.add(PipelineStateVO.of(state.key(), state.value(), state.revision()));
+                lastKey = entry.getKey().toString(StandardCharsets.UTF_8);
             }
         }
-        var hasMore = lastKey != null && items.size() >= size;
-        var nextAfter = hasMore ? lastKey : null;
+        var nextAfter = lastKey != null && items.size() >= size ? lastKey : null;
         return new PipelinePage(items, nextAfter);
     }
 
@@ -144,11 +139,11 @@ public class HoldoutStore {
     private <T> List<T> decodeAll(String prefix, Function<KeyValue, T> decoder, String what) {
         var kvs = scanPrefix(prefix);
         var result = new ArrayList<T>(kvs.size());
-        for (var kv : kvs) {
-            var decoded = decoder.apply(kv);
+        for (var entry : kvs) {
+            var decoded = decoder.apply(entry);
             if (decoded == null) {
-                throw new RuntimeStateUnreadableException(
-                        what + " is present but undecodable: " + kv.getKey().toString(StandardCharsets.UTF_8), null);
+                throw RuntimeStateUnreadableException.presentButUndecodable(
+                        what, entry.getKey().toString(StandardCharsets.UTF_8));
             }
             result.add(decoded);
         }
@@ -227,13 +222,6 @@ public class HoldoutStore {
     @UtilityClass
     static class Decoding {
 
-        private static final KVCodec<PipelineStub, PipelineState> CODEC_PIPELINE
-                = GenericKVCodec.ofJsonified(Keys.Schemas.HOLDOUT_PIPELINE, PipelineState.class);
-        private static final KVCodec<JobStub, JobState> CODEC_JOB
-                = GenericKVCodec.ofJsonified(Keys.Schemas.HOLDOUT_JOB, JobState.class);
-        private static final KVCodec<StageStub, StageState> CODEC_STAGE
-                = GenericKVCodec.ofJsonified(Keys.Schemas.HOLDOUT_STAGE, StageState.class);
-
         @Nullable
         private static <K, V, R extends KVRecord<K, V>> R decode(
                 KVCodec<K, V> codec, @Nullable KeyValue kv,
@@ -245,17 +233,17 @@ public class HoldoutStore {
 
         @Nullable
         static PipelineStateRecord pipeline(@Nullable KeyValue kv) {
-            return decode(CODEC_PIPELINE, kv, PipelineStateRecord::of);
+            return decode(StoreCodecs.HOLDOUT_PIPELINE, kv, PipelineStateRecord::of);
         }
 
         @Nullable
         static JobStateRecord job(@Nullable KeyValue kv) {
-            return decode(CODEC_JOB, kv, JobStateRecord::of);
+            return decode(StoreCodecs.HOLDOUT_JOB, kv, JobStateRecord::of);
         }
 
         @Nullable
         static StageStateRecord stage(@Nullable KeyValue kv) {
-            return decode(CODEC_STAGE, kv, StageStateRecord::of);
+            return decode(StoreCodecs.HOLDOUT_STAGE, kv, StageStateRecord::of);
         }
     }
 }

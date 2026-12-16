@@ -5,7 +5,6 @@
  */
 package org.febit.libci.platform.workflow.guard;
 
-import org.febit.lang.protocol.IResponse;
 import org.junit.jupiter.api.Nested;
 import org.junit.jupiter.api.Test;
 import org.junit.jupiter.api.extension.ExtendWith;
@@ -23,6 +22,7 @@ import org.febit.libci.platform.common.domain.stub.RunnerStub;
 import org.febit.libci.platform.common.domain.stub.StageStub;
 import org.febit.libci.platform.jmodel.po.JobAttemptPO;
 import org.febit.libci.platform.workflow.LifecycleErrors;
+import org.febit.libci.platform.workflow.LifecycleResult;
 import org.febit.libci.platform.workflow.contract.model.JobReport;
 import org.febit.libci.platform.workflow.contract.state.JobState;
 import org.febit.libci.platform.workflow.contract.state.PipelineState;
@@ -45,7 +45,6 @@ import static org.junit.jupiter.api.Assertions.assertTrue;
 import static org.mockito.ArgumentMatchers.any;
 import static org.mockito.ArgumentMatchers.anyLong;
 import static org.mockito.Mockito.doReturn;
-import static org.mockito.Mockito.mock;
 import static org.mockito.Mockito.never;
 import static org.mockito.Mockito.verify;
 import static org.mockito.Mockito.when;
@@ -69,22 +68,18 @@ class StuckRecoveryActionsTest {
     @InjectMocks
     private StuckRecoveryActions actions;
 
-    private static IResponse<?> response(boolean success) {
-        var r = mock(IResponse.class);
-        when(r.isSuccess()).thenReturn(success);
-        return r;
+    private static LifecycleResult<Object> response(boolean success) {
+        return success
+                ? LifecycleResult.ok()
+                : LifecycleResult.failed(LifecycleErrors.LIFECYCLE_JOB_CANCEL_INTERNAL_ERROR, "failed");
     }
 
-    private static IResponse<?> casConflictResponse() {
-        var r = response(false);
-        when(r.isFailedWithStatus(LifecycleErrors.LIFECYCLE_JOB_CAS_FAILED.getStatus())).thenReturn(true);
-        return r;
+    private static LifecycleResult<Object> casConflictResponse() {
+        return LifecycleResult.failed(LifecycleErrors.LIFECYCLE_JOB_CAS_FAILED, "conflict");
     }
 
-    private static IResponse<?> pipelineCasConflictResponse() {
-        var r = response(false);
-        when(r.isFailedWithStatus(LifecycleErrors.LIFECYCLE_PIPELINE_CAS_FAILED.getStatus())).thenReturn(true);
-        return r;
+    private static LifecycleResult<Object> pipelineCasConflictResponse() {
+        return LifecycleResult.failed(LifecycleErrors.LIFECYCLE_PIPELINE_CAS_FAILED, "conflict");
     }
 
     private static JobStateRecord jobRecord(JobAttemptStatus status) {
@@ -344,7 +339,7 @@ class StuckRecoveryActionsTest {
 
             var result = actions.tryAdvance(state.key(), state);
 
-            assertTrue(result.isSuccess());
+            assertTrue(result.isOk());
             verify(pipelineLifecycle, never()).advance(any());
         }
 
@@ -353,6 +348,7 @@ class StuckRecoveryActionsTest {
             var state = pipelineRecord(PipelineStatus.RUNNING);
             var jobs = List.of(jobRecord(JobAttemptStatus.FAILED));
             when(jobStore.listIn(any(StageStub.class))).thenReturn(jobs);
+            doReturn(LifecycleResult.ok()).when(pipelineLifecycle).advance(any());
 
             actions.tryAdvance(state.key(), state);
 

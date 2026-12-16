@@ -20,11 +20,11 @@ public record JobsEvaluation(
         int total,
         int terminal,
         int created,
+        int skipped,
         boolean allFinalTerminal,
         boolean hasCriticalFailure,
         boolean hasCanceled,
-        boolean hasCanceling,
-        boolean hasSkipped
+        boolean hasCanceling
 ) {
 
     public static JobsEvaluation evaluate(List<JobStateRecord> jobs) {
@@ -34,7 +34,7 @@ public record JobsEvaluation(
         var hasCriticalFailure = false;
         var hasCanceled = false;
         var hasCanceling = false;
-        var hasSkipped = false;
+        var skipped = 0;
         var hasRetryingFailure = false;
 
         for (var job : jobs) {
@@ -54,7 +54,7 @@ public record JobsEvaluation(
                     }
                 }
                 case CANCELED -> hasCanceled = true;
-                case SKIPPED -> hasSkipped = true;
+                case SKIPPED -> skipped++;
                 case CANCELING -> hasCanceling = true;
                 case MANUAL, PENDING, PREPARING, SCHEDULED, RUNNING, DELAYED -> {
                 }
@@ -64,11 +64,11 @@ public record JobsEvaluation(
                 .total(total)
                 .terminal(terminal)
                 .created(created)
+                .skipped(skipped)
                 .allFinalTerminal(terminal == total && !hasRetryingFailure)
                 .hasCriticalFailure(hasCriticalFailure)
                 .hasCanceled(hasCanceled)
                 .hasCanceling(hasCanceling)
-                .hasSkipped(hasSkipped)
                 .build();
     }
 
@@ -88,12 +88,17 @@ public record JobsEvaluation(
         return total - terminal;
     }
 
+    public boolean hasSkipped() {
+        return skipped > 0;
+    }
+
+    public boolean allSkipped() {
+        return total > 0 && skipped == total;
+    }
+
     public StageFate toFate() {
-        if (hasCriticalFailure) {
-            return StageFate.FAIL;
-        }
-        if (hasCanceled) {
-            // GitLab semantics: a canceled job fails on_success downstream but still allows always / on_failure.
+        // GitLab semantics: a canceled job fails on_success downstream but still allows always / on_failure.
+        if (hasCriticalFailure || hasCanceled) {
             return StageFate.FAIL;
         }
         return StageFate.FINE;

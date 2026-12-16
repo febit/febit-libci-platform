@@ -12,7 +12,7 @@ import org.mockito.Mock;
 import org.mockito.junit.jupiter.MockitoExtension;
 
 import org.febit.libci.platform.common.domain.stub.RunnerStub;
-import org.febit.libci.platform.workflow.store.HeartbeatLease;
+import org.febit.libci.platform.workflow.component.etcd.HeartbeatLease;
 import org.febit.libci.platform.workflow.store.RunnerStore;
 
 import static org.junit.jupiter.api.Assertions.assertTrue;

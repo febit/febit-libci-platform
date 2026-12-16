@@ -5,6 +5,7 @@
  */
 package org.febit.libci.platform.workflow.lifecycle;
 
+import org.junit.jupiter.api.Test;
 import org.tabletest.junit.TableTest;
 
 import org.febit.libci.platform.common.domain.job.JobAttemptStatus;
@@ -87,5 +88,12 @@ class JobsEvaluationTest {
         if (expectFate != null) {
             assertThat(e.toFate()).as("fate").isEqualTo(expectFate);
         }
+    }
+
+    @Test
+    void allSkippedRequiresEveryJobSkipped() {
+        assertThat(JobsEvaluation.evaluate(List.of()).allSkipped()).isFalse();
+        assertThat(JobsEvaluation.evaluate(parseJobs("SKIPPED,SKIPPED", false)).allSkipped()).isTrue();
+        assertThat(JobsEvaluation.evaluate(parseJobs("SKIPPED,SUCCESS", false)).allSkipped()).isFalse();
     }
 }

@@ -21,12 +21,12 @@ import org.febit.lang.util.Maps;
 import org.springframework.stereotype.Component;
 
 import org.febit.libci.platform.common.domain.stub.PipelineStub;
+import org.febit.libci.platform.workflow.component.etcd.EtcdFactory;
+import org.febit.libci.platform.workflow.component.etcd.RuntimeStateUnreadableException;
 import org.febit.libci.platform.workflow.contract.store.Keys;
 import org.febit.libci.platform.workflow.model.state.PipelineStateRecord;
-import org.febit.libci.platform.workflow.store.EtcdFactory;
 import org.febit.libci.platform.workflow.store.HoldoutStore;
 import org.febit.libci.platform.workflow.store.PipelineStore;
-import org.febit.libci.platform.workflow.store.RuntimeStateUnreadableException;
 
 import lombok.extern.slf4j.Slf4j;
 import org.jspecify.annotations.Nullable;
@@ -73,15 +73,15 @@ public class CleanupEtcdSupport {
     }
 
     private static @Nullable PipelineStateRecord decodeOrSkip(KeyValue kv) {
-        var record = PipelineStore.decodeOrNull(kv);
-        if (record == null) {
+        var state = PipelineStore.decodeOrNull(kv);
+        if (state == null) {
             log.warn("[Cleanup] Skip undecodable pipeline runtime state key={}", utf8(kv.getKey()));
         }
-        return record;
+        return state;
     }
 
     public boolean casBatchDelete(PipelineStub stub, long expectedModRevision) {
-        var pipelineKey = PipelineStore.CODEC.key().encode(stub);
+        var pipelineKey = PipelineStore.keyOf(stub);
 
         var txn = kv.txn()
                 .If(new Cmp(pipelineKey, Cmp.Op.EQUAL, CmpTarget.modRevision(expectedModRevision)))
@@ -101,7 +101,7 @@ public class CleanupEtcdSupport {
     }
 
     public boolean copyToHoldout(PipelineStub stub, long expectedModRevision) {
-        var pipelineKey = PipelineStore.CODEC.key().encode(stub);
+        var pipelineKey = PipelineStore.keyOf(stub);
 
         var running = collectRunningKvs(stub);
         if (running == null) {
@@ -144,7 +144,7 @@ public class CleanupEtcdSupport {
     }
 
     public OptionalLong revisionOf(PipelineStub stub) {
-        var key = PipelineStore.CODEC.key().encode(stub);
+        var key = PipelineStore.keyOf(stub);
         try {
             var resp = kv.get(key, GetOption.DEFAULT).get();
             if (resp.getCount() == 0) {
@@ -209,7 +209,7 @@ public class CleanupEtcdSupport {
     }
 
     private @Nullable RunningKvs collectRunningKvs(PipelineStub stub) {
-        var pipelineKey = PipelineStore.CODEC.key().encode(stub);
+        var pipelineKey = PipelineStore.keyOf(stub);
 
         KeyValue pipelineKv = null;
         try {

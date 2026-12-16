@@ -23,6 +23,7 @@ import org.febit.libci.platform.workflow.contract.state.JobState;
 import org.febit.libci.platform.workflow.contract.state.PipelineState;
 import org.febit.libci.platform.workflow.contract.state.StageState;
 import org.febit.libci.platform.workflow.store.JobStore;
+import org.febit.libci.platform.workflow.store.LifecycleStateStore;
 import org.febit.libci.platform.workflow.store.PipelineStore;
 import org.febit.libci.platform.workflow.store.StageStore;
 
@@ -44,6 +45,7 @@ class PipelineLifecycleAdvanceEdgeTest {
     static final AtomicLong pidGen = new AtomicLong(3000);
     static LifecycleHarness harness;
     static PipelineLifecycle pipelineLifecycle;
+    static LifecycleStateStore stateStore;
     static PipelineStore pipelineStore;
     static StageStore stageStore;
     static JobStore jobStore;
@@ -53,6 +55,7 @@ class PipelineLifecycleAdvanceEdgeTest {
         var client = Client.builder().endpoints(cluster.clientEndpoints()).build();
         harness = LifecycleHarness.wire(client);
         pipelineLifecycle = harness.pipelineLifecycle;
+        stateStore = harness.lifecycleStateStore;
         pipelineStore = harness.pipelineStore;
         stageStore = harness.stageStore;
         jobStore = harness.jobStore;
@@ -86,12 +89,12 @@ class PipelineLifecycleAdvanceEdgeTest {
     }
 
     private static void seedPipeline(PipelineStub pipe, PipelineStatus status, int stageIid, int stageCount) {
-        pipelineStore.putIfAbsent(pipe, PipelineState.builder()
+        stateStore.commit(stateStore.buildChange(pipe, PipelineState.builder()
                 .status(status)
                 .stageIid(stageIid)
                 .stageCount(stageCount)
                 .initiatedAt(Instant.now())
-                .build());
+                .build(), 0));
     }
 
     @Test
@@ -101,7 +104,7 @@ class PipelineLifecycleAdvanceEdgeTest {
 
         var r = pipelineLifecycle.advance(pipe);
 
-        assertEquals(409, r.getStatus());
+        assertEquals(409, r.toResponse().getStatus());
         assertEquals(PipelineStatus.CREATED, pipelineStore.find(pipe).value().status());
     }
 
@@ -112,7 +115,7 @@ class PipelineLifecycleAdvanceEdgeTest {
 
         var r = pipelineLifecycle.advance(pipe);
 
-        assertTrue(r.isSuccess());
+        assertTrue(r.isOk());
         assertEquals(PipelineStatus.SUCCESS, pipelineStore.find(pipe).value().status());
     }
 
@@ -120,13 +123,13 @@ class PipelineLifecycleAdvanceEdgeTest {
     void advance_bootsAndCompletesEmptyStage_inTwoAdvances() {
         var pipe = newPipeline();
         seedPipeline(pipe, PipelineStatus.RUNNING, 1, 1);
-        stageStore.put(stageOf(pipe, 1), StageState.ofWaiting());
+        stateStore.commit(stateStore.buildChange(stageOf(pipe, 1), StageState.ofWaiting(), 0));
 
-        assertTrue(pipelineLifecycle.advance(pipe).isSuccess());
+        assertTrue(pipelineLifecycle.advance(pipe).isOk());
         assertEquals(StageStatus.SUCCESS, stageStore.find(stageOf(pipe, 1)).value().status());
         assertEquals(PipelineStatus.RUNNING, pipelineStore.find(pipe).value().status());
 
-        assertTrue(pipelineLifecycle.advance(pipe).isSuccess());
+        assertTrue(pipelineLifecycle.advance(pipe).isOk());
         assertEquals(PipelineStatus.SUCCESS, pipelineStore.find(pipe).value().status());
     }
 
@@ -134,17 +137,19 @@ class PipelineLifecycleAdvanceEdgeTest {
     void advance_doesNotCompleteStageWithInFlightJob() {
         var pipe = newPipeline();
         seedPipeline(pipe, PipelineStatus.RUNNING, 1, 1);
-        stageStore.put(stageOf(pipe, 1), StageState.ofWaiting().withStatus(StageStatus.RUNNING));
+        stateStore.commit(stateStore.buildChange(stageOf(pipe, 1),
+                StageState.ofWaiting().toBuilder().status(StageStatus.RUNNING).build(), 0));
         var job = jobOf(pipe, 1, 1);
-        jobStore.put(job, newJobState(pipe.pipelineId(), 1, 1, JobAttemptStatus.SCHEDULED));
+        stateStore.commit(stateStore.buildChange(job,
+                newJobState(pipe.pipelineId(), 1, 1, JobAttemptStatus.SCHEDULED), 0));
 
-        assertTrue(pipelineLifecycle.advance(pipe).isSuccess());
+        assertTrue(pipelineLifecycle.advance(pipe).isOk());
 
         assertEquals(StageStatus.RUNNING, stageStore.find(stageOf(pipe, 1)).value().status());
         assertEquals(JobAttemptStatus.SCHEDULED, jobStore.find(job).status());
         assertEquals(PipelineStatus.RUNNING, pipelineStore.find(pipe).value().status());
 
-        assertTrue(pipelineLifecycle.advance(pipe).isSuccess());
+        assertTrue(pipelineLifecycle.advance(pipe).isOk());
         assertEquals(PipelineStatus.RUNNING, pipelineStore.find(pipe).value().status());
     }
 
@@ -152,15 +157,16 @@ class PipelineLifecycleAdvanceEdgeTest {
     void advance_progressesThroughStages_incrementally() {
         var pipe = newPipeline();
         seedPipeline(pipe, PipelineStatus.RUNNING, 1, 2);
-        stageStore.put(stageOf(pipe, 1), StageState.ofWaiting().withStatus(StageStatus.SUCCESS));
-        stageStore.put(stageOf(pipe, 2), StageState.ofWaiting());
+        stateStore.commit(stateStore.buildChange(stageOf(pipe, 1),
+                StageState.ofWaiting().toBuilder().status(StageStatus.SUCCESS).build(), 0));
+        stateStore.commit(stateStore.buildChange(stageOf(pipe, 2), StageState.ofWaiting(), 0));
 
-        assertTrue(pipelineLifecycle.advance(pipe).isSuccess());
+        assertTrue(pipelineLifecycle.advance(pipe).isOk());
         assertEquals(2, pipelineStore.find(pipe).value().stageIid());
         assertEquals(StageStatus.SUCCESS, stageStore.find(stageOf(pipe, 2)).value().status());
         assertEquals(PipelineStatus.RUNNING, pipelineStore.find(pipe).value().status());
 
-        assertTrue(pipelineLifecycle.advance(pipe).isSuccess());
+        assertTrue(pipelineLifecycle.advance(pipe).isOk());
         assertEquals(PipelineStatus.SUCCESS, pipelineStore.find(pipe).value().status());
     }
 
@@ -168,16 +174,18 @@ class PipelineLifecycleAdvanceEdgeTest {
     void advance_resolvesCancelingPipeline_toCanceled() {
         var pipe = newPipeline();
         seedPipeline(pipe, PipelineStatus.CANCELING, 1, 1);
-        stageStore.put(stageOf(pipe, 1),
-                StageState.ofWaiting().withStatus(StageStatus.CANCELING).withFate(StageFate.CANCEL));
+        stateStore.commit(stateStore.buildChange(stageOf(pipe, 1),
+                StageState.ofWaiting().toBuilder()
+                        .status(StageStatus.CANCELING).fate(StageFate.CANCEL).build(), 0));
         var job = jobOf(pipe, 1, 1);
-        jobStore.put(job, newJobState(pipe.pipelineId(), 1, 1, JobAttemptStatus.CANCELED));
+        stateStore.commit(stateStore.buildChange(job,
+                newJobState(pipe.pipelineId(), 1, 1, JobAttemptStatus.CANCELED), 0));
 
-        assertTrue(pipelineLifecycle.advance(pipe).isSuccess());
+        assertTrue(pipelineLifecycle.advance(pipe).isOk());
         assertEquals(StageStatus.CANCELED, stageStore.find(stageOf(pipe, 1)).value().status());
         assertEquals(PipelineStatus.CANCELING, pipelineStore.find(pipe).value().status());
 
-        assertTrue(pipelineLifecycle.advance(pipe).isSuccess());
+        assertTrue(pipelineLifecycle.advance(pipe).isOk());
         assertEquals(PipelineStatus.CANCELED, pipelineStore.find(pipe).value().status());
     }
 }

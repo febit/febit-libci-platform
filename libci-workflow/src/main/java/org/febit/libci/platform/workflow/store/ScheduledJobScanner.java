@@ -12,6 +12,7 @@ import io.etcd.jetcd.options.GetOption;
 import org.febit.common.etcd.store.EtcdPagingScanner;
 import org.springframework.stereotype.Component;
 
+import org.febit.libci.platform.workflow.component.etcd.EtcdFactory;
 import org.febit.libci.platform.workflow.contract.model.JobStateVO;
 import org.febit.libci.platform.workflow.contract.model.ScheduledJobPage;
 import org.febit.libci.platform.workflow.contract.store.Keys;
@@ -36,7 +37,7 @@ public class ScheduledJobScanner {
     private final EtcdFactory factory;
 
     public ScheduledJobPage page(@Nullable String after, int size) {
-        var pageSize = Math.max(1, Math.min(size, MAX_PAGE_SIZE));
+        var pageSize = Math.clamp(size, 1, MAX_PAGE_SIZE);
         var prefix = Keys.PathParts.RUNNING_JOBS;
         var end = EtcdPagingScanner.prefixEndOf(prefix);
         var from = (after == null || after.isBlank())
@@ -81,16 +82,15 @@ public class ScheduledJobScanner {
 
     @Nullable
     private static JobStateVO toScheduledJob(KeyValue kv) {
-        var key = JobStore.CODEC.decodeKey(kv);
-        var value = JobStore.CODEC.decodeValue(kv);
-        if (key == null || value == null) {
+        var state = JobStore.decodeOrNull(kv);
+        if (state == null) {
             log.warn("[Store] Undecodable scheduled job entry key={}", kv.getKey().toString(StandardCharsets.UTF_8));
             return null;
         }
-        if (!value.isScheduled()) {
+        if (!state.value().isScheduled()) {
             return null;
         }
-        return JobStateVO.of(key, value, kv.getModRevision());
+        return JobStateVO.of(state.key(), state.value(), state.revision());
     }
 
     private Fetched fetch(ByteSequence from, ByteSequence end, int limit) {

@@ -8,20 +8,21 @@ package org.febit.libci.platform.workflow.lifecycle;
 import io.etcd.jetcd.Client;
 import io.micrometer.core.instrument.simple.SimpleMeterRegistry;
 import org.febit.common.rabbit.delay.RabbitDelayQueue;
+import org.febit.lang.protocol.IResponse;
 
 import org.febit.libci.platform.common.domain.operation.Actor;
+import org.febit.libci.platform.common.domain.stub.PipelineStub;
 import org.febit.libci.platform.common.domain.stub.RunnerStub;
-import org.febit.libci.platform.workflow.component.LifecycleMetrics;
+import org.febit.libci.platform.workflow.component.etcd.EtcdFactory;
 import org.febit.libci.platform.workflow.config.EtcdProps;
 import org.febit.libci.platform.workflow.config.LifecycleAdvanceProps;
 import org.febit.libci.platform.workflow.config.LifecycleHeartbeatProps;
 import org.febit.libci.platform.workflow.repository.JobAttemptRepo;
 import org.febit.libci.platform.workflow.repository.JobPlanRepo;
 import org.febit.libci.platform.workflow.repository.PipelineRepo;
-import org.febit.libci.platform.workflow.store.EtcdFactory;
 import org.febit.libci.platform.workflow.store.JobStore;
+import org.febit.libci.platform.workflow.store.LifecycleStateStore;
 import org.febit.libci.platform.workflow.store.PipelineStore;
-import org.febit.libci.platform.workflow.store.RelationStore;
 import org.febit.libci.platform.workflow.store.StageStore;
 
 import lombok.RequiredArgsConstructor;
@@ -37,7 +38,7 @@ final class LifecycleHarness {
 
     final PipelineLifecycle pipelineLifecycle;
     final JobLifecycle jobLifecycle;
-    final StageLifecycle stageLifecycle;
+    final LifecycleStateStore lifecycleStateStore;
 
     final PipelineStore pipelineStore;
     final StageStore stageStore;
@@ -59,34 +60,36 @@ final class LifecycleHarness {
                 new LifecycleHeartbeatProps.Runner(Duration.ofSeconds(40), 10_000),
                 new LifecycleHeartbeatProps.Job(Duration.ofSeconds(30), 10_000)
         );
-        var pipelineStore = new PipelineStore(factory);
+        // Repos are wired before the store so store.init can read the DB read-model.
+        var pipelineRepo = mock(PipelineRepo.class);
+        var jobPlanRepo = mock(JobPlanRepo.class);
+        var jobAttemptRepo = mock(JobAttemptRepo.class);
         var stageStore = new StageStore(factory);
-        var relationStore = new RelationStore(factory);
         var jobStore = new JobStore(factory, heartbeatProps);
+        var pipelineStore = new PipelineStore(factory);
 
-        var metrics = new LifecycleMetrics(registry);
         var advanceProps = new LifecycleAdvanceProps(
                 new LifecycleAdvanceProps.Retry(3, Duration.ofMillis(50)),
                 new LifecycleAdvanceProps.Debounce(Duration.ofMillis(100), Duration.ofMillis(800), 100_000),
                 new LifecycleAdvanceProps.DelayQueue("delayed-job"));
-        var advanceHelper = new LifecycleAdvanceHelper(advanceProps);
-
-        var pipelineRepo = mock(PipelineRepo.class);
-        var jobPlanRepo = mock(JobPlanRepo.class);
-        var jobAttemptRepo = mock(JobAttemptRepo.class);
         var delayQueue = mock(RabbitDelayQueue.class);
+        var support = new LifecycleSupport(advanceProps, delayQueue);
+
         var actor = mock(Actor.class);
 
-        var jobLifecycle = new JobLifecycle(jobStore, relationStore, jobPlanRepo, jobAttemptRepo, metrics, delayQueue, actor);
-        var stageLifecycle = new StageLifecycle(stageStore, jobStore, jobLifecycle, advanceHelper);
+        var enricher = new StateEnricher(actor);
+
+        var lifecycleStateStore = new LifecycleStateStore(
+                factory, pipelineRepo, jobAttemptRepo, jobPlanRepo, jobStore, pipelineStore, stageStore);
+        var jobLifecycle = new JobLifecycle(lifecycleStateStore, enricher, support);
+        var stageLifecycle = new StageLifecycle(lifecycleStateStore, jobLifecycle, enricher, support);
         var pipelineLifecycle = new PipelineLifecycle(
-                metrics, advanceHelper, pipelineStore, stageStore, jobStore,
-                pipelineRepo, jobLifecycle, stageLifecycle, actor);
+                lifecycleStateStore, jobLifecycle, stageLifecycle, enricher, support);
 
         return new LifecycleHarness(
                 pipelineLifecycle,
                 jobLifecycle,
-                stageLifecycle,
+                lifecycleStateStore,
 
                 pipelineStore,
                 stageStore,
@@ -97,5 +100,13 @@ final class LifecycleHarness {
                 jobPlanRepo,
                 jobAttemptRepo
         );
+    }
+
+    IResponse<Void> trigger(PipelineStub stub) {
+        var initial = pipelineLifecycle.init(stub).toResponse();
+        if (initial.isFailed()) {
+            return initial;
+        }
+        return pipelineLifecycle.start(stub).toResponse();
     }
 }

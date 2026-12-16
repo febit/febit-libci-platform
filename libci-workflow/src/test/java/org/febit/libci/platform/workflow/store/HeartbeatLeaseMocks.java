@@ -5,6 +5,8 @@
  */
 package org.febit.libci.platform.workflow.store;
 
+import org.febit.libci.platform.workflow.component.etcd.HeartbeatLease;
+
 import static org.mockito.Mockito.mock;
 
 public final class HeartbeatLeaseMocks {

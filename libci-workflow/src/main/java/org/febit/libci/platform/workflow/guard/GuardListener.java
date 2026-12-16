@@ -66,8 +66,8 @@ public class GuardListener {
             case RETRY_RESETTING -> actions.failRetryResetting(state);
             case RUNNING, CANCELING -> {
                 var result = actions.tryAdvance(snapshot.pipeline(), state);
-                yield result.isSuccess()
-                        || result.isFailedWithStatus(LifecycleErrors.LIFECYCLE_PIPELINE_NOT_FOUND.getStatus());
+                yield result.isOk()
+                        || result.error() == LifecycleErrors.LIFECYCLE_PIPELINE_NOT_FOUND;
             }
             case SUCCESS, FAILED, CANCELED -> false;
         };

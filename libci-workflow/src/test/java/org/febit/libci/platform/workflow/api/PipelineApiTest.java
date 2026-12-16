@@ -15,6 +15,7 @@ import org.mockito.junit.jupiter.MockitoExtension;
 import org.febit.libci.engine.model.spec.PipelineSpec;
 import org.febit.libci.platform.common.domain.pipeline.PipelineSource;
 import org.febit.libci.platform.common.domain.stub.PipelineStub;
+import org.febit.libci.platform.workflow.LifecycleResult;
 import org.febit.libci.platform.workflow.component.PipelineExplainBiz;
 import org.febit.libci.platform.workflow.component.PipelineTrigger;
 import org.febit.libci.platform.workflow.contract.model.PipelinePlanRawVO;
@@ -119,7 +120,7 @@ class PipelineApiTest {
     @Test
     void cancelDelegatesToLifecycleCancel() {
         var stub = PipelineStub.of(PIPELINE_ID);
-        when(pipelineLifecycle.cancel(stub)).thenReturn(IResponse.ok());
+        when(pipelineLifecycle.cancel(stub)).thenReturn(LifecycleResult.ok());
 
         var result = api.cancel(PIPELINE_ID);
 
@@ -131,7 +132,7 @@ class PipelineApiTest {
     @Test
     void advanceDelegatesToLifecycleAdvance() {
         var stub = PipelineStub.of(PIPELINE_ID);
-        when(pipelineLifecycle.advance(stub)).thenReturn(IResponse.ok(mock(PipelineState.class)));
+        when(pipelineLifecycle.advance(stub)).thenReturn(LifecycleResult.ok(mock(PipelineState.class)));
 
         var result = api.advance(PIPELINE_ID);
 

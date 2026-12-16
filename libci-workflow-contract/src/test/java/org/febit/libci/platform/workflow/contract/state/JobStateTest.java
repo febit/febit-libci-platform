@@ -49,16 +49,6 @@ class JobStateTest {
     }
 
     @Test
-    void cancelRequestedRoutesToCancelingOrCanceled() {
-        var canceling = base().toBuilder().status(JobAttemptStatus.RUNNING).build().toCancelRequested("r");
-        assertThat(canceling.status()).isEqualTo(JobAttemptStatus.CANCELING);
-
-        var canceled = base().toBuilder().status(JobAttemptStatus.CREATED).build().toCancelRequested("r");
-        assertThat(canceled.status()).isEqualTo(JobAttemptStatus.CANCELED);
-        assertThat(canceled.completedAt()).isNotNull();
-    }
-
-    @Test
     void createRetryBumpsAttemptAndResetsStatus() {
         var refer = base().toBuilder().attempt(3).status(JobAttemptStatus.FAILED).retryMax(2).build();
         var retry = JobState.createRetry(refer);
@@ -68,41 +58,6 @@ class JobStateTest {
         assertThat(retry.jobId()).isEqualTo(1L);
         assertThat(retry.retryMax()).isEqualTo(2);
         assertThat(retry.when()).isEqualTo(RunWhen.ON_SUCCESS);
-    }
-
-    @Test
-    void skippedAndCanceledCarryResultAndCompletion() {
-        var skipped = base().toSkipped("boom");
-        assertThat(skipped.status()).isEqualTo(JobAttemptStatus.SKIPPED);
-        assertThat(skipped.completedAt()).isNotNull();
-        assertThat(skipped.result().failureReason()).isEqualTo("boom");
-
-        var canceled = base().toCanceled("stop");
-        assertThat(canceled.status()).isEqualTo(JobAttemptStatus.CANCELED);
-        assertThat(canceled.result().failureReason()).isEqualTo("stop");
-    }
-
-    @Test
-    void recoverSkippedResetsToCreated() {
-        var recovered = base().toSkipped("boom").recoverSkipped();
-        assertThat(recovered.status()).isEqualTo(JobAttemptStatus.CREATED);
-        assertThat(recovered.result()).isNull();
-        assertThat(recovered.completedAt()).isNull();
-    }
-
-    @Test
-    void scheduledSetsScheduledAt() {
-        var scheduled = base().toScheduled();
-        assertThat(scheduled.status()).isEqualTo(JobAttemptStatus.SCHEDULED);
-        assertThat(scheduled.scheduledAt()).isNotNull();
-    }
-
-    @Test
-    void delayedSetsDelayedUntil() {
-        var until = Instant.now().plusSeconds(60);
-        var delayed = base().toDelayed(until);
-        assertThat(delayed.status()).isEqualTo(JobAttemptStatus.DELAYED);
-        assertThat(delayed.delayedUntil()).isEqualTo(until);
     }
 
     @Test

@@ -3,7 +3,7 @@
  *
  * SPDX-License-Identifier: Apache-2.0
  */
-package org.febit.libci.platform.workflow.store;
+package org.febit.libci.platform.workflow.component.etcd;
 
 import io.etcd.jetcd.Lease;
 import org.febit.common.caffeine.CaffeineThrottle;

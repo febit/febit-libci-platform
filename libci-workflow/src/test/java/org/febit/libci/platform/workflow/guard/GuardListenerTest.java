@@ -23,6 +23,7 @@ import org.febit.libci.platform.common.domain.stub.JobStub;
 import org.febit.libci.platform.common.domain.stub.PipelineStub;
 import org.febit.libci.platform.common.domain.stub.RunnerStub;
 import org.febit.libci.platform.workflow.LifecycleErrors;
+import org.febit.libci.platform.workflow.LifecycleResult;
 import org.febit.libci.platform.workflow.cleanup.PipelineCleanupService;
 import org.febit.libci.platform.workflow.component.GuardMetrics;
 import org.febit.libci.platform.workflow.contract.state.JobState;
@@ -37,11 +38,10 @@ import java.time.Instant;
 import java.util.List;
 
 import static org.assertj.core.api.Assertions.assertThat;
-import static org.febit.libci.platform.test.mock.GenericMocks.mockResponse;
 import static org.junit.jupiter.api.Assertions.assertEquals;
 import static org.junit.jupiter.api.Assertions.assertThrows;
 import static org.mockito.ArgumentMatchers.any;
-import static org.mockito.ArgumentMatchers.anyInt;
+import static org.mockito.Mockito.mock;
 import static org.mockito.Mockito.never;
 import static org.mockito.Mockito.verify;
 import static org.mockito.Mockito.verifyNoInteractions;
@@ -210,8 +210,7 @@ class GuardListenerTest {
 
         @Test
         void running_advanceSuccess_acted() {
-            var resp = mockResponse(PipelineState.class);
-            when(resp.isSuccess()).thenReturn(true);
+            var resp = LifecycleResult.ok(mock(PipelineState.class));
             when(pipelineStore.find(any(PipelineStub.class))).thenReturn(pipelineRecord(PipelineStatus.RUNNING, 1L));
             when(actions.tryAdvance(any(), any())).thenReturn(resp);
             listener.on(pipelineMsg(GuardConst.RoutingKeys.STUCK_PIPELINE, PipelineStatus.RUNNING, 1L));
@@ -221,9 +220,8 @@ class GuardListenerTest {
 
         @Test
         void canceling_advanceNotFound_acted() {
-            var resp = mockResponse(PipelineState.class);
-            when(resp.isSuccess()).thenReturn(false);
-            when(resp.isFailedWithStatus(LifecycleErrors.LIFECYCLE_PIPELINE_NOT_FOUND.getStatus())).thenReturn(true);
+            var resp = LifecycleResult.<PipelineState>failed(
+                    LifecycleErrors.LIFECYCLE_PIPELINE_NOT_FOUND, "not found");
             when(pipelineStore.find(any(PipelineStub.class))).thenReturn(pipelineRecord(PipelineStatus.CANCELING, 1L));
             when(actions.tryAdvance(any(), any())).thenReturn(resp);
             listener.on(pipelineMsg(GuardConst.RoutingKeys.STUCK_PIPELINE, PipelineStatus.CANCELING, 1L));
@@ -232,9 +230,8 @@ class GuardListenerTest {
 
         @Test
         void running_advanceFailed_noActedNoNoOp() {
-            var resp = mockResponse(PipelineState.class);
-            when(resp.isSuccess()).thenReturn(false);
-            when(resp.isFailedWithStatus(anyInt())).thenReturn(false);
+            var resp = LifecycleResult.<PipelineState>failed(
+                    LifecycleErrors.LIFECYCLE_PIPELINE_STATE_CONFLICT, "conflict");
             when(pipelineStore.find(any(PipelineStub.class))).thenReturn(pipelineRecord(PipelineStatus.RUNNING, 1L));
             when(actions.tryAdvance(any(), any())).thenReturn(resp);
             listener.on(pipelineMsg(GuardConst.RoutingKeys.STUCK_PIPELINE, PipelineStatus.RUNNING, 1L));

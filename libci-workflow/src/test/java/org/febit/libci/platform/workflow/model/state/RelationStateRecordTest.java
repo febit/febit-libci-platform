@@ -25,7 +25,7 @@ class RelationStateRecordTest {
 
     @Test
     void of_keyValueRevision() {
-        var rel = RelationState.ofInitial();
+        var rel = RelationState.undetermined();
         var r = RelationStateRecord.of(stub(), rel, 3L);
         assertEquals(stub(), r.key());
         assertEquals(rel, r.value());
@@ -34,7 +34,7 @@ class RelationStateRecordTest {
 
     @Test
     void of_fromKvRecord() {
-        var src = RelationStateRecord.of(stub(), RelationState.ofInitial(), 3L);
+        var src = RelationStateRecord.of(stub(), RelationState.undetermined(), 3L);
         assertEquals(src, RelationStateRecord.of(src));
     }
 

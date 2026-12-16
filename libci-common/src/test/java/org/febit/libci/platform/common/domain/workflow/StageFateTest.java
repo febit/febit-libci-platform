@@ -32,4 +32,16 @@ class StageFateTest {
         assertThat(StageFate.FAIL.weight())
                 .isLessThan(StageFate.CANCEL.weight());
     }
+
+    @Test
+    void merge_returnsHeavierFate() {
+        assertThat(StageFate.FINE.merge(StageFate.FAIL)).isEqualTo(StageFate.FAIL);
+        assertThat(StageFate.FAIL.merge(StageFate.FINE)).isEqualTo(StageFate.FAIL);
+        assertThat(StageFate.FAIL.merge(StageFate.CANCEL)).isEqualTo(StageFate.CANCEL);
+    }
+
+    @Test
+    void merge_equalWeightsReturnSelfForIdentityShortCircuit() {
+        assertThat(StageFate.CANCEL.merge(StageFate.CANCEL)).isSameAs(StageFate.CANCEL);
+    }
 }

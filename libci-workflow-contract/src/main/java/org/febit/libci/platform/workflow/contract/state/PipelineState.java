@@ -22,22 +22,12 @@ import java.time.Instant;
 public record PipelineState(
         PipelineStatus status,
         int stageCount,
-        @lombok.With int stageIid,
+        int stageIid,
         Instant initiatedAt,
         @Nullable Instant startedAt,
         @Nullable Instant completedAt,
-        @lombok.With
         @Nullable String canceledBy
 ) {
-
-    public PipelineState withStatus(PipelineStatus newStatus) {
-        var now = Instant.now();
-        return toBuilder()
-                .status(newStatus)
-                .startedAt(startedAt != null ? startedAt : now)
-                .completedAt(newStatus.isTerminal() ? now : completedAt)
-                .build();
-    }
 
     @JsonIgnore
     public boolean isTerminal() {

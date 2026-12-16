@@ -19,7 +19,7 @@ import java.util.Optional;
 public record JobStateRecord(
         JobStub key,
         @lombok.With JobState value,
-        long revision
+        @lombok.With long revision
 ) implements KVRecord<JobStub, JobState> {
 
     public static JobStateRecord of(JobStub key, JobState value, long revision) {

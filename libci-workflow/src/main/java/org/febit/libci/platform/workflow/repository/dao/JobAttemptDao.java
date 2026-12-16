@@ -99,6 +99,23 @@ public class JobAttemptDao extends BaseReadWriteDao<TJobAttempt, JobAttemptPO, U
         );
     }
 
+    /**
+     * An attempt row may already exist when a prior dispatch inserted it but lost the etcd CAS;
+     * a replay then reuses the same attempt number. Conflict on (job_id, attempt) is benign.
+     */
+    public void insertIgnoreForRetry(List<JobAttemptPO> pos) {
+        if (pos.isEmpty()) {
+            return;
+        }
+        dsl().batch(pos.stream()
+                        .map(po -> dsl().insertInto(T)
+                                .set(po.toRecord())
+                                .onConflict(T.JOB_ID, T.ATTEMPT)
+                                .doNothing())
+                        .toList())
+                .execute();
+    }
+
     public int cancelUnfinished(PipelineStub pipe, Instant completedAt) {
         return terminateUnfinished(pipe, JobAttemptStatus.CANCELED, completedAt);
     }
@@ -144,7 +161,7 @@ public class JobAttemptDao extends BaseReadWriteDao<TJobAttempt, JobAttemptPO, U
 
         var result = state.result();
         dsl = dsl.set(T.FAILURE_REASON, result == null ? null : result.failureReason())
-                .set(T.FAILURE_ALLOWED, result == null ? false : result.failureAllowed())
+                .set(T.FAILURE_ALLOWED, result != null && result.failureAllowed())
                 .set(T.EXIT_CODE, result == null ? null : result.exitCode())
                 .set(T.TRACE_CHECKSUM, result == null ? null : result.checksum())
                 .set(T.TRACE_SIZE_BYTES, result == null ? null : result.sizeBytes());

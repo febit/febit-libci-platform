@@ -43,8 +43,7 @@ import org.febit.libci.platform.workflow.contract.state.StageState;
 import org.febit.libci.platform.workflow.guard.GuardConst;
 import org.febit.libci.platform.workflow.model.state.JobStateRecord;
 import org.febit.libci.platform.workflow.store.JobStore;
-import org.febit.libci.platform.workflow.store.PipelineStore;
-import org.febit.libci.platform.workflow.store.StageStore;
+import org.febit.libci.platform.workflow.store.StoreCodecs;
 
 import java.nio.charset.StandardCharsets;
 import java.time.Duration;
@@ -151,8 +150,8 @@ class GuardCdcListenerTest {
         var stub = PipelineStub.of(1L);
         var state = pipeline(PipelineStatus.SUCCESS);
         listener.on(cdcMessage(CdcConst.Rules.PIPELINES,
-                PipelineStore.CODEC.key().encode(stub).toString(StandardCharsets.UTF_8),
-                PipelineStore.CODEC.value().encode(state).toString(StandardCharsets.UTF_8),
+                StoreCodecs.PIPELINE.key().encode(stub).toString(StandardCharsets.UTF_8),
+                StoreCodecs.PIPELINE.value().encode(state).toString(StandardCharsets.UTF_8),
                 null, 7L));
         verify(delayQueue).offer(eq(CLEANUP), anyString(), eq(Duration.ofMinutes(30)));
     }
@@ -163,8 +162,8 @@ class GuardCdcListenerTest {
                 .when(delayQueue).offer(anyString(), anyString(), any());
         var message = cdcMessage(
                 CdcConst.Rules.PIPELINES,
-                PipelineStore.CODEC.key().encode(PipelineStub.of(1L)).toString(StandardCharsets.UTF_8),
-                PipelineStore.CODEC.value()
+                StoreCodecs.PIPELINE.key().encode(PipelineStub.of(1L)).toString(StandardCharsets.UTF_8),
+                StoreCodecs.PIPELINE.value()
                         .encode(pipeline(PipelineStatus.SUCCESS))
                         .toString(StandardCharsets.UTF_8),
                 null, 7L
@@ -178,8 +177,8 @@ class GuardCdcListenerTest {
         var stub = JobStub.of(1L, 1, 1);
         var state = job(JobAttemptStatus.RUNNING, null);
         listener.on(cdcMessage(CdcConst.Rules.JOBS,
-                JobStore.CODEC.key().encode(stub).toString(StandardCharsets.UTF_8),
-                JobStore.CODEC.value().encode(state).toString(StandardCharsets.UTF_8),
+                StoreCodecs.JOB.key().encode(stub).toString(StandardCharsets.UTF_8),
+                StoreCodecs.JOB.value().encode(state).toString(StandardCharsets.UTF_8),
                 null, 7L));
         verify(delayQueue).offer(eq(STUCK_JOB), anyString(), eq(Duration.ofHours(1)));
     }
@@ -195,8 +194,8 @@ class GuardCdcListenerTest {
         var stub = new StageStub(1L, 1);
         var state = stage(StageStatus.SUCCESS);
         listener.on(cdcMessage(CdcConst.Rules.STAGES,
-                StageStore.CODEC.key().encode(stub).toString(StandardCharsets.UTF_8),
-                StageStore.CODEC.value().encode(state).toString(StandardCharsets.UTF_8),
+                StoreCodecs.STAGE.key().encode(stub).toString(StandardCharsets.UTF_8),
+                StoreCodecs.STAGE.value().encode(state).toString(StandardCharsets.UTF_8),
                 null, 7L));
         verify(delayQueue, never()).offer(anyString(), anyString(), any());
     }

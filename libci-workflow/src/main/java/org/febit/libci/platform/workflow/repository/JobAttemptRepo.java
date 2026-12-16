@@ -86,16 +86,25 @@ public class JobAttemptRepo {
         return pos;
     }
 
-    private JobAttemptPO construct(PipelinePO pipe, JobPlanPO plan, JobPO job) {
+    private JobAttemptPO newAttempt(int attempt) {
         var po = new JobAttemptPO();
 
         var now = Millis.now();
         po.setId(Uuid7.next(now));
         po.setCreatedAt(now);
 
-        po.setAttempt(1);
+        po.setAttempt(attempt);
         po.setStatus(JobAttemptStatus.CREATED);
         po.setStatusRevision(0L);
+
+        // NOT NULL columns with DB defaults: materialize them on create (attempts are returned to callers).
+        po.setFailureAllowed(false);
+        po.setManualConfirmedBy("");
+        return po;
+    }
+
+    private JobAttemptPO construct(PipelinePO pipe, JobPlanPO plan, JobPO job) {
+        var po = newAttempt(1);
 
         po.setJobId(job.getId());
         po.setJobPlanId(plan.getId());
@@ -106,9 +115,6 @@ public class JobAttemptRepo {
         po.setPipelineId(pipe.getId());
 
         po.setLatest(true);
-        // NOT NULL columns with DB defaults: materialize them on create (attempts are returned to callers).
-        po.setFailureAllowed(false);
-        po.setManualConfirmedBy("");
         return po;
     }
 
@@ -126,20 +132,12 @@ public class JobAttemptRepo {
         var pos = Lists.collect(states, state ->
                 constructRetry(mapping.get(state.jobId()), state.attempt())
         );
-        dao.insert(pos);
+        dao.insertIgnoreForRetry(pos);
         return pos;
     }
 
     private JobAttemptPO constructRetry(JobAttemptPO refer, int attempt) {
-        var po = new JobAttemptPO();
-
-        var now = Millis.now();
-        po.setId(Uuid7.next(now));
-        po.setCreatedAt(now);
-
-        po.setAttempt(attempt);
-        po.setStatus(JobAttemptStatus.CREATED);
-        po.setStatusRevision(0L);
+        var po = newAttempt(attempt);
 
         po.setJobId(refer.getJobId());
         po.setJobIid(refer.getJobIid());
@@ -149,9 +147,6 @@ public class JobAttemptRepo {
         po.setPipelineId(refer.getPipelineId());
 
         po.setLatest(false);
-        // NOT NULL columns with DB defaults: materialize them on create (attempts are returned to callers).
-        po.setFailureAllowed(false);
-        po.setManualConfirmedBy("");
         return po;
     }
 }

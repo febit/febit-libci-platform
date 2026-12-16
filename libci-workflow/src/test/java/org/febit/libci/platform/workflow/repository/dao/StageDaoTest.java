@@ -30,7 +30,12 @@ class StageDaoTest {
     }
 
     private static StageState state(StageStatus status) {
-        return StageState.ofWaiting().withStatus(status);
+        var now = Instant.now();
+        return StageState.ofWaiting().toBuilder()
+                .status(status)
+                .startedAt(now)
+                .completedAt(status.isTerminal() ? now : null)
+                .build();
     }
 
     @Test

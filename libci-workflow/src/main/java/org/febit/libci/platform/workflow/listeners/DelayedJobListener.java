@@ -37,7 +37,7 @@ public class DelayedJobListener {
             );
         }
         var result = jobLifecycle.promoteDelayed(stub);
-        if (result.isFailed()) {
+        if (!result.isOk()) {
             log.warn("[Workflow] Failed to promote delayed job, discarding: {}", result);
         }
     }

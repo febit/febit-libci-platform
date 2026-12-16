@@ -27,6 +27,7 @@ import org.febit.libci.platform.workflow.contract.model.JobReport;
 import org.febit.libci.platform.workflow.contract.model.JobStateVO;
 import org.febit.libci.platform.workflow.contract.model.ScheduledJobPage;
 import org.febit.libci.platform.workflow.lifecycle.JobLifecycle;
+import org.febit.libci.platform.workflow.lifecycle.LifecycleMetrics;
 import org.febit.libci.platform.workflow.lifecycle.PipelineLifecycle;
 import org.febit.libci.platform.workflow.store.JobStore;
 import org.febit.libci.platform.workflow.store.ScheduledJobScanner;
@@ -54,6 +55,7 @@ public class JobApi implements IBasicApi {
     private final JobStore jobStore;
     private final ScheduledJobScanner scheduledJobScanner;
     private final JobAttemptCache attemptCache;
+    private final LifecycleMetrics metrics;
 
     @Permissions.Internal
     @Operation(description = "Returns job state.")
@@ -115,11 +117,11 @@ public class JobApi implements IBasicApi {
     ) {
         log.debug("[Workflow] Job report received attempt={} status={}", report.stub(), report.status());
         var completed = jobLifecycle.complete(report);
-        if (completed.isFailed()) {
+        if (!completed.isOk()) {
             log.warn("[Workflow] Failed to apply job report: attempt={} status={} message={}",
-                    report.stub(), report.status(), completed.getMessage());
+                    report.stub(), report.status(), completed.message());
         }
-        return completed;
+        return completed.toResponse();
     }
 
     @Permissions.Internal
@@ -134,9 +136,10 @@ public class JobApi implements IBasicApi {
         log.debug("[Workflow] Job cancel received jobId={} attempt={} reason={}", jobId, attempt, reason);
         try {
             var result = jobLifecycle.cancel(stub, reason);
-            if (!result.isSuccess()) {
-                return result.cleanData();
+            if (!result.isOk()) {
+                return result.toResponse();
             }
+            metrics.jobs().canceledManual(1);
             return IResponse.ok();
         } catch (BusinessException e) {
             throw e;
@@ -156,14 +159,20 @@ public class JobApi implements IBasicApi {
         var job = attemptCache.stub(jobId, attempt).job();
         log.debug("[Workflow] Retry received pipeline={} job={}", job.pipeline(), job);
         var result = pipelineLifecycle.retry(job.pipeline(), List.of(job));
-        if (result.isFailed()) {
+        if (!result.isOk()) {
             log.warn(
                     "[Workflow] Retry failed: pipeline={} job={} code={}",
-                    job.pipeline(), job, result.getCode()
+                    job.pipeline(), job, result.error().name()
             );
-            return result.cleanData();
+            return result.<JobAttemptStub>propagate().toResponse();
         }
-        return result.mapIfPresent(List::getFirst);
+        var jobs = result.value();
+        metrics.pipelines().retried();
+        if (jobs != null && !jobs.isEmpty()) {
+            metrics.jobs().manualRetried(jobs.size());
+            return IResponse.ok(jobs.getFirst());
+        }
+        return IResponse.ok();
     }
 
     @Permissions.Internal
@@ -187,12 +196,12 @@ public class JobApi implements IBasicApi {
     ) {
         var stub = attemptCache.stub(jobId, attempt);
         var result = jobLifecycle.confirmManual(stub);
-        if (result.isFailed()) {
+        if (!result.isOk()) {
             log.warn(
-                    "[Workflow] Manual job confirm failed jobId={} attempt={} response={}",
+                    "[Workflow] Manual job confirm failed jobId={} attempt={} result={}",
                     jobId, attempt, result
             );
-            return result;
+            return result.toResponse();
         }
         return IResponse.ok();
     }
@@ -206,13 +215,14 @@ public class JobApi implements IBasicApi {
     ) {
         var stub = attemptCache.stub(jobId, attempt);
         var result = jobLifecycle.cancel(stub, "canceled by manual api");
-        if (result.isFailed()) {
+        if (!result.isOk()) {
             log.warn(
-                    "[Workflow] Manual job cancel failed jobId={} attempt={} response={}",
+                    "[Workflow] Manual job cancel failed jobId={} attempt={} result={}",
                     jobId, attempt, result
             );
-            return result;
+            return result.toResponse();
         }
+        metrics.jobs().canceledManual(1);
         return IResponse.ok();
     }
 }

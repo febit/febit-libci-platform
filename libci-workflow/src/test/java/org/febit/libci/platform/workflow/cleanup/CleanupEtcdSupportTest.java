@@ -15,11 +15,11 @@ import org.junit.jupiter.api.Test;
 import org.junit.jupiter.api.extension.RegisterExtension;
 
 import org.febit.libci.platform.common.domain.stub.PipelineStub;
+import org.febit.libci.platform.workflow.component.etcd.EtcdFactory;
 import org.febit.libci.platform.workflow.config.EtcdProps;
 import org.febit.libci.platform.workflow.contract.store.Keys;
-import org.febit.libci.platform.workflow.store.EtcdFactory;
 import org.febit.libci.platform.workflow.store.HoldoutStore;
-import org.febit.libci.platform.workflow.store.PipelineStore;
+import org.febit.libci.platform.workflow.store.StoreCodecs;
 
 import java.net.URI;
 import java.nio.charset.StandardCharsets;
@@ -113,7 +113,7 @@ class CleanupEtcdSupportTest {
     }
 
     private static long pipelineRevision(PipelineStub stub) {
-        var key = PipelineStore.CODEC.key().encode(stub);
+        var key = StoreCodecs.PIPELINE.key().encode(stub);
         return client.getKVClient().get(key).join().getKvs().getFirst().getModRevision();
     }
 

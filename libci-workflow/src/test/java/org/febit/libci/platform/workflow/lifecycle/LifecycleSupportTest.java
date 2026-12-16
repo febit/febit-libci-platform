@@ -5,9 +5,12 @@
  */
 package org.febit.libci.platform.workflow.lifecycle;
 
-import org.febit.lang.protocol.IResponse;
+import org.febit.common.rabbit.delay.RabbitDelayQueue;
 import org.junit.jupiter.api.Test;
+import org.mockito.Mockito;
 
+import org.febit.libci.platform.workflow.LifecycleErrors;
+import org.febit.libci.platform.workflow.LifecycleResult;
 import org.febit.libci.platform.workflow.config.LifecycleAdvanceProps;
 
 import java.time.Duration;
@@ -17,7 +20,7 @@ import static org.junit.jupiter.api.Assertions.assertEquals;
 import static org.junit.jupiter.api.Assertions.assertFalse;
 import static org.junit.jupiter.api.Assertions.assertTrue;
 
-class LifecycleAdvanceHelperTest {
+class LifecycleSupportTest {
 
     private static LifecycleAdvanceProps props(int max, Duration delay) {
         return new LifecycleAdvanceProps(
@@ -28,64 +31,66 @@ class LifecycleAdvanceHelperTest {
 
     @Test
     void returnsSuccessImmediately() {
-        var helper = new LifecycleAdvanceHelper(props(3, Duration.ofMillis(1)));
+        var helper = new LifecycleSupport(props(3, Duration.ofMillis(1)), Mockito.mock(RabbitDelayQueue.class));
         var called = new AtomicInteger();
         var r = helper.withRetry("k", k -> {
             called.incrementAndGet();
-            return IResponse.ok("v");
+            return LifecycleResult.ok("v");
         });
-        assertTrue(r.isSuccess());
+        assertTrue(r.isOk());
         assertEquals(1, called.get());
     }
 
     @Test
     void retriesThenSucceeds() {
-        var helper = new LifecycleAdvanceHelper(props(3, Duration.ofMillis(1)));
+        var helper = new LifecycleSupport(props(3, Duration.ofMillis(1)), Mockito.mock(RabbitDelayQueue.class));
         var called = new AtomicInteger();
         var r = helper.withRetry("k", k -> {
             called.incrementAndGet();
-            return called.get() < 3 ? IResponse.failed(500, "E", "e") : IResponse.ok("v");
+            return called.get() < 3
+                    ? LifecycleResult.failed(LifecycleErrors.LIFECYCLE_JOB_CANCEL_INTERNAL_ERROR, "e")
+                    : LifecycleResult.ok("v");
         });
-        assertTrue(r.isSuccess());
+        assertTrue(r.isOk());
         assertEquals(3, called.get());
     }
 
     @Test
     void abortsOn404WithoutRetry() {
-        var helper = new LifecycleAdvanceHelper(props(3, Duration.ofMillis(1)));
+        var helper = new LifecycleSupport(props(3, Duration.ofMillis(1)), Mockito.mock(RabbitDelayQueue.class));
         var called = new AtomicInteger();
         var r = helper.withRetry("k", k -> {
             called.incrementAndGet();
-            return IResponse.failed(404, "NF", "nf");
+            return LifecycleResult.failed(LifecycleErrors.LIFECYCLE_JOB_NOT_FOUND, "nf");
         });
-        assertTrue(r.isFailedWithStatus(404));
+        assertTrue(r.toResponse().isFailedWithStatus(404));
         assertEquals(1, called.get());
     }
 
     @Test
     void exhaustsRetries() {
-        var helper = new LifecycleAdvanceHelper(props(3, Duration.ofMillis(1)));
+        var helper = new LifecycleSupport(props(3, Duration.ofMillis(1)), Mockito.mock(RabbitDelayQueue.class));
         var called = new AtomicInteger();
         var r = helper.withRetry("k", k -> {
             called.incrementAndGet();
-            return IResponse.failed(500, "E", "e");
+            return LifecycleResult.failed(LifecycleErrors.LIFECYCLE_JOB_CANCEL_INTERNAL_ERROR, "e");
         });
-        assertFalse(r.isSuccess());
+        assertFalse(r.isOk());
         assertEquals(3, called.get());
     }
 
     @Test
     void interruptedBackoffStopsRetryWithInterruptFlagPreserved() {
-        var helper = new LifecycleAdvanceHelper(props(3, Duration.ofSeconds(30)));
+        var helper = new LifecycleSupport(props(3, Duration.ofSeconds(30)), Mockito.mock(RabbitDelayQueue.class));
         var called = new AtomicInteger();
         Thread.currentThread().interrupt();
         try {
             var r = helper.withRetry("k", k -> {
                 called.incrementAndGet();
-                return IResponse.failed(500, "E", "e");
+                return LifecycleResult.failed(LifecycleErrors.LIFECYCLE_JOB_CANCEL_INTERNAL_ERROR, "e");
             });
 
-            assertFalse(r.isSuccess());
+            assertFalse(r.isOk());
             assertEquals(1, called.get());
             assertTrue(Thread.currentThread().isInterrupted());
         } finally {

@@ -3,7 +3,7 @@
  *
  * SPDX-License-Identifier: Apache-2.0
  */
-package org.febit.libci.platform.workflow.store;
+package org.febit.libci.platform.workflow.component.etcd;
 
 import io.etcd.jetcd.common.exception.EtcdException;
 import io.grpc.Status;
@@ -17,6 +17,10 @@ public class RuntimeStateUnreadableException extends RuntimeException {
 
     public RuntimeStateUnreadableException(String message, Throwable cause) {
         super(message, cause);
+    }
+
+    public static RuntimeStateUnreadableException presentButUndecodable(String what, Object key) {
+        return new RuntimeStateUnreadableException(what + " is present but undecodable: " + key, null);
     }
 
     public static boolean isUnreadable(Throwable e) {

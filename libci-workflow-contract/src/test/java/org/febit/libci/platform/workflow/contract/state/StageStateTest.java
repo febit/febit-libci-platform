@@ -22,25 +22,4 @@ class StageStateTest {
         assertThat(s.initiatedAt()).isNotNull();
     }
 
-    @Test
-    void combineFateKeepsHeavierFate() {
-        var fine = StageState.ofWaiting();
-        assertThat(fine.combineFate(StageFate.FAIL).fate()).isEqualTo(StageFate.FAIL);
-        assertThat(fine.combineFate(StageFate.FINE)).isSameAs(fine);
-        assertThat(fine.combineFate(StageFate.FAIL).combineFate(StageFate.FINE).fate())
-                .isEqualTo(StageFate.FAIL);
-    }
-
-    @Test
-    void withStatusSetsStartedOnceAndCompletedWhenTerminal() {
-        var s = StageState.ofWaiting();
-        var running = s.withStatus(StageStatus.RUNNING);
-        assertThat(running.status()).isEqualTo(StageStatus.RUNNING);
-        assertThat(running.startedAt()).isNotNull();
-        assertThat(running.completedAt()).isNull();
-
-        var success = s.withStatus(StageStatus.SUCCESS);
-        assertThat(success.status()).isEqualTo(StageStatus.SUCCESS);
-        assertThat(success.completedAt()).isNotNull();
-    }
 }

@@ -16,6 +16,8 @@ import org.mockito.junit.jupiter.MockitoExtension;
 import org.tabletest.junit.TableTest;
 
 import org.febit.libci.platform.common.domain.stub.PipelineStub;
+import org.febit.libci.platform.workflow.component.etcd.EtcdFactory;
+import org.febit.libci.platform.workflow.component.etcd.RuntimeStateUnreadableException;
 
 import java.util.List;
 import java.util.concurrent.CompletableFuture;

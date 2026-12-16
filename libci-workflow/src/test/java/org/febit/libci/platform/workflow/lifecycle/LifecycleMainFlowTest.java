@@ -33,6 +33,7 @@ import org.febit.libci.platform.workflow.repository.JobAttemptRepo;
 import org.febit.libci.platform.workflow.repository.JobPlanRepo;
 import org.febit.libci.platform.workflow.repository.PipelineRepo;
 import org.febit.libci.platform.workflow.store.JobStore;
+import org.febit.libci.platform.workflow.store.LifecycleStateStore;
 import org.febit.libci.platform.workflow.store.PipelineStore;
 import org.febit.libci.platform.workflow.store.StageStore;
 
@@ -61,6 +62,7 @@ class LifecycleMainFlowTest {
     static LifecycleHarness harness;
     static PipelineLifecycle pipelineLifecycle;
     static JobLifecycle jobLifecycle;
+    static LifecycleStateStore stateStore;
     static PipelineStore pipelineStore;
     static StageStore stageStore;
     static JobStore jobStore;
@@ -74,6 +76,7 @@ class LifecycleMainFlowTest {
         harness = LifecycleHarness.wire(client);
         pipelineLifecycle = harness.pipelineLifecycle;
         jobLifecycle = harness.jobLifecycle;
+        stateStore = harness.lifecycleStateStore;
         pipelineStore = harness.pipelineStore;
         stageStore = harness.stageStore;
         jobStore = harness.jobStore;
@@ -141,7 +144,7 @@ class LifecycleMainFlowTest {
         var job = JobStub.of(pipe.pipelineId(), 1, 1);
         var attempt = JobAttemptStub.of(job, 1);
 
-        assertTrue(pipelineLifecycle.trigger(pipe).isSuccess());
+        assertTrue(harness.trigger(pipe).isSuccess());
         assertEquals(JobAttemptStatus.SCHEDULED, jobStore.find(attempt).status());
 
         jobLifecycle.claim(attempt, runner);
@@ -152,14 +155,14 @@ class LifecycleMainFlowTest {
                 .status(JobAttemptStatus.SUCCESS)
                 .completedAt(Instant.now())
                 .exitCode(0)
-                .build()).isSuccess());
+                .build()).isOk());
         assertEquals(JobAttemptStatus.SUCCESS, jobStore.find(attempt).status());
 
-        assertTrue(pipelineLifecycle.advance(pipe).isSuccess());
+        assertTrue(pipelineLifecycle.advance(pipe).isOk());
         assertEquals(StageStatus.SUCCESS, stageStore.find(stage).status());
         assertEquals(PipelineStatus.RUNNING, pipelineStore.find(pipe).status());
 
-        assertTrue(pipelineLifecycle.advance(pipe).isSuccess());
+        assertTrue(pipelineLifecycle.advance(pipe).isOk());
         assertEquals(PipelineStatus.SUCCESS, pipelineStore.find(pipe).status());
     }
 
@@ -171,7 +174,7 @@ class LifecycleMainFlowTest {
         var job = JobStub.of(pipe.pipelineId(), 1, 1);
         var attempt = JobAttemptStub.of(job, 1);
 
-        assertTrue(pipelineLifecycle.trigger(pipe).isSuccess());
+        assertTrue(harness.trigger(pipe).isSuccess());
         assertEquals(JobAttemptStatus.SCHEDULED, jobStore.find(attempt).status());
 
         jobLifecycle.claim(attempt, runner);
@@ -181,14 +184,14 @@ class LifecycleMainFlowTest {
                 .completedAt(Instant.now())
                 .exitCode(1)
                 .failureReason("boom")
-                .build()).isSuccess());
+                .build()).isOk());
         assertEquals(JobAttemptStatus.FAILED, jobStore.find(attempt).status());
 
-        assertTrue(pipelineLifecycle.advance(pipe).isSuccess());
+        assertTrue(pipelineLifecycle.advance(pipe).isOk());
         assertEquals(StageStatus.FAILED, stageStore.find(stage).status());
         assertEquals(PipelineStatus.RUNNING, pipelineStore.find(pipe).status());
 
-        assertTrue(pipelineLifecycle.advance(pipe).isSuccess());
+        assertTrue(pipelineLifecycle.advance(pipe).isOk());
         assertEquals(PipelineStatus.FAILED, pipelineStore.find(pipe).status());
     }
 
@@ -199,16 +202,18 @@ class LifecycleMainFlowTest {
         var job = JobStub.of(pipe.pipelineId(), 1, 1);
         var attempt = JobAttemptStub.of(job, 1);
 
-        pipelineStore.putIfAbsent(pipe, PipelineState.builder()
+        stateStore.commit(stateStore.buildChange(pipe, PipelineState.builder()
                 .status(PipelineStatus.RUNNING)
                 .stageCount(1)
                 .stageIid(1)
                 .initiatedAt(Instant.now())
-                .build());
-        stageStore.put(stage, StageState.ofWaiting().withStatus(StageStatus.RUNNING));
-        jobStore.put(job, newJobState(pipe.pipelineId(), 1, 1, JobAttemptStatus.SCHEDULED));
+                .build(), 0));
+        stateStore.commit(stateStore.buildChange(stage,
+                StageState.ofWaiting().toBuilder().status(StageStatus.RUNNING).build(), 0));
+        stateStore.commit(stateStore.buildChange(job,
+                newJobState(pipe.pipelineId(), 1, 1, JobAttemptStatus.SCHEDULED), 0));
 
-        assertTrue(pipelineLifecycle.cancel(pipe).isSuccess());
+        assertTrue(pipelineLifecycle.cancel(pipe).isOk());
         assertEquals(PipelineStatus.CANCELING, pipelineStore.find(pipe).status());
         assertEquals(StageStatus.CANCELING, stageStore.find(stage).status());
         assertEquals(JobAttemptStatus.CANCELED, jobStore.find(attempt).status());

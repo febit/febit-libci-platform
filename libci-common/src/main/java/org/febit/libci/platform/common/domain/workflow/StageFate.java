@@ -21,6 +21,10 @@ public enum StageFate {
 
     private final int weight;
 
+    public StageFate merge(StageFate other) {
+        return weight >= other.weight ? this : other;
+    }
+
     public StageStatus toCompleteStatus() {
         return switch (this) {
             case FINE -> StageStatus.SUCCESS;

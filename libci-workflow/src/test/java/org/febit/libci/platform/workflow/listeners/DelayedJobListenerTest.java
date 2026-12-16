@@ -14,12 +14,13 @@ import org.springframework.amqp.core.Message;
 import org.springframework.amqp.rabbit.annotation.RabbitListener;
 import org.tabletest.junit.TableTest;
 
+import org.febit.libci.platform.workflow.LifecycleErrors;
+import org.febit.libci.platform.workflow.LifecycleResult;
 import org.febit.libci.platform.workflow.config.rabbit.DelayedJobRabbitConfig;
 import org.febit.libci.platform.workflow.lifecycle.JobLifecycle;
 
 import java.nio.charset.StandardCharsets;
 
-import static org.febit.libci.platform.test.mock.GenericMocks.mockResponse;
 import static org.junit.jupiter.api.Assertions.assertArrayEquals;
 import static org.junit.jupiter.api.Assertions.assertThrows;
 import static org.mockito.ArgumentMatchers.any;
@@ -61,9 +62,7 @@ class DelayedJobListenerTest {
 
     @Test
     void validStub_promoted() {
-        var resp = mockResponse(Void.class);
-        when(resp.isFailed()).thenReturn(false);
-        when(jobLifecycle.promoteDelayed(any())).thenReturn(resp);
+        when(jobLifecycle.promoteDelayed(any())).thenReturn(LifecycleResult.ok());
 
         listener.on(msg("{\"pipelineId\":1,\"stageIid\":1,\"jobIid\":1,\"attempt\":1}"));
         verify(jobLifecycle).promoteDelayed(any());
@@ -71,9 +70,8 @@ class DelayedJobListenerTest {
 
     @Test
     void validStub_promoteFailed() {
-        var resp = mockResponse(Void.class);
-        when(resp.isFailed()).thenReturn(true);
-        when(jobLifecycle.promoteDelayed(any())).thenReturn(resp);
+        when(jobLifecycle.promoteDelayed(any())).thenReturn(LifecycleResult.failed(
+                LifecycleErrors.LIFECYCLE_JOB_STATE_CONFLICT, "boom"));
 
         listener.on(msg("{\"pipelineId\":1,\"stageIid\":1,\"jobIid\":1,\"attempt\":1}"));
         verify(jobLifecycle).promoteDelayed(any());

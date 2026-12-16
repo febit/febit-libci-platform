@@ -23,15 +23,15 @@ import org.febit.libci.platform.jmodel.po.JobAttemptPO;
 import org.febit.libci.platform.jmodel.po.PipelinePO;
 import org.febit.libci.platform.jmodel.po.StagePO;
 import org.febit.libci.platform.workflow.LifecycleErrors;
+import org.febit.libci.platform.workflow.component.etcd.HeartbeatLease;
+import org.febit.libci.platform.workflow.component.etcd.RuntimeStateUnreadableException;
 import org.febit.libci.platform.workflow.config.LifecycleOrphanProps;
 import org.febit.libci.platform.workflow.model.state.PipelineStateRecord;
 import org.febit.libci.platform.workflow.repository.JobAttemptRepo;
 import org.febit.libci.platform.workflow.repository.PipelineRepo;
 import org.febit.libci.platform.workflow.repository.StageRepo;
-import org.febit.libci.platform.workflow.store.HeartbeatLease;
 import org.febit.libci.platform.workflow.store.JobStore;
 import org.febit.libci.platform.workflow.store.PipelineStore;
-import org.febit.libci.platform.workflow.store.RuntimeStateUnreadableException;
 
 import java.time.Duration;
 import java.time.Instant;

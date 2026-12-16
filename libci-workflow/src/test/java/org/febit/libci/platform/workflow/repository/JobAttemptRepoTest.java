@@ -154,7 +154,7 @@ class JobAttemptRepoTest {
         assertEquals(STAGE_IID, po.getStageIid());
         assertEquals(PROJECT_ID, po.getProjectId());
         assertEquals(PIPELINE_ID, po.getPipelineId());
-        verify(dao).insert(created);
+        verify(dao).insertIgnoreForRetry(created);
     }
 
     @Test
@@ -164,7 +164,7 @@ class JobAttemptRepoTest {
         var ex = assertThrows(RuntimeException.class, () -> repo.createForRetry(List.of(state(JOB_ID, 2))));
 
         assertThat(ex).hasMessageContaining("Not all jobs has latest");
-        verify(dao, never()).insert(anyList());
+        verify(dao, never()).insertIgnoreForRetry(anyList());
     }
 
     @Test

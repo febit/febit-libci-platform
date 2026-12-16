@@ -3,7 +3,7 @@
  *
  * SPDX-License-Identifier: Apache-2.0
  */
-package org.febit.libci.platform.workflow.support;
+package org.febit.libci.platform.workflow.config;
 
 import org.junit.jupiter.api.Test;
 import org.springframework.mock.web.MockHttpServletRequest;
@@ -23,7 +23,8 @@ import static org.junit.jupiter.api.Assertions.assertNull;
 
 class ActorHeaderInterceptorTest {
 
-    private final ActorHeaderInterceptor interceptor = new ActorHeaderInterceptor();
+    private final WebActorMvcConfigurer.ActorHeaderInterceptor interceptor =
+            new WebActorMvcConfigurer.ActorHeaderInterceptor();
 
     private static MockHttpServletRequest requestWith(@Nullable String header) {
         var request = new MockHttpServletRequest();
@@ -46,7 +47,6 @@ class ActorHeaderInterceptorTest {
 
         var actor = assertInstanceOf(Actor.class, request.getAttribute(ActorKeys.REQUEST_ATTR));
         assertEquals("user:7", actor.identifier());
-        // The carried IP is the client IP resolved at the trusted edge; preserve it.
         assertEquals("203.0.113.7", actor.sourceIp());
     }
 

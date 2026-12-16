@@ -10,6 +10,8 @@ import org.junit.jupiter.api.Test;
 import org.febit.libci.platform.common.domain.job.JobAttemptStatus;
 import org.febit.libci.platform.common.domain.job.RunWhen;
 import org.febit.libci.platform.common.domain.stub.PipelineStub;
+import org.febit.libci.platform.common.util.Millis;
+import org.febit.libci.platform.common.util.Uuid7;
 import org.febit.libci.platform.jmodel.po.JobAttemptPO;
 import org.febit.libci.platform.test.db.RealPostgresTest;
 import org.febit.libci.platform.test.db.SeedData;
@@ -159,6 +161,37 @@ class JobAttemptDaoTest {
     @Test
     void listLatestByJobIdsOnEmptyInputReturnsEmpty(JobAttemptDao dao) {
         assertThat(dao.listLatestByJobIds(List.of())).isEmpty();
+    }
+
+    @Test
+    void insertIgnoreForRetrySkipsDuplicateJobAttempt(JobAttemptDao dao) {
+        var existing = seed(dao, """
+                {"projectId": 1, "pipelineId": 10, "stageIid": 1, "jobId": 100, "jobPlanId": 1000, "jobIid": 1,
+                 "attempt": 2, "status": "created"}
+                """);
+
+        var now = Millis.now();
+        var duplicate = new JobAttemptPO();
+        duplicate.setId(Uuid7.next(now));
+        duplicate.setCreatedAt(now);
+        duplicate.setJobId(existing.getJobId());
+        duplicate.setJobIid(existing.getJobIid());
+        duplicate.setJobPlanId(existing.getJobPlanId());
+        duplicate.setStageIid(existing.getStageIid());
+        duplicate.setPipelineId(existing.getPipelineId());
+        duplicate.setProjectId(existing.getProjectId());
+        duplicate.setAttempt(existing.getAttempt());
+        duplicate.setStatus(JobAttemptStatus.CREATED);
+        duplicate.setStatusRevision(0L);
+        duplicate.setLatest(false);
+        duplicate.setFailureAllowed(false);
+        duplicate.setManualConfirmedBy("");
+
+        dao.insertIgnoreForRetry(List.of(duplicate));
+
+        assertThat(dao.list(PipelineStub.of(PIPELINE_ID)))
+                .extracting(JobAttemptPO::getJobId, JobAttemptPO::getAttempt)
+                .containsExactly(tuple(JOB_ID, 2));
     }
 
     @Test

@@ -22,7 +22,6 @@ import org.febit.libci.platform.common.domain.stub.JobStub;
 import org.febit.libci.platform.common.domain.stub.PipelineStub;
 import org.febit.libci.platform.common.domain.stub.StageStub;
 import org.febit.libci.platform.common.domain.workflow.StageFate;
-import org.febit.libci.platform.workflow.component.LifecycleMetrics;
 import org.febit.libci.platform.workflow.contract.CdcConst;
 import org.febit.libci.platform.workflow.contract.cdc.event.JobStateChangedEvent;
 import org.febit.libci.platform.workflow.contract.cdc.event.PipelineStateChangedEvent;
@@ -30,9 +29,8 @@ import org.febit.libci.platform.workflow.contract.cdc.event.StageStateChangedEve
 import org.febit.libci.platform.workflow.contract.state.JobState;
 import org.febit.libci.platform.workflow.contract.state.PipelineState;
 import org.febit.libci.platform.workflow.contract.state.StageState;
-import org.febit.libci.platform.workflow.store.JobStore;
-import org.febit.libci.platform.workflow.store.PipelineStore;
-import org.febit.libci.platform.workflow.store.StageStore;
+import org.febit.libci.platform.workflow.lifecycle.LifecycleMetrics;
+import org.febit.libci.platform.workflow.store.StoreCodecs;
 
 import java.nio.charset.StandardCharsets;
 import java.time.Instant;
@@ -106,9 +104,9 @@ class MetricsListenerTest {
         var state = pipeline(PipelineStatus.CREATED, false);
         var prev = pipeline(PipelineStatus.RUNNING, false);
         listener.on(cdcMessage(CdcConst.Rules.PIPELINES,
-                PipelineStore.CODEC.key().encode(stub).toString(StandardCharsets.UTF_8),
-                PipelineStore.CODEC.value().encode(state).toString(StandardCharsets.UTF_8),
-                PipelineStore.CODEC.value().encode(prev).toString(StandardCharsets.UTF_8), 7L));
+                StoreCodecs.PIPELINE.key().encode(stub).toString(StandardCharsets.UTF_8),
+                StoreCodecs.PIPELINE.value().encode(state).toString(StandardCharsets.UTF_8),
+                StoreCodecs.PIPELINE.value().encode(prev).toString(StandardCharsets.UTF_8), 7L));
         assertEquals(1, c("lifecycle.pipeline.created"));
     }
 
@@ -118,9 +116,9 @@ class MetricsListenerTest {
         var state = stage(StageStatus.RUNNING);
         var prev = stage(StageStatus.WAITING);
         listener.on(cdcMessage(CdcConst.Rules.STAGES,
-                StageStore.CODEC.key().encode(stub).toString(StandardCharsets.UTF_8),
-                StageStore.CODEC.value().encode(state).toString(StandardCharsets.UTF_8),
-                StageStore.CODEC.value().encode(prev).toString(StandardCharsets.UTF_8), 7L));
+                StoreCodecs.STAGE.key().encode(stub).toString(StandardCharsets.UTF_8),
+                StoreCodecs.STAGE.value().encode(state).toString(StandardCharsets.UTF_8),
+                StoreCodecs.STAGE.value().encode(prev).toString(StandardCharsets.UTF_8), 7L));
         assertEquals(1, c("lifecycle.stage.activated"));
     }
 
@@ -130,9 +128,9 @@ class MetricsListenerTest {
         var state = job(JobAttemptStatus.SUCCESS, 1, 0, null, Instant.EPOCH.plusSeconds(1), Instant.EPOCH.plusSeconds(2), null);
         var prev = job(JobAttemptStatus.RUNNING, 1, 0, null, Instant.EPOCH.plusSeconds(1), null, null);
         listener.on(cdcMessage(CdcConst.Rules.JOBS,
-                JobStore.CODEC.key().encode(stub).toString(StandardCharsets.UTF_8),
-                JobStore.CODEC.value().encode(state).toString(StandardCharsets.UTF_8),
-                JobStore.CODEC.value().encode(prev).toString(StandardCharsets.UTF_8), 7L));
+                StoreCodecs.JOB.key().encode(stub).toString(StandardCharsets.UTF_8),
+                StoreCodecs.JOB.value().encode(state).toString(StandardCharsets.UTF_8),
+                StoreCodecs.JOB.value().encode(prev).toString(StandardCharsets.UTF_8), 7L));
         assertEquals(1, c("lifecycle.job.success"));
     }
 
@@ -148,8 +146,8 @@ class MetricsListenerTest {
         var prev = job(JobAttemptStatus.SUCCESS, 1, 0, null,
                 Instant.EPOCH.plusSeconds(1), Instant.EPOCH.plusSeconds(2), null);
         listener.on(cdcDelete(CdcConst.Rules.JOBS,
-                JobStore.CODEC.key().encode(stub).toString(StandardCharsets.UTF_8),
-                JobStore.CODEC.value().encode(prev).toString(StandardCharsets.UTF_8), 7L));
+                StoreCodecs.JOB.key().encode(stub).toString(StandardCharsets.UTF_8),
+                StoreCodecs.JOB.value().encode(prev).toString(StandardCharsets.UTF_8), 7L));
         assertThat(c("lifecycle.job.success")).isZero();
     }
 

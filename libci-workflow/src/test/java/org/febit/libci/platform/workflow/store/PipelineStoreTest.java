@@ -22,6 +22,8 @@ import org.mockito.Mock;
 import org.mockito.junit.jupiter.MockitoExtension;
 
 import org.febit.libci.platform.common.domain.stub.PipelineStub;
+import org.febit.libci.platform.workflow.component.etcd.EtcdFactory;
+import org.febit.libci.platform.workflow.component.etcd.RuntimeStateUnreadableException;
 import org.febit.libci.platform.workflow.contract.state.PipelineState;
 
 import java.util.Optional;
@@ -51,8 +53,7 @@ class PipelineStoreTest {
 
     @BeforeEach
     void setUp() {
-        doReturn(accessor).when(factory).accessor(PipelineStore.CODEC);
-        doReturn(kv).when(factory).kv();
+        doReturn(accessor).when(factory).accessor(StoreCodecs.PIPELINE);
         store = new PipelineStore(factory);
     }
 
@@ -102,6 +103,8 @@ class PipelineStoreTest {
     @Test
     void returnsMissingState() {
         when(accessor.get(STUB)).thenReturn(Optional.empty());
+        when(accessor.codec()).thenReturn(StoreCodecs.PIPELINE);
+        when(accessor.kv()).thenReturn(kv);
         var resp = getResponse(0);
         when(kv.get(any(ByteSequence.class), any(GetOption.class)))
                 .thenReturn(CompletableFuture.completedFuture(resp));
@@ -112,6 +115,8 @@ class PipelineStoreTest {
     @Test
     void reportsUnreadableWhenPresentButUndecodable() {
         when(accessor.get(STUB)).thenReturn(Optional.empty());
+        when(accessor.codec()).thenReturn(StoreCodecs.PIPELINE);
+        when(accessor.kv()).thenReturn(kv);
         var resp = getResponse(1);
         when(kv.get(any(ByteSequence.class), any(GetOption.class)))
                 .thenReturn(CompletableFuture.completedFuture(resp));
@@ -123,6 +128,8 @@ class PipelineStoreTest {
     @Test
     void reportsUnreadableWhenExistenceCheckFails() {
         when(accessor.get(STUB)).thenReturn(Optional.empty());
+        when(accessor.codec()).thenReturn(StoreCodecs.PIPELINE);
+        when(accessor.kv()).thenReturn(kv);
         when(kv.get(any(ByteSequence.class), any(GetOption.class)))
                 .thenReturn(CompletableFuture.failedFuture(new StatusRuntimeException(Status.UNAVAILABLE)));
 

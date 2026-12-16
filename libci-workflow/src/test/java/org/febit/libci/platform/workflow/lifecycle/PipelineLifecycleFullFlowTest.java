@@ -162,7 +162,7 @@ class PipelineLifecycleFullFlowTest {
         var job2 = JobStub.of(pipe.pipelineId(), 1, 2);
         var job3 = JobStub.of(pipe.pipelineId(), 2, 3);
 
-        assertTrue(pipelineLifecycle.trigger(pipe).isSuccess());
+        assertTrue(harness.trigger(pipe).isSuccess());
 
         assertEquals(PipelineStatus.RUNNING, pipelineStore.find(pipe).value().status());
         assertEquals(StageStatus.RUNNING, stageStore.find(stage1).value().status());
@@ -189,7 +189,7 @@ class PipelineLifecycleFullFlowTest {
         var job2 = JobStub.of(pipe.pipelineId(), 1, 2);
         var job3 = JobStub.of(pipe.pipelineId(), 2, 3);
 
-        assertTrue(pipelineLifecycle.trigger(pipe).isSuccess());
+        assertTrue(harness.trigger(pipe).isSuccess());
 
         watcher.runToCompletion(pipe, 12, Set.of(job2));
 
@@ -215,7 +215,7 @@ class PipelineLifecycleFullFlowTest {
         var job2 = JobStub.of(pipe.pipelineId(), 1, 2);
         var job3 = JobStub.of(pipe.pipelineId(), 2, 3);
 
-        assertTrue(pipelineLifecycle.trigger(pipe).isSuccess());
+        assertTrue(harness.trigger(pipe).isSuccess());
 
         watcher.runToCompletion(pipe, 12, Set.of(job3));
 
@@ -238,14 +238,14 @@ class PipelineLifecycleFullFlowTest {
         var job1 = JobStub.of(pipe.pipelineId(), 1, 1);
         var job2 = JobStub.of(pipe.pipelineId(), 1, 2);
 
-        assertTrue(pipelineLifecycle.trigger(pipe).isSuccess());
+        assertTrue(harness.trigger(pipe).isSuccess());
 
         watcher.dispatchCurrentStage(pipe);
         watcher.completeScheduledJobs(pipe, Set.of());
         assertEquals(JobAttemptStatus.CREATED, jobStore.find(JobAttemptStub.of(job2, 1)).status());
         assertEquals(StageStatus.RUNNING, stageStore.find(stage1).value().status());
 
-        assertTrue(pipelineLifecycle.cancel(pipe).isSuccess());
+        assertTrue(pipelineLifecycle.cancel(pipe).isOk());
         assertEquals(PipelineStatus.CANCELING, pipelineStore.find(pipe).value().status());
         assertEquals(StageStatus.CANCELING, stageStore.find(stage1).value().status());
         assertEquals(JobAttemptStatus.SUCCESS, jobStore.find(JobAttemptStub.of(job1, 1)).status());

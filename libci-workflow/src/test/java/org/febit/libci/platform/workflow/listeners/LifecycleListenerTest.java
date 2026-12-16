@@ -28,12 +28,10 @@ import org.febit.libci.platform.workflow.contract.cdc.event.StageStateChangedEve
 import org.febit.libci.platform.workflow.contract.state.JobState;
 import org.febit.libci.platform.workflow.contract.state.PipelineState;
 import org.febit.libci.platform.workflow.contract.state.StageState;
-import org.febit.libci.platform.workflow.lifecycle.LifecycleAdvanceHelper;
+import org.febit.libci.platform.workflow.lifecycle.LifecycleSupport;
 import org.febit.libci.platform.workflow.lifecycle.PipelineLifecycle;
 import org.febit.libci.platform.workflow.lifecycle.StageLifecycle;
-import org.febit.libci.platform.workflow.store.JobStore;
-import org.febit.libci.platform.workflow.store.PipelineStore;
-import org.febit.libci.platform.workflow.store.StageStore;
+import org.febit.libci.platform.workflow.store.StoreCodecs;
 
 import java.nio.charset.StandardCharsets;
 import java.time.Instant;
@@ -52,7 +50,7 @@ class LifecycleListenerTest {
     @Mock
     private StageLifecycle stageLifecycle;
     @Mock
-    private LifecycleAdvanceHelper advanceHelper;
+    private LifecycleSupport support;
 
     @InjectMocks
     private LifecycleListener listener;
@@ -82,41 +80,41 @@ class LifecycleListenerTest {
     @Test
     void stage_prevNull_noAdvance() {
         listener.handle(StageStateChangedEvent.of(new StageStub(1L, 1), stage(StageStatus.SUCCESS), null, 1L));
-        verify(advanceHelper, never()).debounce(any(), any());
+        verify(support, never()).debounce(any(), any());
     }
 
     @Test
     void stage_nonTerminal_noAdvance() {
         listener.handle(StageStateChangedEvent.of(
                 new StageStub(1L, 1), stage(StageStatus.RUNNING), stage(StageStatus.WAITING), 1L));
-        verify(advanceHelper, never()).debounce(any(), any());
+        verify(support, never()).debounce(any(), any());
     }
 
     @Test
     void stage_terminal_advancesPipeline() {
         listener.handle(StageStateChangedEvent.of(
                 new StageStub(1L, 1), stage(StageStatus.SUCCESS), stage(StageStatus.RUNNING), 1L));
-        verify(advanceHelper).debounce(any(), any());
+        verify(support).debounce(any(), any());
     }
 
     @Test
     void job_prevNull_noAdvance() {
         listener.handle(JobStateChangedEvent.of(JobStub.of(1L, 1, 1), job(JobAttemptStatus.SUCCESS), null, 1L));
-        verify(advanceHelper, never()).debounce(any(), any());
+        verify(support, never()).debounce(any(), any());
     }
 
     @Test
     void job_nonTerminal_noAdvance() {
         listener.handle(JobStateChangedEvent.of(
                 JobStub.of(1L, 1, 1), job(JobAttemptStatus.RUNNING), job(JobAttemptStatus.SCHEDULED), 1L));
-        verify(advanceHelper, never()).debounce(any(), any());
+        verify(support, never()).debounce(any(), any());
     }
 
     @Test
     void job_terminal_advancesStage() {
         listener.handle(JobStateChangedEvent.of(
                 JobStub.of(1L, 1, 1), job(JobAttemptStatus.SUCCESS), job(JobAttemptStatus.RUNNING), 1L));
-        verify(advanceHelper).debounce(any(), any());
+        verify(support).debounce(any(), any());
     }
 
     @Test
@@ -125,10 +123,10 @@ class LifecycleListenerTest {
         var state = stage(StageStatus.SUCCESS);
         var prev = stage(StageStatus.RUNNING);
         listener.on(cdcMessage(CdcConst.Rules.STAGES,
-                StageStore.CODEC.key().encode(stub).toString(StandardCharsets.UTF_8),
-                StageStore.CODEC.value().encode(state).toString(StandardCharsets.UTF_8),
-                StageStore.CODEC.value().encode(prev).toString(StandardCharsets.UTF_8), 7L));
-        verify(advanceHelper).debounce(any(), any());
+                StoreCodecs.STAGE.key().encode(stub).toString(StandardCharsets.UTF_8),
+                StoreCodecs.STAGE.value().encode(state).toString(StandardCharsets.UTF_8),
+                StoreCodecs.STAGE.value().encode(prev).toString(StandardCharsets.UTF_8), 7L));
+        verify(support).debounce(any(), any());
     }
 
     @Test
@@ -137,16 +135,16 @@ class LifecycleListenerTest {
         var state = job(JobAttemptStatus.SUCCESS);
         var prev = job(JobAttemptStatus.RUNNING);
         listener.on(cdcMessage(CdcConst.Rules.JOBS,
-                JobStore.CODEC.key().encode(stub).toString(StandardCharsets.UTF_8),
-                JobStore.CODEC.value().encode(state).toString(StandardCharsets.UTF_8),
-                JobStore.CODEC.value().encode(prev).toString(StandardCharsets.UTF_8), 7L));
-        verify(advanceHelper).debounce(any(), any());
+                StoreCodecs.JOB.key().encode(stub).toString(StandardCharsets.UTF_8),
+                StoreCodecs.JOB.value().encode(state).toString(StandardCharsets.UTF_8),
+                StoreCodecs.JOB.value().encode(prev).toString(StandardCharsets.UTF_8), 7L));
+        verify(support).debounce(any(), any());
     }
 
     @Test
     void on_emptyBody_dropped() {
         assertDoesNotThrow(() -> listener.on(new Message(new byte[0])));
-        verify(advanceHelper, never()).debounce(any(), any());
+        verify(support, never()).debounce(any(), any());
     }
 
     @Test
@@ -155,9 +153,9 @@ class LifecycleListenerTest {
         var state = pipeline(PipelineStatus.SUCCESS);
         var prev = pipeline(PipelineStatus.RUNNING);
         listener.on(cdcMessage(CdcConst.Rules.PIPELINES,
-                PipelineStore.CODEC.key().encode(stub).toString(StandardCharsets.UTF_8),
-                PipelineStore.CODEC.value().encode(state).toString(StandardCharsets.UTF_8),
-                PipelineStore.CODEC.value().encode(prev).toString(StandardCharsets.UTF_8), 7L));
-        verify(advanceHelper, never()).debounce(any(), any());
+                StoreCodecs.PIPELINE.key().encode(stub).toString(StandardCharsets.UTF_8),
+                StoreCodecs.PIPELINE.value().encode(state).toString(StandardCharsets.UTF_8),
+                StoreCodecs.PIPELINE.value().encode(prev).toString(StandardCharsets.UTF_8), 7L));
+        verify(support, never()).debounce(any(), any());
     }
 }

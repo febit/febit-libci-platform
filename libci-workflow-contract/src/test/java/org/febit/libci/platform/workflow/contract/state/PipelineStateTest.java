@@ -20,18 +20,6 @@ class PipelineStateTest {
     }
 
     @Test
-    void withStatusSetsStartedOnceAndCompletedWhenTerminal() {
-        var running = created().withStatus(PipelineStatus.RUNNING);
-        assertThat(running.status()).isEqualTo(PipelineStatus.RUNNING);
-        assertThat(running.startedAt()).isNotNull();
-        assertThat(running.completedAt()).isNull();
-
-        var success = created().withStatus(PipelineStatus.SUCCESS);
-        assertThat(success.status()).isEqualTo(PipelineStatus.SUCCESS);
-        assertThat(success.completedAt()).isNotNull();
-    }
-
-    @Test
     void isTerminalDelegatesToStatus() {
         assertThat(created().isTerminal()).isFalse();
         assertThat(new PipelineState(PipelineStatus.SUCCESS, 1, 0, Instant.now(), null, null, null).isTerminal())

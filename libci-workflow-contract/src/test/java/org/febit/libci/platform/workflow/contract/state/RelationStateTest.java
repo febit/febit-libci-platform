@@ -17,8 +17,8 @@ import static org.assertj.core.api.Assertions.assertThat;
 class RelationStateTest {
 
     @Test
-    void ofInitialHasNoStatus() {
-        var r = RelationState.ofInitial();
+    void undeterminedHasNoStatus() {
+        var r = RelationState.undetermined();
         assertThat(r.depStatus()).isNull();
         assertThat(r.updatedAt()).isNotNull();
     }
@@ -28,7 +28,7 @@ class RelationStateTest {
         var required = new JobRelation(3, 2, false, false);
         var optional = new JobRelation(3, 2, true, false);
 
-        assertThat(RelationState.ofInitial().isSatisfied(required)).isFalse();
+        assertThat(RelationState.undetermined().isSatisfied(required)).isFalse();
 
         var success = new RelationState(JobAttemptStatus.SUCCESS, Instant.now(), Instant.now());
         assertThat(success.isSatisfied(required)).isTrue();

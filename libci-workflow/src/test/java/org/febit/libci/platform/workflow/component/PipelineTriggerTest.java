@@ -5,12 +5,15 @@
  */
 package org.febit.libci.platform.workflow.component;
 
-import org.febit.lang.protocol.IResponse;
+import io.micrometer.core.instrument.simple.SimpleMeterRegistry;
+import org.junit.jupiter.api.BeforeEach;
 import org.junit.jupiter.api.Test;
 import org.junit.jupiter.api.extension.ExtendWith;
-import org.mockito.InjectMocks;
 import org.mockito.Mock;
+import org.mockito.Spy;
 import org.mockito.junit.jupiter.MockitoExtension;
+import org.mockito.junit.jupiter.MockitoSettings;
+import org.mockito.quality.Strictness;
 
 import org.febit.libci.engine.model.plan.JobPlan;
 import org.febit.libci.engine.model.plan.PipelinePlan;
@@ -22,12 +25,16 @@ import org.febit.libci.platform.common.domain.pipeline.PipelineStatus;
 import org.febit.libci.platform.common.domain.stub.PipelineStub;
 import org.febit.libci.platform.jmodel.po.PipelinePO;
 import org.febit.libci.platform.jmodel.po.PipelinePlanPO;
+import org.febit.libci.platform.workflow.LifecycleErrors;
+import org.febit.libci.platform.workflow.LifecycleResult;
 import org.febit.libci.platform.workflow.contract.model.PipelineTriggerParams;
+import org.febit.libci.platform.workflow.lifecycle.LifecycleMetrics;
 import org.febit.libci.platform.workflow.lifecycle.PipelineLifecycle;
 import org.febit.libci.platform.workflow.repository.PipelinePlanRepo;
 import org.febit.libci.platform.workflow.repository.PipelineRepo;
 import org.febit.libci.platform.workflow.service.PipelineVarsService;
 
+import java.time.Instant;
 import java.util.List;
 
 import static org.febit.libci.engine.predefined.Predefined.CI_CONFIG_PATH;
@@ -37,6 +44,7 @@ import static org.mockito.ArgumentMatchers.anyLong;
 import static org.mockito.Mockito.*;
 
 @ExtendWith(MockitoExtension.class)
+@MockitoSettings(strictness = Strictness.LENIENT)
 class PipelineTriggerTest {
 
     private static final Long REPO_ID = 9101L;
@@ -47,20 +55,30 @@ class PipelineTriggerTest {
     @Mock
     private Activities activities;
     @Mock
-    private PipelineLifecycle lifecycle;
-    @Mock
     private PipelineInitializer initializer;
     @Mock
     private PipelineRepo repo;
     @Mock
     private PipelinePlanRepo planRepo;
     @Mock
+    private PipelineLifecycle lifecycle;
+    @Spy
+    private final LifecycleMetrics metrics = new LifecycleMetrics(new SimpleMeterRegistry());
+    @Mock
     private PipelineVarsService varsService;
     @Mock
     private PipelineComposer pipelineComposer;
 
-    @InjectMocks
     private PipelineTrigger trigger;
+
+    @BeforeEach
+    void setUp() {
+        trigger = new PipelineTrigger(
+                activities, initializer, repo, planRepo, lifecycle, metrics,
+                varsService, pipelineComposer);
+        when(lifecycle.init(any())).thenReturn(LifecycleResult.ok());
+        when(lifecycle.start(any())).thenReturn(LifecycleResult.ok());
+    }
 
     private static PipelineTriggerParams form() {
         return PipelineTriggerParams.builder()
@@ -113,6 +131,8 @@ class PipelineTriggerTest {
         po.setPlanId(PLAN_ID);
         po.setProjectId(5L);
         po.setStatus(PipelineStatus.CREATED);
+        po.setStageCount(1);
+        po.setCreatedAt(Instant.EPOCH);
         return po;
     }
 
@@ -142,12 +162,11 @@ class PipelineTriggerTest {
     }
 
     @Test
-    void trigger_persistsPlanThenStartsPipeline() {
+    void trigger_persistsPlanThenInitThenStartsPipeline() {
         arrangeAssemblers(completePlan());
         when(initializer.savePlan(any(), any())).thenReturn(new PipelineInitializer.SaveResult(planPo(), true));
         when(initializer.init(PLAN_ID)).thenReturn(pipelinePo());
         var stub = PipelineStub.of(PIPELINE_ID);
-        when(lifecycle.trigger(any())).thenReturn(IResponse.ok(stub));
 
         var response = trigger.trigger(form());
 
@@ -155,16 +174,34 @@ class PipelineTriggerTest {
         assertEquals(stub, response.getData());
         verify(initializer).savePlan(any(), any());
         verify(initializer).init(PLAN_ID);
-        verify(lifecycle).trigger(any());
+        var order = inOrder(lifecycle);
+        order.verify(lifecycle).init(stub);
+        order.verify(lifecycle).start(stub);
         verify(activities).publishAfterCommit(any());
     }
 
     @Test
-    void trigger_propagatesLifecycleFailureWithoutActivity() {
+    void trigger_propagatesInitFailureWithoutActivity() {
         arrangeAssemblers(completePlan());
         when(initializer.savePlan(any(), any())).thenReturn(new PipelineInitializer.SaveResult(planPo(), true));
         when(initializer.init(PLAN_ID)).thenReturn(pipelinePo());
-        when(lifecycle.trigger(any())).thenReturn(IResponse.failed("TRIGGER_FAILED", "boom"));
+        when(lifecycle.init(any())).thenReturn(LifecycleResult.failed(
+                LifecycleErrors.LIFECYCLE_PIPELINE_ALREADY_INITIALIZED, "dup"));
+
+        var response = trigger.trigger(form());
+
+        assertTrue(response.isFailed());
+        verify(lifecycle, never()).start(any());
+        verify(activities, never()).publishAfterCommit(any());
+    }
+
+    @Test
+    void trigger_propagatesStartFailureWithoutActivity() {
+        arrangeAssemblers(completePlan());
+        when(initializer.savePlan(any(), any())).thenReturn(new PipelineInitializer.SaveResult(planPo(), true));
+        when(initializer.init(PLAN_ID)).thenReturn(pipelinePo());
+        when(lifecycle.start(any())).thenReturn(LifecycleResult.failed(
+                LifecycleErrors.LIFECYCLE_STAGE_CAS_FAILED, "boom"));
 
         var response = trigger.trigger(form());
 
@@ -189,7 +226,7 @@ class PipelineTriggerTest {
         assertNull(response.getData());
         verify(initializer).savePlan(any(), any());
         verify(initializer, never()).init(anyLong());
-        verify(lifecycle, never()).trigger(any());
+        verify(lifecycle, never()).init(any());
         verify(activities, never()).publishAfterCommit(any());
     }
 
@@ -203,7 +240,7 @@ class PipelineTriggerTest {
 
         assertTrue(response.isFailed());
         verify(initializer, never()).init(anyLong());
-        verify(lifecycle, never()).trigger(any());
+        verify(lifecycle, never()).init(any());
     }
 
     @Test
@@ -214,12 +251,13 @@ class PipelineTriggerTest {
         when(planRepo.require(PLAN_ID)).thenReturn(planPo());
         when(initializer.init(PLAN_ID)).thenReturn(pipelinePo());
         var stub = PipelineStub.of(PIPELINE_ID);
-        when(lifecycle.trigger(any())).thenReturn(IResponse.ok(stub));
 
-        var response = trigger.rerun(PipelineStub.of(PIPELINE_ID));
+        var response = trigger.rerun(stub);
 
         assertFalse(response.isFailed());
+        assertEquals(stub, response.getData());
         verify(planRepo).require(PLAN_ID);
+        verify(lifecycle).init(stub);
         verify(activities).publishAfterCommit(any());
     }
 }

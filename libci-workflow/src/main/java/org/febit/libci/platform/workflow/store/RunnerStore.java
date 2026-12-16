@@ -8,6 +8,8 @@ package org.febit.libci.platform.workflow.store;
 import org.springframework.stereotype.Component;
 
 import org.febit.libci.platform.common.domain.stub.RunnerStub;
+import org.febit.libci.platform.workflow.component.etcd.EtcdFactory;
+import org.febit.libci.platform.workflow.component.etcd.HeartbeatLease;
 import org.febit.libci.platform.workflow.config.LifecycleHeartbeatProps;
 import org.febit.libci.platform.workflow.contract.store.Keys;
 

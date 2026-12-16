@@ -42,11 +42,8 @@ public record JobState(
         @lombok.NonNull Instant initiatedAt,
         @Nullable Instant scheduledAt,
         @Nullable Instant startedAt,
-        @lombok.With
         @Nullable Instant manualConfirmedAt,
-        @lombok.With
         @Nullable String manualConfirmedBy,
-        @lombok.With
         @Nullable String canceledBy,
         @Nullable Instant completedAt,
 
@@ -122,62 +119,6 @@ public record JobState(
 
     public boolean failureAllowed() {
         return result != null && result.failureAllowed();
-    }
-
-    public JobState toSkipped(String reason) {
-        return toBuilder()
-                .status(JobAttemptStatus.SKIPPED)
-                .completedAt(Instant.now())
-                .result(Result.ofReason(reason))
-                .build();
-    }
-
-    public JobState toCanceling() {
-        return toBuilder()
-                .status(JobAttemptStatus.CANCELING)
-                .build();
-    }
-
-    public JobState toCanceled(String reason) {
-        return toBuilder()
-                .status(JobAttemptStatus.CANCELED)
-                .completedAt(Instant.now())
-                .result(Result.ofReason(reason))
-                .build();
-    }
-
-    public JobState toCancelRequested(String reason) {
-        return status() == JobAttemptStatus.RUNNING
-                ? toCanceling()
-                : toCanceled(reason);
-    }
-
-    public JobState toScheduled() {
-        return toBuilder()
-                .status(JobAttemptStatus.SCHEDULED)
-                .scheduledAt(Instant.now())
-                .build();
-    }
-
-    public JobState toDelayed(Instant delayedUntil) {
-        return toBuilder()
-                .status(JobAttemptStatus.DELAYED)
-                .delayedUntil(delayedUntil)
-                .build();
-    }
-
-    public JobState toManual() {
-        return toBuilder()
-                .status(JobAttemptStatus.MANUAL)
-                .build();
-    }
-
-    public JobState recoverSkipped() {
-        return toBuilder()
-                .status(JobAttemptStatus.CREATED)
-                .result(null)
-                .completedAt(null)
-                .build();
     }
 
     @JsonIgnore

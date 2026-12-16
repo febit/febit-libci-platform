@@ -25,14 +25,14 @@ public record RelationState(
         @lombok.With @Nullable Instant updatedAt
 ) {
 
-    public static RelationState ofInitial() {
+    public static RelationState undetermined() {
         return builder()
                 .depStatus(null)
                 .updatedAt(Instant.now())
                 .build();
     }
 
-    public static RelationState ofState(JobState state) {
+    public static RelationState determined(JobState state) {
         return builder()
                 .depStatus(state.status())
                 .determinedAt(state.completedAt())

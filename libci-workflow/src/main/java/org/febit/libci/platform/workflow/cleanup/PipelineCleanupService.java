@@ -9,13 +9,13 @@ import org.springframework.stereotype.Service;
 
 import org.febit.libci.platform.common.domain.stub.PipelineStub;
 import org.febit.libci.platform.workflow.component.GuardMetrics;
+import org.febit.libci.platform.workflow.component.etcd.RuntimeStateUnreadableException;
 import org.febit.libci.platform.workflow.contract.state.CleanupState;
 import org.febit.libci.platform.workflow.lifecycle.JobsEvaluation;
 import org.febit.libci.platform.workflow.model.state.CleanupStateRecord;
 import org.febit.libci.platform.workflow.model.state.PipelineStateRecord;
 import org.febit.libci.platform.workflow.store.CleanupStore;
 import org.febit.libci.platform.workflow.store.JobStore;
-import org.febit.libci.platform.workflow.store.RuntimeStateUnreadableException;
 
 import lombok.extern.slf4j.Slf4j;
 

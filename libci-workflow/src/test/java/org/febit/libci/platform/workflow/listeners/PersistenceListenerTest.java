@@ -33,9 +33,7 @@ import org.febit.libci.platform.workflow.contract.state.StageState;
 import org.febit.libci.platform.workflow.repository.JobAttemptRepo;
 import org.febit.libci.platform.workflow.repository.PipelineRepo;
 import org.febit.libci.platform.workflow.repository.StageRepo;
-import org.febit.libci.platform.workflow.store.JobStore;
-import org.febit.libci.platform.workflow.store.PipelineStore;
-import org.febit.libci.platform.workflow.store.StageStore;
+import org.febit.libci.platform.workflow.store.StoreCodecs;
 
 import java.nio.charset.StandardCharsets;
 import java.time.Instant;
@@ -129,9 +127,9 @@ class PersistenceListenerTest {
             var state = pipeline(PipelineStatus.RUNNING);
             var prev = pipeline(PipelineStatus.CREATED);
             listener.on(cdcMessage(CdcConst.Rules.PIPELINES,
-                    PipelineStore.CODEC.key().encode(stub).toString(StandardCharsets.UTF_8),
-                    PipelineStore.CODEC.value().encode(state).toString(StandardCharsets.UTF_8),
-                    PipelineStore.CODEC.value().encode(prev).toString(StandardCharsets.UTF_8), 7L));
+                    StoreCodecs.PIPELINE.key().encode(stub).toString(StandardCharsets.UTF_8),
+                    StoreCodecs.PIPELINE.value().encode(state).toString(StandardCharsets.UTF_8),
+                    StoreCodecs.PIPELINE.value().encode(prev).toString(StandardCharsets.UTF_8), 7L));
             verify(pipelineRepo).patch(eq(stub), eq(state), anyLong());
         }
 
@@ -141,9 +139,9 @@ class PersistenceListenerTest {
             var state = stage(StageStatus.RUNNING);
             var prev = stage(StageStatus.WAITING);
             listener.on(cdcMessage(CdcConst.Rules.STAGES,
-                    StageStore.CODEC.key().encode(stub).toString(StandardCharsets.UTF_8),
-                    StageStore.CODEC.value().encode(state).toString(StandardCharsets.UTF_8),
-                    StageStore.CODEC.value().encode(prev).toString(StandardCharsets.UTF_8), 7L));
+                    StoreCodecs.STAGE.key().encode(stub).toString(StandardCharsets.UTF_8),
+                    StoreCodecs.STAGE.value().encode(state).toString(StandardCharsets.UTF_8),
+                    StoreCodecs.STAGE.value().encode(prev).toString(StandardCharsets.UTF_8), 7L));
             verify(stageRepo).patch(eq(stub), eq(state), anyLong());
         }
 
@@ -153,9 +151,9 @@ class PersistenceListenerTest {
             var state = job(JobAttemptStatus.RUNNING);
             var prev = job(JobAttemptStatus.SCHEDULED);
             listener.on(cdcMessage(CdcConst.Rules.JOBS,
-                    JobStore.CODEC.key().encode(stub).toString(StandardCharsets.UTF_8),
-                    JobStore.CODEC.value().encode(state).toString(StandardCharsets.UTF_8),
-                    JobStore.CODEC.value().encode(prev).toString(StandardCharsets.UTF_8), 7L));
+                    StoreCodecs.JOB.key().encode(stub).toString(StandardCharsets.UTF_8),
+                    StoreCodecs.JOB.value().encode(state).toString(StandardCharsets.UTF_8),
+                    StoreCodecs.JOB.value().encode(prev).toString(StandardCharsets.UTF_8), 7L));
             verify(attemptRepo).patch(eq(state), anyLong());
         }
 

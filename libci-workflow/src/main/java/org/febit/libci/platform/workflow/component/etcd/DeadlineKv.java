@@ -3,7 +3,7 @@
  *
  * SPDX-License-Identifier: Apache-2.0
  */
-package org.febit.libci.platform.workflow.store;
+package org.febit.libci.platform.workflow.component.etcd;
 
 import io.etcd.jetcd.ByteSequence;
 import io.etcd.jetcd.KV;
@@ -28,8 +28,8 @@ import java.util.concurrent.TimeUnit;
  * A timed-out future is not cancelled: a CAS may still land, which the revision check on the next
  * attempt detects, and puts overwrite the same key.
  */
-@lombok.RequiredArgsConstructor(access = lombok.AccessLevel.PACKAGE)
-class DeadlineKv implements KV {
+@lombok.RequiredArgsConstructor
+public class DeadlineKv implements KV {
 
     private final KV delegate;
     private final long readTimeoutMillis;

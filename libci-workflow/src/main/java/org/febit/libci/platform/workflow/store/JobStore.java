@@ -5,12 +5,8 @@
  */
 package org.febit.libci.platform.workflow.store;
 
-import io.etcd.jetcd.KV;
+import io.etcd.jetcd.KeyValue;
 import org.febit.common.etcd.store.EtcdAccessor;
-import org.febit.common.etcd.store.Put;
-import org.febit.common.etcd.store.SidePut;
-import org.febit.common.etcd.store.codec.GenericKVCodec;
-import org.febit.common.etcd.store.codec.KVCodec;
 import org.febit.lang.util.Lists;
 import org.springframework.stereotype.Component;
 
@@ -18,6 +14,9 @@ import org.febit.libci.platform.common.domain.stub.JobAttemptStub;
 import org.febit.libci.platform.common.domain.stub.JobStub;
 import org.febit.libci.platform.common.domain.stub.PipelineStub;
 import org.febit.libci.platform.common.domain.stub.StageStub;
+import org.febit.libci.platform.workflow.component.etcd.EtcdFactory;
+import org.febit.libci.platform.workflow.component.etcd.HeartbeatLease;
+import org.febit.libci.platform.workflow.component.etcd.RuntimeStateReads;
 import org.febit.libci.platform.workflow.config.LifecycleHeartbeatProps;
 import org.febit.libci.platform.workflow.contract.state.JobState;
 import org.febit.libci.platform.workflow.contract.store.Keys;
@@ -27,17 +26,12 @@ import lombok.experimental.Accessors;
 import org.jspecify.annotations.Nullable;
 
 import java.util.List;
-import java.util.OptionalLong;
 
 @Component
 @Accessors(fluent = true)
 public class JobStore {
 
-    public static final KVCodec<JobStub, JobState> CODEC
-            = GenericKVCodec.ofJsonified(Keys.Schemas.JOB, JobState.class);
-
     private final EtcdAccessor<JobStub, JobState> accessor;
-    private final KV kv;
     @lombok.Getter
     private final HeartbeatLease<JobStub> heartbeat;
 
@@ -45,8 +39,7 @@ public class JobStore {
             EtcdFactory factory,
             LifecycleHeartbeatProps heartbeatProps
     ) {
-        this.accessor = factory.accessor(CODEC);
-        this.kv = factory.kv();
+        this.accessor = factory.accessor(StoreCodecs.JOB);
         this.heartbeat = factory.<JobStub>heartbeatLease()
                 .keySchema(Keys.Schemas.JOB_HEARTBEAT)
                 .ttl(heartbeatProps.job().ttl())
@@ -54,35 +47,32 @@ public class JobStore {
                 .build();
     }
 
-    public long put(JobStub stub, JobState state) {
-        return accessor.put(stub, state);
-    }
-
-    public OptionalLong putBatch(List<Put<JobStub, JobState>> entries, SidePut<?, ?>... sidePuts) {
-        return accessor.putBatch(entries, sidePuts);
+    @Nullable
+    public static JobStateRecord decodeOrNull(KeyValue kv) {
+        var key = StoreCodecs.JOB.decodeKey(kv);
+        if (key == null) {
+            return null;
+        }
+        var value = StoreCodecs.JOB.decodeValue(kv);
+        if (value == null) {
+            return null;
+        }
+        return new JobStateRecord(key, value, kv.getModRevision());
     }
 
     @Nullable
     public JobStateRecord find(JobAttemptStub stub) {
-        var record = RuntimeStateReads.find(accessor, kv, CODEC, stub.job(), "job runtime state");
-        if (record == null || record.value().attempt() != stub.attempt()) {
+        var result = RuntimeStateReads.find(accessor, stub.job(), "job runtime state");
+        if (result == null || result.value().attempt() != stub.attempt()) {
             return null;
         }
-        return JobStateRecord.of(record);
+        return JobStateRecord.of(result);
     }
 
     @Nullable
     public JobStateRecord find(JobStub stub) {
-        var record = RuntimeStateReads.find(accessor, kv, CODEC, stub, "job runtime state");
-        return record == null ? null : JobStateRecord.of(record);
-    }
-
-    public OptionalLong cas(JobStateRecord prev, JobState next, SidePut<?, ?>... sidePuts) {
-        return accessor.cas(prev.key(), next, prev.revision(), sidePuts);
-    }
-
-    public OptionalLong casBatch(List<JobStateRecord> entries, SidePut<?, ?>... sidePuts) {
-        return accessor.casBatch(entries, sidePuts);
+        var result = RuntimeStateReads.find(accessor, stub, "job runtime state");
+        return result == null ? null : JobStateRecord.of(result);
     }
 
     public List<JobStateRecord> listIn(StageStub stage) {

@@ -17,6 +17,7 @@ import org.febit.libci.platform.jmodel.po.PipelinePlanPO;
 import org.febit.libci.platform.workflow.LifecycleErrors;
 import org.febit.libci.platform.workflow.WorkflowErrors;
 import org.febit.libci.platform.workflow.contract.model.PipelineTriggerParams;
+import org.febit.libci.platform.workflow.lifecycle.LifecycleMetrics;
 import org.febit.libci.platform.workflow.lifecycle.PipelineLifecycle;
 import org.febit.libci.platform.workflow.repository.PipelinePlanRepo;
 import org.febit.libci.platform.workflow.repository.PipelineRepo;
@@ -31,13 +32,17 @@ import static org.febit.libci.engine.predefined.Predefined.CI_CONFIG_PATH;
 @lombok.RequiredArgsConstructor
 public class PipelineTrigger {
 
+    private static final String STATE_CONFLICT_MESSAGE = "Pipeline state conflict: current status is {0}";
+
     private final Activities activities;
-    private final PipelineLifecycle lifecycle;
 
     private final PipelineInitializer initializer;
 
     private final PipelineRepo repo;
     private final PipelinePlanRepo planRepo;
+
+    private final PipelineLifecycle lifecycle;
+    private final LifecycleMetrics metrics;
 
     private final PipelineVarsService varsService;
     private final PipelineComposer pipelineComposer;
@@ -93,7 +98,7 @@ public class PipelineTrigger {
         var prev = repo.require(refer);
         if (!prev.getStatus().isTerminal()) {
             return LifecycleErrors.LIFECYCLE_PIPELINE_STATE_CONFLICT.response(
-                    "Pipeline state conflict: current status is {0}", prev.getStatus()
+                    STATE_CONFLICT_MESSAGE, prev.getStatus()
             );
         }
         var planId = prev.getPlanId();
@@ -112,18 +117,30 @@ public class PipelineTrigger {
 
     private IResponse<PipelineStub> start(PipelinePlanPO plan, PipelinePO po) {
         var projectId = plan.getProjectId();
+        var stub = PipelineStub.of(po);
         log.info(
                 "[Workflow] Pipeline trigger requested pipelineIid={} projectId={} source={}",
                 po.getIid(), projectId, plan.getSource()
         );
-        var result = lifecycle.trigger(PipelineStub.of(po));
-        if (result.isFailed()) {
+
+        var initResult = lifecycle.init(stub).toResponse();
+        if (initResult.isFailed()) {
             log.warn(
                     "[Workflow] Pipeline trigger failed pipelineIid={} projectId={} code={}",
-                    po.getIid(), projectId, result.getCode()
+                    po.getIid(), projectId, initResult.getCode()
             );
-            return result;
+            metrics.pipelines().initFailed();
+            return initResult.cleanData();
         }
+        var startResult = lifecycle.start(stub).toResponse();
+        if (startResult.isFailed()) {
+            log.warn(
+                    "[Workflow] Pipeline trigger failed pipelineIid={} projectId={} code={}",
+                    po.getIid(), projectId, startResult.getCode()
+            );
+            return startResult.cleanData();
+        }
+
         activities.publishAfterCommit(
                 PipelineTriggeredData.builder()
                         .pipelineIid(po.getIid())
@@ -132,6 +149,6 @@ public class PipelineTrigger {
                         .trigger(plan.getSource().name())
                         .toEvent(projectId, ObjectRef.of(po))
         );
-        return result;
+        return IResponse.ok(stub);
     }
 }

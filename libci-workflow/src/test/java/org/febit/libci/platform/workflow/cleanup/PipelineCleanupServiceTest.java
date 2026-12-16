@@ -23,6 +23,7 @@ import org.febit.libci.platform.common.domain.pipeline.PipelineStatus;
 import org.febit.libci.platform.common.domain.stub.JobStub;
 import org.febit.libci.platform.common.domain.stub.PipelineStub;
 import org.febit.libci.platform.workflow.component.GuardMetrics;
+import org.febit.libci.platform.workflow.component.etcd.RuntimeStateUnreadableException;
 import org.febit.libci.platform.workflow.contract.state.CleanupState;
 import org.febit.libci.platform.workflow.contract.state.JobState;
 import org.febit.libci.platform.workflow.contract.state.PipelineState;
@@ -31,7 +32,6 @@ import org.febit.libci.platform.workflow.model.state.JobStateRecord;
 import org.febit.libci.platform.workflow.model.state.PipelineStateRecord;
 import org.febit.libci.platform.workflow.store.CleanupStore;
 import org.febit.libci.platform.workflow.store.JobStore;
-import org.febit.libci.platform.workflow.store.RuntimeStateUnreadableException;
 
 import java.time.Instant;
 import java.util.List;

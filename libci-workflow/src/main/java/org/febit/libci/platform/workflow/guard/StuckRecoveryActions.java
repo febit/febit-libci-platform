@@ -5,7 +5,6 @@
  */
 package org.febit.libci.platform.workflow.guard;
 
-import org.febit.lang.protocol.IResponse;
 import org.springframework.stereotype.Service;
 
 import org.febit.libci.platform.common.domain.job.JobAttemptStatus;
@@ -13,6 +12,7 @@ import org.febit.libci.platform.common.domain.stub.JobStub;
 import org.febit.libci.platform.common.domain.stub.PipelineStub;
 import org.febit.libci.platform.common.domain.stub.RunnerStub;
 import org.febit.libci.platform.workflow.LifecycleErrors;
+import org.febit.libci.platform.workflow.LifecycleResult;
 import org.febit.libci.platform.workflow.contract.model.JobReport;
 import org.febit.libci.platform.workflow.contract.state.PipelineState;
 import org.febit.libci.platform.workflow.lifecycle.JobLifecycle;
@@ -63,11 +63,11 @@ public class StuckRecoveryActions {
                 .completedAt(Instant.now())
                 .build();
         var completed = jobLifecycle.complete(report);
-        if (completed.isSuccess()) {
+        if (completed.isOk()) {
             log.warn("[Guard] Stuck job marked FAILED job={} reason={}", state.attempt(), reason);
             return true;
         }
-        if (completed.isFailedWithStatus(LifecycleErrors.LIFECYCLE_JOB_CAS_FAILED.getStatus())) {
+        if (completed.error() == LifecycleErrors.LIFECYCLE_JOB_CAS_FAILED) {
             log.info("[Guard] Stuck job CAS conflict, skipped job={}", state.attempt());
         }
         return false;
@@ -102,11 +102,11 @@ public class StuckRecoveryActions {
                 .completedAt(Instant.now())
                 .build();
         var completed = jobLifecycle.complete(report);
-        if (completed.isSuccess()) {
+        if (completed.isOk()) {
             log.warn("[Guard] Stuck canceling job marked CANCELED job={}", state.attempt());
             return true;
         }
-        if (completed.isFailedWithStatus(LifecycleErrors.LIFECYCLE_JOB_CAS_FAILED.getStatus())) {
+        if (completed.error() == LifecycleErrors.LIFECYCLE_JOB_CAS_FAILED) {
             log.info("[Guard] Stuck canceling job CAS conflict, skipped job={}", state.attempt());
         }
         return false;
@@ -117,11 +117,11 @@ public class StuckRecoveryActions {
             return false;
         }
         var result = jobLifecycle.promoteDelayed(state.attempt());
-        if (result.isSuccess()) {
+        if (result.isOk()) {
             log.warn("[Guard] Delayed job promoted to SCHEDULED job={}", state.attempt());
             return true;
         }
-        if (result.isFailedWithStatus(LifecycleErrors.LIFECYCLE_JOB_CAS_FAILED.getStatus())) {
+        if (result.error() == LifecycleErrors.LIFECYCLE_JOB_CAS_FAILED) {
             log.info("[Guard] Delayed job promote CAS conflict, skipped job={}", state.attempt());
         }
         return false;
@@ -135,10 +135,10 @@ public class StuckRecoveryActions {
         return true;
     }
 
-    public IResponse<PipelineState> tryAdvance(PipelineStub stub, PipelineStateRecord state) {
+    public LifecycleResult<PipelineState> tryAdvance(PipelineStub stub, PipelineStateRecord state) {
         var evaluation = JobsEvaluation.evaluate(jobStore.listIn(state.currentStage()));
         if (!evaluation.allTerminal() && !evaluation.allCreated()) {
-            return IResponse.ok(state.value());
+            return LifecycleResult.ok(state.value());
         }
         return pipelineLifecycle.advance(stub);
     }
@@ -146,11 +146,11 @@ public class StuckRecoveryActions {
     private boolean markFailed(PipelineStateRecord state, String logTemplate) {
         var stub = state.key();
         var result = pipelineLifecycle.failStuck(state);
-        if (result.isSuccess()) {
+        if (result.isOk()) {
             log.warn(logTemplate, stub);
             return true;
         }
-        if (result.isFailedWithStatus(LifecycleErrors.LIFECYCLE_PIPELINE_CAS_FAILED.getStatus())) {
+        if (result.error() == LifecycleErrors.LIFECYCLE_PIPELINE_CAS_FAILED) {
             log.info("[Guard] Stuck pipeline CAS conflict, skipped pipe={}", stub);
         }
         return false;

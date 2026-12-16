@@ -3,7 +3,7 @@
  *
  * SPDX-License-Identifier: Apache-2.0
  */
-package org.febit.libci.platform.workflow.store;
+package org.febit.libci.platform.workflow.component.etcd;
 
 import io.etcd.jetcd.ByteSequence;
 import io.etcd.jetcd.KV;
@@ -12,40 +12,34 @@ import io.etcd.jetcd.options.GetOption;
 import org.febit.common.etcd.store.EtcdAccessor;
 import org.febit.common.etcd.store.ExceptionUtils;
 import org.febit.common.etcd.store.KVRecord;
-import org.febit.common.etcd.store.codec.KVCodec;
 
 import lombok.experimental.UtilityClass;
 import org.jspecify.annotations.Nullable;
 
 import java.util.Optional;
 
-/**
- * Keeps "absent" apart from "undecodable": reading an undecodable record as absent would drop live runtime state.
- */
 @UtilityClass
-class RuntimeStateReads {
+public class RuntimeStateReads {
 
-    static <K, V> @Nullable KVRecord<K, V> find(
+    public static <K, V> @Nullable KVRecord<K, V> find(
             EtcdAccessor<K, V> accessor,
-            KV kv,
-            KVCodec<K, V> codec,
             K key,
             String what
     ) {
-        Optional<KVRecord<K, V>> record;
+        Optional<KVRecord<K, V>> found;
         try {
-            record = accessor.get(key);
+            found = accessor.get(key);
         } catch (RuntimeException e) {
             if (RuntimeStateUnreadableException.isUnreadable(e)) {
                 throw new RuntimeStateUnreadableException("Failed to read " + what + ": " + key, e);
             }
             throw e;
         }
-        if (record.isPresent()) {
-            return record.get();
+        if (found.isPresent()) {
+            return found.get();
         }
-        if (exists(kv, codec.key().encode(key), key, what)) {
-            throw new RuntimeStateUnreadableException(what + " is present but undecodable: " + key, null);
+        if (exists(accessor.kv(), accessor.codec().key().encode(key), key, what)) {
+            throw RuntimeStateUnreadableException.presentButUndecodable(what, key);
         }
         return null;
     }
