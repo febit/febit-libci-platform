@@ -14,7 +14,6 @@ import org.springframework.stereotype.Component;
 
 import org.febit.libci.platform.common.domain.job.JobAttemptStatus;
 import org.febit.libci.platform.common.domain.pipeline.PipelineStatus;
-import org.febit.libci.platform.workflow.component.GuardMetrics;
 import org.febit.libci.platform.workflow.config.guard.GuardDelayProps;
 import org.febit.libci.platform.workflow.config.guard.GuardReconcileProps;
 import org.febit.libci.platform.workflow.config.rabbit.DelayConfig;
@@ -25,6 +24,7 @@ import org.febit.libci.platform.workflow.contract.cdc.event.PipelineStateChanged
 import org.febit.libci.platform.workflow.contract.cdc.event.RunnerHeartbeatLostEvent;
 import org.febit.libci.platform.workflow.contract.cdc.event.StageStateChangedEvent;
 import org.febit.libci.platform.workflow.guard.GuardConst;
+import org.febit.libci.platform.workflow.guard.GuardMetrics;
 import org.febit.libci.platform.workflow.guard.JobStuckSnapshot;
 import org.febit.libci.platform.workflow.guard.PipelineStuckSnapshot;
 import org.febit.libci.platform.workflow.guard.RunnerStuckSnapshot;

@@ -16,13 +16,13 @@ import org.febit.libci.platform.common.domain.ci.ProtectedRef;
 import org.febit.libci.platform.common.domain.git.event.MergeRequestEvent;
 import org.febit.libci.platform.common.git.GitRefs;
 import org.febit.libci.platform.jmodel.po.CiSettingsPO;
-import org.febit.libci.platform.workflow.component.Vars;
 import org.febit.libci.platform.workflow.contract.model.LibciExtraPredefined;
 import org.febit.libci.platform.workflow.contract.model.PipelineTriggerParams;
 import org.febit.libci.platform.workflow.repository.CiSettingsRepo;
 import org.febit.libci.platform.workflow.repository.CiVariableRepo;
 import org.febit.libci.platform.workflow.repository.GitInstanceRepo;
 import org.febit.libci.platform.workflow.repository.GitRepoRepo;
+import org.febit.libci.platform.workflow.support.Vars;
 
 import java.util.Collection;
 import java.util.LinkedHashMap;

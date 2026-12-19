@@ -12,12 +12,11 @@ import org.springframework.scheduling.TaskScheduler;
 import org.springframework.stereotype.Component;
 
 import org.febit.libci.platform.common.annotation.VisibleForTesting;
-import org.febit.libci.platform.workflow.component.GuardMetrics;
 import org.febit.libci.platform.workflow.config.guard.GuardCleanupProps;
 import org.febit.libci.platform.workflow.config.guard.GuardDelayProps;
+import org.febit.libci.platform.workflow.guard.GuardMetrics;
 import org.febit.libci.platform.workflow.model.state.PipelineStateRecord;
 import org.febit.libci.platform.workflow.store.HoldoutStore;
-import org.febit.libci.platform.workflow.support.CleanupDecisions;
 
 import lombok.extern.slf4j.Slf4j;
 

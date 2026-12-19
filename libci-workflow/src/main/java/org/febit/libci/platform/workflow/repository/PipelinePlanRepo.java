@@ -16,9 +16,9 @@ import org.febit.libci.engine.var.VarsHeap;
 import org.febit.libci.platform.common.domain.pipeline.PipelinePlanOptions;
 import org.febit.libci.platform.common.domain.pipeline.PipelineSource;
 import org.febit.libci.platform.jmodel.po.PipelinePlanPO;
-import org.febit.libci.platform.workflow.WorkflowErrors;
-import org.febit.libci.platform.workflow.component.Vars;
+import org.febit.libci.platform.workflow.model.WorkflowErrors;
 import org.febit.libci.platform.workflow.repository.dao.PipelinePlanDao;
+import org.febit.libci.platform.workflow.support.Vars;
 
 import org.jspecify.annotations.Nullable;
 

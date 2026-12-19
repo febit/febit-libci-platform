@@ -29,8 +29,8 @@ import org.febit.libci.platform.common.domain.job.JobVar;
 import org.febit.libci.platform.common.security.SecretString;
 import org.febit.libci.platform.jmodel.po.JobPlanPO;
 import org.febit.libci.platform.jmodel.po.PipelinePlanPO;
-import org.febit.libci.platform.workflow.component.Vars;
 import org.febit.libci.platform.workflow.repository.dao.JobPlanDao;
+import org.febit.libci.platform.workflow.support.Vars;
 
 import java.util.List;
 import java.util.Map;

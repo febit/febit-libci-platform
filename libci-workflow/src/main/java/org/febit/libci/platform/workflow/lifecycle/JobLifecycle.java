@@ -17,13 +17,12 @@ import org.febit.libci.platform.common.domain.stub.PipelineStub;
 import org.febit.libci.platform.common.domain.stub.RunnerStub;
 import org.febit.libci.platform.common.domain.stub.StageStub;
 import org.febit.libci.platform.common.domain.workflow.StageFate;
-import org.febit.libci.platform.workflow.LifecycleErrors;
-import org.febit.libci.platform.workflow.LifecycleResult;
-import org.febit.libci.platform.workflow.component.JobPolicy;
 import org.febit.libci.platform.workflow.contract.model.ClaimedJob;
 import org.febit.libci.platform.workflow.contract.model.JobClaimResult;
 import org.febit.libci.platform.workflow.contract.model.JobReport;
 import org.febit.libci.platform.workflow.contract.state.JobState;
+import org.febit.libci.platform.workflow.model.LifecycleErrors;
+import org.febit.libci.platform.workflow.model.LifecycleResult;
 import org.febit.libci.platform.workflow.model.state.JobStateRecord;
 import org.febit.libci.platform.workflow.store.LifecycleStateStore;
 
@@ -35,8 +34,8 @@ import java.time.Instant;
 import java.util.ArrayList;
 import java.util.List;
 
-import static org.febit.libci.platform.workflow.LifecycleResult.failed;
-import static org.febit.libci.platform.workflow.LifecycleResult.ok;
+import static org.febit.libci.platform.workflow.model.LifecycleResult.failed;
+import static org.febit.libci.platform.workflow.model.LifecycleResult.ok;
 
 @Slf4j
 @Service

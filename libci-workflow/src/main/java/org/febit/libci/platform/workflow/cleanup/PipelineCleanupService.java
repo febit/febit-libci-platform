@@ -8,9 +8,9 @@ package org.febit.libci.platform.workflow.cleanup;
 import org.springframework.stereotype.Service;
 
 import org.febit.libci.platform.common.domain.stub.PipelineStub;
-import org.febit.libci.platform.workflow.component.GuardMetrics;
 import org.febit.libci.platform.workflow.component.etcd.RuntimeStateUnreadableException;
 import org.febit.libci.platform.workflow.contract.state.CleanupState;
+import org.febit.libci.platform.workflow.guard.GuardMetrics;
 import org.febit.libci.platform.workflow.lifecycle.JobsEvaluation;
 import org.febit.libci.platform.workflow.model.state.CleanupStateRecord;
 import org.febit.libci.platform.workflow.model.state.PipelineStateRecord;

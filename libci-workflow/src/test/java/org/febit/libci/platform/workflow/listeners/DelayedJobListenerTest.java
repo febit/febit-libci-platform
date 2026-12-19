@@ -14,10 +14,10 @@ import org.springframework.amqp.core.Message;
 import org.springframework.amqp.rabbit.annotation.RabbitListener;
 import org.tabletest.junit.TableTest;
 
-import org.febit.libci.platform.workflow.LifecycleErrors;
-import org.febit.libci.platform.workflow.LifecycleResult;
 import org.febit.libci.platform.workflow.config.rabbit.DelayedJobRabbitConfig;
 import org.febit.libci.platform.workflow.lifecycle.JobLifecycle;
+import org.febit.libci.platform.workflow.model.LifecycleErrors;
+import org.febit.libci.platform.workflow.model.LifecycleResult;
 
 import java.nio.charset.StandardCharsets;
 

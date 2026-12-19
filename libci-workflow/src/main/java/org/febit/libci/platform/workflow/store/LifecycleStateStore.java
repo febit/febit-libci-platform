@@ -24,14 +24,14 @@ import org.febit.libci.platform.common.domain.stub.RelationStub;
 import org.febit.libci.platform.common.domain.stub.StageStub;
 import org.febit.libci.platform.jmodel.po.JobAttemptPO;
 import org.febit.libci.platform.jmodel.po.JobPlanPO;
-import org.febit.libci.platform.workflow.LifecycleErrors;
-import org.febit.libci.platform.workflow.LifecycleResult;
 import org.febit.libci.platform.workflow.component.etcd.EtcdFactory;
 import org.febit.libci.platform.workflow.contract.state.JobState;
 import org.febit.libci.platform.workflow.contract.state.PipelineState;
 import org.febit.libci.platform.workflow.contract.state.RelationState;
 import org.febit.libci.platform.workflow.contract.state.StageState;
 import org.febit.libci.platform.workflow.contract.store.Keys;
+import org.febit.libci.platform.workflow.model.LifecycleErrors;
+import org.febit.libci.platform.workflow.model.LifecycleResult;
 import org.febit.libci.platform.workflow.model.state.JobStateRecord;
 import org.febit.libci.platform.workflow.model.state.PipelineStateRecord;
 import org.febit.libci.platform.workflow.model.state.StageStateRecord;
@@ -46,8 +46,8 @@ import java.util.HashMap;
 import java.util.List;
 import java.util.OptionalLong;
 
-import static org.febit.libci.platform.workflow.LifecycleResult.failed;
-import static org.febit.libci.platform.workflow.LifecycleResult.ok;
+import static org.febit.libci.platform.workflow.model.LifecycleResult.failed;
+import static org.febit.libci.platform.workflow.model.LifecycleResult.ok;
 
 @Component
 public class LifecycleStateStore {

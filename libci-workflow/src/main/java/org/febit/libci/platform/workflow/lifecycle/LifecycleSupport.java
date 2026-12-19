@@ -15,11 +15,11 @@ import org.springframework.stereotype.Component;
 
 import org.febit.libci.platform.common.domain.stub.JobAttemptStub;
 import org.febit.libci.platform.common.util.MdcScope;
-import org.febit.libci.platform.workflow.LifecycleErrors;
-import org.febit.libci.platform.workflow.LifecycleResult;
 import org.febit.libci.platform.workflow.config.LifecycleAdvanceProps;
 import org.febit.libci.platform.workflow.config.LifecycleConst;
 import org.febit.libci.platform.workflow.config.rabbit.DelayConfig;
+import org.febit.libci.platform.workflow.model.LifecycleErrors;
+import org.febit.libci.platform.workflow.model.LifecycleResult;
 
 import lombok.extern.slf4j.Slf4j;
 

@@ -9,9 +9,9 @@ import org.febit.common.rabbit.delay.RabbitDelayQueue;
 import org.junit.jupiter.api.Test;
 import org.mockito.Mockito;
 
-import org.febit.libci.platform.workflow.LifecycleErrors;
-import org.febit.libci.platform.workflow.LifecycleResult;
 import org.febit.libci.platform.workflow.config.LifecycleAdvanceProps;
+import org.febit.libci.platform.workflow.model.LifecycleErrors;
+import org.febit.libci.platform.workflow.model.LifecycleResult;
 
 import java.time.Duration;
 import java.util.concurrent.atomic.AtomicInteger;

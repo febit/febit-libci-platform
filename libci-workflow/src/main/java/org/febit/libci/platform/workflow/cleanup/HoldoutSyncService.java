@@ -9,8 +9,8 @@ import org.febit.lang.protocol.IResponse;
 import org.springframework.stereotype.Service;
 
 import org.febit.libci.platform.common.domain.stub.PipelineStub;
-import org.febit.libci.platform.workflow.ReconcileErrors;
-import org.febit.libci.platform.workflow.component.GuardMetrics;
+import org.febit.libci.platform.workflow.guard.GuardMetrics;
+import org.febit.libci.platform.workflow.model.ReconcileErrors;
 import org.febit.libci.platform.workflow.repository.PipelineRepo;
 import org.febit.libci.platform.workflow.store.HoldoutStore;
 

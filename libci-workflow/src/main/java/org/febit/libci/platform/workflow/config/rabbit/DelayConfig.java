@@ -13,7 +13,7 @@ import org.springframework.amqp.rabbit.connection.ConnectionFactory;
 import org.springframework.context.annotation.Bean;
 import org.springframework.context.annotation.Configuration;
 
-import org.febit.libci.platform.workflow.component.GuardMetrics;
+import org.febit.libci.platform.workflow.guard.GuardMetrics;
 
 import lombok.extern.slf4j.Slf4j;
 import org.jspecify.annotations.Nullable;

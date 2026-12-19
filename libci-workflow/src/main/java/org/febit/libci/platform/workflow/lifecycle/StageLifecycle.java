@@ -13,9 +13,9 @@ import org.febit.libci.platform.common.domain.stage.StageStatus;
 import org.febit.libci.platform.common.domain.stub.PipelineStub;
 import org.febit.libci.platform.common.domain.stub.StageStub;
 import org.febit.libci.platform.common.domain.workflow.StageFate;
-import org.febit.libci.platform.workflow.LifecycleErrors;
-import org.febit.libci.platform.workflow.LifecycleResult;
 import org.febit.libci.platform.workflow.contract.state.StageState;
+import org.febit.libci.platform.workflow.model.LifecycleErrors;
+import org.febit.libci.platform.workflow.model.LifecycleResult;
 import org.febit.libci.platform.workflow.model.state.JobStateRecord;
 import org.febit.libci.platform.workflow.model.state.StageStateRecord;
 import org.febit.libci.platform.workflow.store.LifecycleStateStore;
@@ -26,8 +26,8 @@ import org.jspecify.annotations.Nullable;
 import java.util.ArrayList;
 import java.util.List;
 
-import static org.febit.libci.platform.workflow.LifecycleResult.failed;
-import static org.febit.libci.platform.workflow.LifecycleResult.ok;
+import static org.febit.libci.platform.workflow.model.LifecycleResult.failed;
+import static org.febit.libci.platform.workflow.model.LifecycleResult.ok;
 
 @Slf4j
 @Service

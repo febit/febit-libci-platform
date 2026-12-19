@@ -14,7 +14,7 @@ import org.febit.libci.platform.common.domain.stub.JobAttemptStub;
 import org.febit.libci.platform.common.domain.stub.PipelineStub;
 import org.febit.libci.platform.jmodel.po.JobAttemptPO;
 import org.febit.libci.platform.jmodel.po.StagePO;
-import org.febit.libci.platform.workflow.ReconcileErrors;
+import org.febit.libci.platform.workflow.model.ReconcileErrors;
 import org.febit.libci.platform.workflow.model.state.JobStateRecord;
 import org.febit.libci.platform.workflow.model.state.PipelineStateRecord;
 import org.febit.libci.platform.workflow.model.state.StageStateRecord;

@@ -16,8 +16,8 @@ import org.febit.libci.engine.var.VarOrigin;
 import org.febit.libci.engine.var.VarsHeap;
 import org.febit.libci.platform.common.domain.pipeline.PipelineSource;
 import org.febit.libci.platform.jmodel.po.PipelinePlanPO;
-import org.febit.libci.platform.workflow.component.Vars;
 import org.febit.libci.platform.workflow.repository.dao.PipelinePlanDao;
+import org.febit.libci.platform.workflow.support.Vars;
 
 import java.util.List;
 import java.util.Map;

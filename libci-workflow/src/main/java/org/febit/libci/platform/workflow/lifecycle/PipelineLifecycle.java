@@ -16,9 +16,9 @@ import org.febit.libci.platform.common.domain.stub.JobStub;
 import org.febit.libci.platform.common.domain.stub.PipelineStub;
 import org.febit.libci.platform.common.domain.stub.StageStub;
 import org.febit.libci.platform.common.domain.workflow.StageFate;
-import org.febit.libci.platform.workflow.LifecycleErrors;
-import org.febit.libci.platform.workflow.LifecycleResult;
 import org.febit.libci.platform.workflow.contract.state.PipelineState;
+import org.febit.libci.platform.workflow.model.LifecycleErrors;
+import org.febit.libci.platform.workflow.model.LifecycleResult;
 import org.febit.libci.platform.workflow.model.state.JobStateRecord;
 import org.febit.libci.platform.workflow.model.state.PipelineStateRecord;
 import org.febit.libci.platform.workflow.store.LifecycleStateStore;
@@ -28,8 +28,8 @@ import lombok.extern.slf4j.Slf4j;
 import java.util.ArrayList;
 import java.util.List;
 
-import static org.febit.libci.platform.workflow.LifecycleResult.failed;
-import static org.febit.libci.platform.workflow.LifecycleResult.ok;
+import static org.febit.libci.platform.workflow.model.LifecycleResult.failed;
+import static org.febit.libci.platform.workflow.model.LifecycleResult.ok;
 
 @Slf4j
 @Service
