@@ -41,7 +41,7 @@ public record PipelineStuckSnapshot(
     public boolean match(@Nullable PipelineStateRecord pipe) {
         return pipe != null
                 && pipe.status() == status
-                && pipe.revision() == revision;
+                && pipe.version() == revision;
     }
 
 }

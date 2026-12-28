@@ -12,7 +12,7 @@ import org.febit.libci.platform.common.domain.job.JobAttemptStatus;
 import org.febit.libci.platform.common.domain.stub.JobAttemptStub;
 import org.febit.libci.platform.common.domain.stub.JobStub;
 import org.febit.libci.platform.jmodel.po.JobAttemptPO;
-import org.febit.libci.platform.workflow.contract.state.JobState;
+import org.febit.libci.platform.workflow.contract.state.JobStateSpec;
 
 import org.jspecify.annotations.Nullable;
 
@@ -46,7 +46,7 @@ public class JobStateVO {
     private String failureReason;
     private Long revision;
 
-    public static JobStateVO of(JobStub stub, JobState state) {
+    public static JobStateVO of(JobStub stub, JobStateSpec state) {
         var vo = new JobStateVO();
         vo.setJobId(state.jobId());
         vo.setPipelineId(stub.pipelineId());
@@ -68,7 +68,7 @@ public class JobStateVO {
         return vo;
     }
 
-    public static JobStateVO of(JobStub stub, JobState state, long revision) {
+    public static JobStateVO of(JobStub stub, JobStateSpec state, long revision) {
         var vo = of(stub, state);
         vo.setRevision(revision);
         return vo;

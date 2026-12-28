@@ -5,6 +5,7 @@
  */
 package org.febit.libci.platform.workflow.listeners;
 
+import org.junit.jupiter.api.BeforeEach;
 import org.junit.jupiter.api.Test;
 import org.junit.jupiter.api.extension.ExtendWith;
 import org.mockito.InjectMocks;
@@ -15,15 +16,20 @@ import org.springframework.amqp.rabbit.annotation.RabbitListener;
 import org.tabletest.junit.TableTest;
 
 import org.febit.libci.platform.workflow.config.rabbit.DelayedJobRabbitConfig;
+import org.febit.libci.platform.workflow.contract.model.LifecycleErrors;
+import org.febit.libci.platform.workflow.contract.model.LifecycleResult;
+import org.febit.libci.platform.workflow.contract.state.JobState;
+import org.febit.libci.platform.workflow.contract.state.PipelineState;
+import org.febit.libci.platform.workflow.contract.state.StageState;
 import org.febit.libci.platform.workflow.lifecycle.JobLifecycle;
-import org.febit.libci.platform.workflow.model.LifecycleErrors;
-import org.febit.libci.platform.workflow.model.LifecycleResult;
+import org.febit.libci.platform.workflow.lifecycle.Lifecycle;
 
 import java.nio.charset.StandardCharsets;
 
 import static org.junit.jupiter.api.Assertions.assertArrayEquals;
 import static org.junit.jupiter.api.Assertions.assertThrows;
 import static org.mockito.ArgumentMatchers.any;
+import static org.mockito.Mockito.lenient;
 import static org.mockito.Mockito.never;
 import static org.mockito.Mockito.verify;
 import static org.mockito.Mockito.when;
@@ -32,7 +38,14 @@ import static org.mockito.Mockito.when;
 class DelayedJobListenerTest {
 
     @Mock
-    private JobLifecycle jobLifecycle;
+    private Lifecycle<PipelineState, StageState, JobState> lifecycle;
+    @Mock
+    private JobLifecycle<PipelineState, StageState, JobState> jobLifecycle;
+
+    @BeforeEach
+    void setUp() {
+        lenient().when(lifecycle.job()).thenReturn(jobLifecycle);
+    }
 
     @InjectMocks
     private DelayedJobListener listener;

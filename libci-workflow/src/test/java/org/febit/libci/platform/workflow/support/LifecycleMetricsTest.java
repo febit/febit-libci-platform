@@ -3,13 +3,12 @@
  *
  * SPDX-License-Identifier: Apache-2.0
  */
-package org.febit.libci.platform.workflow.component;
+package org.febit.libci.platform.workflow.support;
 
 import io.micrometer.core.instrument.simple.SimpleMeterRegistry;
 import org.junit.jupiter.api.Test;
 
 import org.febit.libci.platform.common.domain.pipeline.PipelineStatus;
-import org.febit.libci.platform.workflow.lifecycle.LifecycleMetrics;
 
 import java.time.Duration;
 

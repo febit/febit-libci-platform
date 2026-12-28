@@ -37,6 +37,7 @@ import org.febit.libci.platform.workflow.contract.state.JobState;
 import org.febit.libci.platform.workflow.contract.state.PipelineState;
 import org.febit.libci.platform.workflow.contract.state.RelationState;
 import org.febit.libci.platform.workflow.contract.state.StageState;
+import org.febit.libci.platform.workflow.contract.store.Change;
 import org.febit.libci.platform.workflow.repository.JobAttemptRepo;
 import org.febit.libci.platform.workflow.repository.JobPlanRepo;
 import org.febit.libci.platform.workflow.repository.PipelineRepo;
@@ -56,7 +57,7 @@ import static org.mockito.Mockito.when;
 
 @ExtendWith(MockitoExtension.class)
 @MockitoSettings(strictness = Strictness.LENIENT)
-class LifecycleStateStoreTest {
+class StateStoreImplTest {
 
     private static final PipelineStub PIPE = PipelineStub.of(7L);
     private static final StageStub STAGE = StageStub.of(PIPE, 1);
@@ -85,7 +86,7 @@ class LifecycleStateStoreTest {
     @Mock
     private HeartbeatLease<JobStub> heartbeat;
 
-    private LifecycleStateStore store;
+    private LifecycleStoreImpl store;
 
     @BeforeEach
     void setUp() {
@@ -93,17 +94,19 @@ class LifecycleStateStoreTest {
         when(factory.<JobStub, JobState>accessor(StoreCodecs.JOB)).thenReturn(jobAccessor);
         when(factory.<RelationStub, RelationState>accessor(StoreCodecs.RELATION)).thenReturn(relationAccessor);
         when(jobStore.heartbeat()).thenReturn(heartbeat);
-        store = new LifecycleStateStore(
+        store = new LifecycleStoreImpl(
                 factory, pipelineRepo, attemptRepo, jobPlanRepo, jobStore, pipelineStore, stageStore);
     }
 
     @Test
     void commit_submitsAllChangesInOneTransactionWithNoMainEntry() {
-        var pipeChange = SidePut.ofCas(StoreCodecs.PIPELINE, PIPE, mock(PipelineState.class), 5L);
-        var stageChange = SidePut.of(StoreCodecs.STAGE, STAGE, mock(StageState.class));
+        var pipeState = mock(PipelineState.class);
+        var stageState = mock(StageState.class);
         var jobState = mock(JobState.class);
         when(jobState.status()).thenReturn(JobAttemptStatus.CREATED);
-        var jobChange = SidePut.of(StoreCodecs.JOB, JOB, jobState);
+        var pipeChange = Change.cas(PIPE, pipeState, 5L);
+        var stageChange = Change.put(STAGE, stageState);
+        var jobChange = Change.put(JOB, jobState);
         when(pipelineAccessor.putBatch(eq(List.of()), any(SidePut[].class))).thenReturn(OptionalLong.of(42L));
 
         var rev = store.commit(pipeChange, stageChange, jobChange);
@@ -111,7 +114,33 @@ class LifecycleStateStoreTest {
         assertThat(rev).hasValue(42L);
         var captor = ArgumentCaptor.forClass(SidePut[].class);
         verify(pipelineAccessor).putBatch(eq(List.of()), captor.capture());
-        assertThat(captor.getValue()).containsExactly(pipeChange, stageChange, jobChange);
+        assertThat(captor.getValue()).containsExactly(
+                SidePut.ofCas(StoreCodecs.PIPELINE, PIPE, pipeState, 5L),
+                SidePut.of(StoreCodecs.STAGE, STAGE, stageState),
+                SidePut.of(StoreCodecs.JOB, JOB, jobState));
+    }
+
+    @Test
+    void commit_ifAbsentAndRelationChanges_useOwningCodecs() {
+        var pipeState = mock(PipelineState.class);
+        var relKey = RelationStub.of(JOB, new JobRelation(1, 2, false, false));
+        var relState = RelationState.undetermined();
+        when(pipelineAccessor.putBatch(eq(List.of()), any(SidePut[].class))).thenReturn(OptionalLong.of(42L));
+
+        var rev = store.commit(
+                Change.ifAbsent(PIPE, pipeState),
+                Change.cas(relKey, relState, 5L),
+                Change.put(relKey, relState),
+                Change.ifAbsent(relKey, relState));
+
+        assertThat(rev).hasValue(42L);
+        var captor = ArgumentCaptor.forClass(SidePut[].class);
+        verify(pipelineAccessor).putBatch(eq(List.of()), captor.capture());
+        assertThat(captor.getValue()).containsExactly(
+                SidePut.ofIfAbsent(StoreCodecs.PIPELINE, PIPE, pipeState),
+                SidePut.ofCas(StoreCodecs.RELATION, relKey, relState, 5L),
+                SidePut.of(StoreCodecs.RELATION, relKey, relState),
+                SidePut.ofIfAbsent(StoreCodecs.RELATION, relKey, relState));
     }
 
     @Test
@@ -169,7 +198,7 @@ class LifecycleStateStoreTest {
         when(state.status()).thenReturn(JobAttemptStatus.RUNNING);
         when(pipelineAccessor.putBatch(eq(List.of()), any(SidePut[].class))).thenReturn(OptionalLong.empty());
 
-        store.commit(SidePut.ofCas(StoreCodecs.JOB, JOB, state, 5L));
+        store.commit(Change.cas(JOB, state, 5L));
 
         verify(heartbeat, never()).touch(any());
         verify(heartbeat, never()).tryStop(any());
@@ -181,7 +210,7 @@ class LifecycleStateStoreTest {
         when(state.status()).thenReturn(PipelineStatus.RUNNING);
         when(pipelineAccessor.putBatch(eq(List.of()), any(SidePut[].class))).thenReturn(OptionalLong.of(42L));
 
-        store.commit(SidePut.of(StoreCodecs.PIPELINE, PIPE, state));
+        store.commit(Change.put(PIPE, state));
 
         verify(heartbeat, never()).touch(any());
         verify(heartbeat, never()).tryStop(any());
@@ -191,21 +220,7 @@ class LifecycleStateStoreTest {
         var state = mock(JobState.class);
         when(state.status()).thenReturn(status);
         when(pipelineAccessor.putBatch(eq(List.of()), any(SidePut[].class))).thenReturn(OptionalLong.of(42L));
-        store.commit(SidePut.ofCas(StoreCodecs.JOB, JOB, state, 5L));
-    }
-
-    @Test
-    void changeFactories_useOwningStoreCodecs() {
-        var pipeState = mock(PipelineState.class);
-        var stageState = mock(StageState.class);
-        var jobState = mock(JobState.class);
-
-        assertThat(store.buildChange(PIPE, pipeState, 5L)).isEqualTo(
-                SidePut.ofCas(StoreCodecs.PIPELINE, PIPE, pipeState, 5L));
-        assertThat(store.buildChange(STAGE, stageState, 6L)).isEqualTo(
-                SidePut.ofCas(StoreCodecs.STAGE, STAGE, stageState, 6L));
-        assertThat(store.buildChange(JOB, jobState, 7L)).isEqualTo(
-                SidePut.ofCas(StoreCodecs.JOB, JOB, jobState, 7L));
+        store.commit(Change.cas(JOB, state, 5L));
     }
 
     @Test
@@ -234,20 +249,20 @@ class LifecycleStateStoreTest {
     }
 
     @Test
-    void stagePuts_buildOneWaitingPutPerStage() {
-        var puts = stagePutsFor(2);
+    void stageChanges_buildOneWaitingChangePerStage() {
+        var changes = stageChangesFor(2);
 
-        assertThat(puts).hasSize(2);
-        assertThat(puts.get(0).key()).isEqualTo(StageStub.of(PIPE, 1));
-        assertThat(puts.get(1).key()).isEqualTo(StageStub.of(PIPE, 2));
-        assertThat(((StageState) puts.getFirst().value()).status())
+        assertThat(changes).hasSize(2);
+        assertThat(changes.get(0).key()).isEqualTo(StageStub.of(PIPE, 1));
+        assertThat(changes.get(1).key()).isEqualTo(StageStub.of(PIPE, 2));
+        assertThat(((StageState) changes.getFirst().value()).status())
                 .isEqualTo(StageStatus.WAITING);
-        assertThat(((StageState) puts.getLast().value()).status())
+        assertThat(((StageState) changes.getLast().value()).status())
                 .isEqualTo(StageStatus.WAITING);
     }
 
     @SuppressWarnings("unchecked")
-    private List<SidePut<?, ?>> stagePutsFor(int stageCount) {
+    private List<SidePut<?, ?>> stageChangesFor(int stageCount) {
         var po = mock(PipelinePO.class);
         when(po.getStageCount()).thenReturn(stageCount);
         when(pipelineRepo.require(PIPE)).thenReturn(po);
@@ -263,27 +278,28 @@ class LifecycleStateStoreTest {
     }
 
     @Test
-    void buildRelationsPut_nonTerminalStateIsUndetermined() {
+    void relationChanges_nonTerminalStateIsUndetermined() {
         var rel = new JobRelation(1, 2, false, false);
         var jobState = mock(JobState.class);
         when(jobState.isTerminal()).thenReturn(false);
+        when(jobState.dependents()).thenReturn(List.of(rel));
 
-        var puts = store.buildRelationsChange(JOB, jobState, List.of(rel));
+        var puts = store.relationChanges(JOB, jobState);
 
         assertThat(puts).hasSize(1);
-        assertThat(puts.getFirst().codec()).isSameAs(StoreCodecs.RELATION);
         assertThat(puts.getFirst().key()).isEqualTo(RelationStub.of(JOB, rel));
         assertThat(((RelationState) puts.getFirst().value()).depStatus()).isNull();
     }
 
     @Test
-    void buildRelationsPut_terminalStateIsDetermined() {
+    void relationChanges_terminalStateIsDetermined() {
         var rel = new JobRelation(1, 2, false, false);
         var jobState = mock(JobState.class);
         when(jobState.isTerminal()).thenReturn(true);
         when(jobState.status()).thenReturn(JobAttemptStatus.SUCCESS);
+        when(jobState.dependents()).thenReturn(List.of(rel));
 
-        var puts = store.buildRelationsChange(JOB, jobState, List.of(rel));
+        var puts = store.relationChanges(JOB, jobState);
 
         assertThat(puts).hasSize(1);
         var state = (RelationState) puts.getFirst().value();

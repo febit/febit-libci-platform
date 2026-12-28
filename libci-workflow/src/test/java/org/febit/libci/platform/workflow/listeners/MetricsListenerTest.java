@@ -29,8 +29,8 @@ import org.febit.libci.platform.workflow.contract.cdc.event.StageStateChangedEve
 import org.febit.libci.platform.workflow.contract.state.JobState;
 import org.febit.libci.platform.workflow.contract.state.PipelineState;
 import org.febit.libci.platform.workflow.contract.state.StageState;
-import org.febit.libci.platform.workflow.lifecycle.LifecycleMetrics;
 import org.febit.libci.platform.workflow.store.StoreCodecs;
+import org.febit.libci.platform.workflow.support.LifecycleMetrics;
 
 import java.nio.charset.StandardCharsets;
 import java.time.Instant;

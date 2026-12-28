@@ -3,7 +3,7 @@
  *
  * SPDX-License-Identifier: Apache-2.0
  */
-package org.febit.libci.platform.workflow.lifecycle;
+package org.febit.libci.platform.workflow.support;
 
 import org.springframework.stereotype.Component;
 
@@ -15,7 +15,9 @@ import org.febit.libci.platform.common.domain.stub.RunnerStub;
 import org.febit.libci.platform.common.domain.workflow.StageFate;
 import org.febit.libci.platform.workflow.contract.state.JobState;
 import org.febit.libci.platform.workflow.contract.state.PipelineState;
+import org.febit.libci.platform.workflow.contract.state.Result;
 import org.febit.libci.platform.workflow.contract.state.StageState;
+import org.febit.libci.platform.workflow.lifecycle.StateTransitions;
 
 import org.jspecify.annotations.Nullable;
 
@@ -23,20 +25,21 @@ import java.time.Instant;
 
 @Component
 @lombok.RequiredArgsConstructor
-public class StateEnricher {
+public class StateTransitionsImpl implements StateTransitions<PipelineState, StageState, JobState> {
 
     private final Actor actor;
 
+    @Override
     public PipelineState advance(PipelineState prev, PipelineStatus target) {
         return advance(prev, target, prev.stageIid());
     }
 
+    @Override
     public PipelineState advance(PipelineState prev, PipelineStatus target, int stageIid) {
         var now = Instant.now();
         var builder = prev.toBuilder()
                 .status(target)
                 .stageIid(stageIid);
-
         if (target.isTerminal()) {
             if (prev.completedAt() == null) {
                 builder.completedAt(now);
@@ -53,6 +56,7 @@ public class StateEnricher {
         return builder.build();
     }
 
+    @Override
     public StageState advance(StageState prev, StageStatus target, StageFate fate) {
         var now = Instant.now();
         var builder = prev.toBuilder()
@@ -79,6 +83,26 @@ public class StateEnricher {
         return builder.build();
     }
 
+    @Override
+    public JobState onRetry(JobState prev) {
+        var now = Instant.now();
+        return prev.toBuilder()
+                .attempt(prev.attempt() + 1)
+                .status(JobAttemptStatus.CREATED)
+                .manualConfirmedAt(now)
+                .initiatedAt(now)
+                .runnerId(null)
+                .result(null)
+                .scheduledAt(null)
+                .startedAt(null)
+                .manualConfirmedBy(null)
+                .canceledBy(null)
+                .completedAt(null)
+                .delayedUntil(null)
+                .build();
+    }
+
+    @Override
     public JobState onSchedule(JobState prev) {
         return prev.toBuilder()
                 .status(JobAttemptStatus.SCHEDULED)
@@ -86,6 +110,7 @@ public class StateEnricher {
                 .build();
     }
 
+    @Override
     public JobState onManualConfirm(JobState prev) {
         var now = Instant.now();
         return prev.toBuilder()
@@ -96,6 +121,7 @@ public class StateEnricher {
                 .build();
     }
 
+    @Override
     public JobState onDelay(JobState prev, Instant delayedUntil) {
         return prev.toBuilder()
                 .status(JobAttemptStatus.DELAYED)
@@ -103,20 +129,23 @@ public class StateEnricher {
                 .build();
     }
 
+    @Override
     public JobState onManual(JobState prev) {
         return prev.toBuilder()
                 .status(JobAttemptStatus.MANUAL)
                 .build();
     }
 
+    @Override
     public JobState onSkip(JobState prev, String reason) {
         return prev.toBuilder()
                 .status(JobAttemptStatus.SKIPPED)
                 .completedAt(Instant.now())
-                .result(JobState.Result.ofReason(reason))
+                .result(Result.ofReason(reason))
                 .build();
     }
 
+    @Override
     public JobState onClaim(JobState prev, RunnerStub runner) {
         return prev.toBuilder()
                 .runnerId(runner.id())
@@ -125,6 +154,7 @@ public class StateEnricher {
                 .build();
     }
 
+    @Override
     public JobState onCanceling(JobState prev) {
         return prev.toBuilder()
                 .status(JobAttemptStatus.CANCELING)
@@ -132,15 +162,17 @@ public class StateEnricher {
                 .build();
     }
 
+    @Override
     public JobState onCanceled(JobState prev, String reason) {
         return prev.toBuilder()
                 .status(JobAttemptStatus.CANCELED)
                 .completedAt(Instant.now())
-                .result(JobState.Result.ofReason(reason))
+                .result(Result.ofReason(reason))
                 .canceledBy(currentIdentifier())
                 .build();
     }
 
+    @Override
     public JobState onRecoverSkipped(JobState prev) {
         return prev.toBuilder()
                 .status(JobAttemptStatus.CREATED)
@@ -149,10 +181,11 @@ public class StateEnricher {
                 .build();
     }
 
+    @Override
     public JobState onReportTerminal(
             JobState prev,
             JobAttemptStatus target,
-            JobState.Result result,
+            Result result,
             Instant completedAt
     ) {
         return prev.toBuilder()

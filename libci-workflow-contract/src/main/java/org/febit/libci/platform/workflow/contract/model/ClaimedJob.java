@@ -6,13 +6,11 @@
 package org.febit.libci.platform.workflow.contract.model;
 
 import org.febit.libci.platform.common.domain.stub.JobStub;
-import org.febit.libci.platform.workflow.contract.state.JobState;
+import org.febit.libci.platform.workflow.contract.state.JobStateSpec;
 
-public record ClaimedJob(
-        JobStateVO state
+public record ClaimedJob<J extends JobStateSpec>(
+        JobStub key,
+        J state,
+        long version
 ) implements JobClaimResult {
-
-    public static ClaimedJob of(JobStub stub, JobState state, long revision) {
-        return new ClaimedJob(JobStateVO.of(stub, state, revision));
-    }
 }

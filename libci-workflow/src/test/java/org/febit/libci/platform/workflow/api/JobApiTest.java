@@ -20,20 +20,25 @@ import org.febit.libci.platform.common.domain.stub.RunnerStub;
 import org.febit.libci.platform.workflow.component.etcd.HeartbeatLease;
 import org.febit.libci.platform.workflow.contract.model.JobClaimResult;
 import org.febit.libci.platform.workflow.contract.model.JobReport;
+import org.febit.libci.platform.workflow.contract.model.LifecycleErrors;
+import org.febit.libci.platform.workflow.contract.model.LifecycleResult;
 import org.febit.libci.platform.workflow.contract.model.ScheduledJobPage;
+import org.febit.libci.platform.workflow.contract.state.JobState;
+import org.febit.libci.platform.workflow.contract.state.PipelineState;
+import org.febit.libci.platform.workflow.contract.state.StageState;
 import org.febit.libci.platform.workflow.lifecycle.JobLifecycle;
-import org.febit.libci.platform.workflow.lifecycle.LifecycleMetrics;
+import org.febit.libci.platform.workflow.lifecycle.Lifecycle;
 import org.febit.libci.platform.workflow.lifecycle.PipelineLifecycle;
-import org.febit.libci.platform.workflow.model.LifecycleErrors;
-import org.febit.libci.platform.workflow.model.LifecycleResult;
 import org.febit.libci.platform.workflow.service.JobAttemptCache;
 import org.febit.libci.platform.workflow.store.JobStore;
 import org.febit.libci.platform.workflow.store.ScheduledJobScanner;
+import org.febit.libci.platform.workflow.support.LifecycleMetrics;
 
 import java.time.Instant;
 import java.util.List;
 
 import static org.junit.jupiter.api.Assertions.*;
+import static org.mockito.Mockito.lenient;
 import static org.mockito.Mockito.verify;
 import static org.mockito.Mockito.when;
 
@@ -46,9 +51,11 @@ class JobApiTest {
     @Mock
     private JobAttemptCache cache;
     @Mock
-    private JobLifecycle jobLifecycle;
+    private Lifecycle<PipelineState, StageState, JobState> lifecycle;
     @Mock
-    private PipelineLifecycle pipelineLifecycle;
+    private JobLifecycle<PipelineState, StageState, JobState> jobLifecycle;
+    @Mock
+    private PipelineLifecycle<PipelineState, StageState, JobState> pipelineLifecycle;
     @Mock
     private JobStore jobStore;
     @Mock
@@ -61,7 +68,9 @@ class JobApiTest {
 
     @BeforeEach
     void setUp() {
-        api = new JobApi(jobLifecycle, pipelineLifecycle, jobStore, scheduledJobScanner,
+        lenient().when(lifecycle.job()).thenReturn(jobLifecycle);
+        lenient().when(lifecycle.pipeline()).thenReturn(pipelineLifecycle);
+        api = new JobApi(lifecycle, jobStore, scheduledJobScanner,
                 cache, new LifecycleMetrics(registry));
     }
 

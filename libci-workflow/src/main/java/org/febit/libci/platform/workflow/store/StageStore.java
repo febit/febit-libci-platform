@@ -37,13 +37,13 @@ public class StageStore {
         }
         var state = RuntimeStateReads.find(
                 accessor, stub, "stage runtime state");
-        return state == null ? null : StageStateRecord.of(state);
+        return state == null ? null : new StageStateRecord(state.key(), state.value(), state.revision());
     }
 
     public List<StageStateRecord> listIn(PipelineStub pipe) {
         return Lists.collect(
                 accessor.listWithPrefix(Keys.Schemas.STAGES_IN_PIPELINE.format(pipe)),
-                StageStateRecord::of
+                kv -> new StageStateRecord(kv.key(), kv.value(), kv.revision())
         );
     }
 }

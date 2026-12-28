@@ -26,7 +26,7 @@ public record StageState(
         Instant initiatedAt,
         @Nullable Instant startedAt,
         @Nullable Instant completedAt
-) {
+) implements StageStateSpec {
 
     public static StageState ofWaiting() {
         return builder()

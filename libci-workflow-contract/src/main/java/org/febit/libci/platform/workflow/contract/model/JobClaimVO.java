@@ -12,18 +12,10 @@ public record JobClaimVO(
         JobClaimResult.@Nullable Rejected rejected
 ) {
 
-    public JobClaimResult toResult() {
-        if (rejected != null) {
-            return rejected;
-        }
-        return job == null
-                ? JobClaimResult.Rejected.NOT_FOUND
-                : new ClaimedJob(job);
-    }
-
     public static JobClaimVO of(JobClaimResult result) {
         return switch (result) {
-            case ClaimedJob claimed -> new JobClaimVO(claimed.state(), null);
+            case ClaimedJob<?> claimed -> new JobClaimVO(
+                    JobStateVO.of(claimed.key(), claimed.state(), claimed.version()), null);
             case JobClaimResult.Rejected rejected -> new JobClaimVO(null, rejected);
         };
     }

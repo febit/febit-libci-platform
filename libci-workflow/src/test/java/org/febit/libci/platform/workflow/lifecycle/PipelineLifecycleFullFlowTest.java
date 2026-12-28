@@ -5,12 +5,8 @@
  */
 package org.febit.libci.platform.workflow.lifecycle;
 
-import io.etcd.jetcd.Client;
-import io.etcd.jetcd.test.EtcdClusterExtension;
 import org.junit.jupiter.api.BeforeAll;
-import org.junit.jupiter.api.BeforeEach;
 import org.junit.jupiter.api.Test;
-import org.junit.jupiter.api.extension.RegisterExtension;
 
 import org.febit.libci.engine.model.plan.JobRelation;
 import org.febit.libci.engine.model.spec.JobSpec;
@@ -27,12 +23,9 @@ import org.febit.libci.platform.jmodel.po.JobAttemptPO;
 import org.febit.libci.platform.jmodel.po.JobPlanPO;
 import org.febit.libci.platform.jmodel.po.PipelinePO;
 import org.febit.libci.platform.workflow.contract.model.JobReport;
-import org.febit.libci.platform.workflow.repository.JobAttemptRepo;
-import org.febit.libci.platform.workflow.repository.JobPlanRepo;
-import org.febit.libci.platform.workflow.repository.PipelineRepo;
-import org.febit.libci.platform.workflow.store.JobStore;
-import org.febit.libci.platform.workflow.store.PipelineStore;
-import org.febit.libci.platform.workflow.store.StageStore;
+import org.febit.libci.platform.workflow.contract.state.JobState;
+import org.febit.libci.platform.workflow.contract.state.PipelineState;
+import org.febit.libci.platform.workflow.contract.state.StageState;
 
 import java.time.Instant;
 import java.util.List;
@@ -42,49 +35,29 @@ import java.util.concurrent.atomic.AtomicLong;
 import static org.junit.jupiter.api.Assertions.assertEquals;
 import static org.junit.jupiter.api.Assertions.assertNotNull;
 import static org.junit.jupiter.api.Assertions.assertTrue;
-import static org.mockito.ArgumentMatchers.any;
-import static org.mockito.ArgumentMatchers.anyLong;
-import static org.mockito.ArgumentMatchers.eq;
 import static org.mockito.Mockito.mock;
 import static org.mockito.Mockito.when;
 
 class PipelineLifecycleFullFlowTest {
 
-    @RegisterExtension
-    static final EtcdClusterExtension cluster = EtcdClusterExtension.builder()
-            .withClusterName("lifecycle-full")
-            .withNodes(1)
-            .withImage("quay.io/coreos/etcd:v3.5.14")
-            .build();
     static final AtomicLong pidGen = new AtomicLong(2000);
     static LifecycleHarness harness;
-    static PipelineLifecycle pipelineLifecycle;
-    static JobLifecycle jobLifecycle;
-    static PipelineStore pipelineStore;
-    static StageStore stageStore;
-    static JobStore jobStore;
+    static PipelineLifecycle<PipelineState, StageState, JobState> pipelineLifecycle;
+    static JobLifecycle<PipelineState, StageState, JobState> jobLifecycle;
+    static LocalLifecycleStore stateStore;
     static LifecycleWatcher watcher;
-    static PipelineRepo pipelineRepo;
-    static JobPlanRepo jobPlanRepo;
-    static JobAttemptRepo jobAttemptRepo;
     static JobPlanPO p1, p2, p3;
     static JobAttrs attrs;
     static PipelinePO pipelinePo;
 
     @BeforeAll
     static void wire() {
-        var client = Client.builder().endpoints(cluster.clientEndpoints()).build();
-        harness = LifecycleHarness.wire(client);
+        harness = LifecycleHarness.wire();
         pipelineLifecycle = harness.pipelineLifecycle;
         jobLifecycle = harness.jobLifecycle;
-        pipelineStore = harness.pipelineStore;
-        stageStore = harness.stageStore;
-        jobStore = harness.jobStore;
-        pipelineRepo = harness.pipelineRepo;
-        jobPlanRepo = harness.jobPlanRepo;
-        jobAttemptRepo = harness.jobAttemptRepo;
+        stateStore = harness.stateStore;
         watcher = new LifecycleWatcher(
-                pipelineLifecycle, jobLifecycle, pipelineStore, stageStore, jobStore, harness.runner);
+                pipelineLifecycle, jobLifecycle, stateStore, harness.runner);
 
         attrs = new JobAttrs();
         attrs.setRetryMax(0);
@@ -118,14 +91,6 @@ class PipelineLifecycleFullFlowTest {
         pipelinePo.setCreatedAt(Instant.now());
     }
 
-    @BeforeEach
-    void resetStubs() {
-        when(pipelineRepo.require(any())).thenReturn(pipelinePo);
-        when(jobAttemptRepo.list(any())).thenReturn(List.of());
-        when(jobPlanRepo.listByIds(any())).thenReturn(List.of(p1, p2, p3));
-        when(jobPlanRepo.requireOptionsByJobId(anyLong())).thenReturn(attrs);
-    }
-
     private static JobAttemptPO attempt(PipelineStub pipe, int jobIid, int stageIid, long jobId) {
         var po = new JobAttemptPO();
         po.setPipelineId(pipe.pipelineId());
@@ -149,7 +114,7 @@ class PipelineLifecycleFullFlowTest {
                 attempt(pipe, 2, 1, 1_002L),
                 attempt(pipe, 3, 2, 1_003L)
         );
-        when(jobAttemptRepo.list(any())).thenReturn(attempts);
+        harness.register(pipe, pipelinePo, List.of(p1, p2, p3), attempts);
     }
 
     @Test
@@ -164,19 +129,19 @@ class PipelineLifecycleFullFlowTest {
 
         assertTrue(harness.trigger(pipe).isSuccess());
 
-        assertEquals(PipelineStatus.RUNNING, pipelineStore.find(pipe).value().status());
-        assertEquals(StageStatus.RUNNING, stageStore.find(stage1).value().status());
-        assertEquals(JobAttemptStatus.SCHEDULED, jobStore.find(JobAttemptStub.of(job1, 1)).status());
-        assertEquals(JobAttemptStatus.CREATED, jobStore.find(JobAttemptStub.of(job2, 1)).status());
+        assertEquals(PipelineStatus.RUNNING, stateStore.find(pipe).value().status());
+        assertEquals(StageStatus.RUNNING, stateStore.find(stage1).value().status());
+        assertEquals(JobAttemptStatus.SCHEDULED, stateStore.find(JobAttemptStub.of(job1, 1)).status());
+        assertEquals(JobAttemptStatus.CREATED, stateStore.find(JobAttemptStub.of(job2, 1)).status());
 
         watcher.runToCompletion(pipe, 12);
 
-        assertEquals(PipelineStatus.SUCCESS, pipelineStore.find(pipe).value().status());
-        assertEquals(StageStatus.SUCCESS, stageStore.find(stage1).value().status());
-        assertEquals(StageStatus.SUCCESS, stageStore.find(stage2).value().status());
-        assertEquals(JobAttemptStatus.SUCCESS, jobStore.find(JobAttemptStub.of(job1, 1)).status());
-        assertEquals(JobAttemptStatus.SUCCESS, jobStore.find(JobAttemptStub.of(job2, 1)).status());
-        assertEquals(JobAttemptStatus.SUCCESS, jobStore.find(JobAttemptStub.of(job3, 1)).status());
+        assertEquals(PipelineStatus.SUCCESS, stateStore.find(pipe).value().status());
+        assertEquals(StageStatus.SUCCESS, stateStore.find(stage1).value().status());
+        assertEquals(StageStatus.SUCCESS, stateStore.find(stage2).value().status());
+        assertEquals(JobAttemptStatus.SUCCESS, stateStore.find(JobAttemptStub.of(job1, 1)).status());
+        assertEquals(JobAttemptStatus.SUCCESS, stateStore.find(JobAttemptStub.of(job2, 1)).status());
+        assertEquals(JobAttemptStatus.SUCCESS, stateStore.find(JobAttemptStub.of(job3, 1)).status());
     }
 
     @Test
@@ -193,22 +158,21 @@ class PipelineLifecycleFullFlowTest {
 
         watcher.runToCompletion(pipe, 12, Set.of(job2));
 
-        assertEquals(PipelineStatus.FAILED, pipelineStore.find(pipe).value().status());
-        assertEquals(StageStatus.FAILED, stageStore.find(stage1).value().status());
-        assertEquals(StageStatus.FAILED, stageStore.find(stage2).value().status());
-        assertEquals(JobAttemptStatus.SUCCESS, jobStore.find(JobAttemptStub.of(job1, 1)).status());
-        assertEquals(JobAttemptStatus.FAILED, jobStore.find(JobAttemptStub.of(job2, 1)).status());
-        assertEquals(JobAttemptStatus.SUCCESS, jobStore.find(JobAttemptStub.of(job3, 1)).status());
+        assertEquals(PipelineStatus.FAILED, stateStore.find(pipe).value().status());
+        assertEquals(StageStatus.FAILED, stateStore.find(stage1).value().status());
+        assertEquals(StageStatus.FAILED, stateStore.find(stage2).value().status());
+        assertEquals(JobAttemptStatus.SUCCESS, stateStore.find(JobAttemptStub.of(job1, 1)).status());
+        assertEquals(JobAttemptStatus.FAILED, stateStore.find(JobAttemptStub.of(job2, 1)).status());
+        assertEquals(JobAttemptStatus.SUCCESS, stateStore.find(JobAttemptStub.of(job3, 1)).status());
     }
 
     @Test
     void fullLifecycle_retriesFailedJobThenSucceeds() {
-        var attrsRetry = new JobAttrs();
-        attrsRetry.setRetryMax(1);
-        when(jobPlanRepo.requireOptionsByJobId(eq(1_003L))).thenReturn(attrsRetry);
-
         var pipe = newPipeline();
         bindPipeline(pipe);
+        var attrsRetry = new JobAttrs();
+        attrsRetry.setRetryMax(1);
+        stateStore.registerAttrs(1_003L, attrsRetry);
         var stage1 = StageStub.of(pipe, 1);
         var stage2 = StageStub.of(pipe, 2);
         var job1 = JobStub.of(pipe.pipelineId(), 1, 1);
@@ -219,12 +183,12 @@ class PipelineLifecycleFullFlowTest {
 
         watcher.runToCompletion(pipe, 12, Set.of(job3));
 
-        assertEquals(PipelineStatus.SUCCESS, pipelineStore.find(pipe).value().status());
-        assertEquals(StageStatus.SUCCESS, stageStore.find(stage1).value().status());
-        assertEquals(StageStatus.SUCCESS, stageStore.find(stage2).value().status());
-        assertEquals(JobAttemptStatus.SUCCESS, jobStore.find(JobAttemptStub.of(job1, 1)).status());
-        assertEquals(JobAttemptStatus.SUCCESS, jobStore.find(JobAttemptStub.of(job2, 1)).status());
-        var job3State = jobStore.find(job3);
+        assertEquals(PipelineStatus.SUCCESS, stateStore.find(pipe).value().status());
+        assertEquals(StageStatus.SUCCESS, stateStore.find(stage1).value().status());
+        assertEquals(StageStatus.SUCCESS, stateStore.find(stage2).value().status());
+        assertEquals(JobAttemptStatus.SUCCESS, stateStore.find(JobAttemptStub.of(job1, 1)).status());
+        assertEquals(JobAttemptStatus.SUCCESS, stateStore.find(JobAttemptStub.of(job2, 1)).status());
+        var job3State = stateStore.find(job3);
         assertNotNull(job3State);
         assertEquals(JobAttemptStatus.SUCCESS, job3State.status());
         assertEquals(2, job3State.value().attempt());
@@ -242,32 +206,28 @@ class PipelineLifecycleFullFlowTest {
 
         watcher.dispatchCurrentStage(pipe);
         watcher.completeScheduledJobs(pipe, Set.of());
-        assertEquals(JobAttemptStatus.CREATED, jobStore.find(JobAttemptStub.of(job2, 1)).status());
-        assertEquals(StageStatus.RUNNING, stageStore.find(stage1).value().status());
+        assertEquals(JobAttemptStatus.CREATED, stateStore.find(JobAttemptStub.of(job2, 1)).status());
+        assertEquals(StageStatus.RUNNING, stateStore.find(stage1).value().status());
 
         assertTrue(pipelineLifecycle.cancel(pipe).isOk());
-        assertEquals(PipelineStatus.CANCELING, pipelineStore.find(pipe).value().status());
-        assertEquals(StageStatus.CANCELING, stageStore.find(stage1).value().status());
-        assertEquals(JobAttemptStatus.SUCCESS, jobStore.find(JobAttemptStub.of(job1, 1)).status());
-        assertEquals(JobAttemptStatus.CANCELED, jobStore.find(JobAttemptStub.of(job2, 1)).status());
+        assertEquals(PipelineStatus.CANCELING, stateStore.find(pipe).value().status());
+        assertEquals(StageStatus.CANCELING, stateStore.find(stage1).value().status());
+        assertEquals(JobAttemptStatus.SUCCESS, stateStore.find(JobAttemptStub.of(job1, 1)).status());
+        assertEquals(JobAttemptStatus.CANCELED, stateStore.find(JobAttemptStub.of(job2, 1)).status());
     }
 
     static class LifecycleWatcher {
-        private final PipelineLifecycle pipelineLifecycle;
-        private final JobLifecycle jobLifecycle;
-        private final PipelineStore pipelineStore;
-        private final StageStore stageStore;
-        private final JobStore jobStore;
+        private final PipelineLifecycle<PipelineState, StageState, JobState> pipelineLifecycle;
+        private final JobLifecycle<PipelineState, StageState, JobState> jobLifecycle;
+        private final LocalLifecycleStore stateStore;
         private final RunnerStub runner;
 
-        LifecycleWatcher(PipelineLifecycle pipelineLifecycle, JobLifecycle jobLifecycle,
-                         PipelineStore pipelineStore, StageStore stageStore, JobStore jobStore,
-                         RunnerStub runner) {
+        LifecycleWatcher(PipelineLifecycle<PipelineState, StageState, JobState> pipelineLifecycle,
+                         JobLifecycle<PipelineState, StageState, JobState> jobLifecycle,
+                         LocalLifecycleStore stateStore, RunnerStub runner) {
             this.pipelineLifecycle = pipelineLifecycle;
             this.jobLifecycle = jobLifecycle;
-            this.pipelineStore = pipelineStore;
-            this.stageStore = stageStore;
-            this.jobStore = jobStore;
+            this.stateStore = stateStore;
             this.runner = runner;
         }
 
@@ -277,7 +237,7 @@ class PipelineLifecycleFullFlowTest {
 
         void runToCompletion(PipelineStub pipe, int maxTicks, Set<JobStub> failJobs) {
             for (int i = 0; i < maxTicks; i++) {
-                var ps = pipelineStore.find(pipe);
+                var ps = stateStore.find(pipe);
                 if (ps == null || ps.value().status().isTerminal()) {
                     return;
                 }
@@ -289,7 +249,7 @@ class PipelineLifecycleFullFlowTest {
         }
 
         void dispatchCurrentStage(PipelineStub pipe) {
-            var ps = pipelineStore.find(pipe);
+            var ps = stateStore.find(pipe);
             if (ps == null) {
                 return;
             }
@@ -298,15 +258,15 @@ class PipelineLifecycleFullFlowTest {
                 return;
             }
             var stage = ps.currentStage();
-            var ss = stageStore.find(stage);
+            var ss = stateStore.find(stage);
             if (ss == null || ss.value().status() != StageStatus.RUNNING) {
                 return;
             }
-            jobLifecycle.dispatchInStage(stage, ss.value().fate(), jobStore.listIn(stage));
+            pipelineLifecycle.advanceStage(stage);
         }
 
         void completeScheduledJobs(PipelineStub pipe, Set<JobStub> failJobs) {
-            for (var job : jobStore.listIn(pipe)) {
+            for (var job : stateStore.jobsIn(pipe)) {
                 if (job.value().status() != JobAttemptStatus.SCHEDULED) {
                     continue;
                 }

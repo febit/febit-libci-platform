@@ -6,6 +6,7 @@
 package org.febit.libci.platform.workflow.api;
 
 import org.febit.lang.protocol.IResponse;
+import org.junit.jupiter.api.BeforeEach;
 import org.junit.jupiter.api.Test;
 import org.junit.jupiter.api.extension.ExtendWith;
 import org.mockito.InjectMocks;
@@ -15,11 +16,14 @@ import org.mockito.junit.jupiter.MockitoExtension;
 import org.febit.libci.engine.model.spec.PipelineSpec;
 import org.febit.libci.platform.common.domain.pipeline.PipelineSource;
 import org.febit.libci.platform.common.domain.stub.PipelineStub;
+import org.febit.libci.platform.workflow.contract.model.LifecycleResult;
 import org.febit.libci.platform.workflow.contract.model.PipelinePlanRawVO;
 import org.febit.libci.platform.workflow.contract.model.PipelineTriggerParams;
+import org.febit.libci.platform.workflow.contract.state.JobState;
 import org.febit.libci.platform.workflow.contract.state.PipelineState;
+import org.febit.libci.platform.workflow.contract.state.StageState;
+import org.febit.libci.platform.workflow.lifecycle.Lifecycle;
 import org.febit.libci.platform.workflow.lifecycle.PipelineLifecycle;
-import org.febit.libci.platform.workflow.model.LifecycleResult;
 import org.febit.libci.platform.workflow.service.PipelineExplainBiz;
 import org.febit.libci.platform.workflow.service.PipelineTrigger;
 import org.febit.libci.platform.workflow.store.JobStore;
@@ -30,6 +34,7 @@ import java.util.Map;
 
 import static org.junit.jupiter.api.Assertions.assertEquals;
 import static org.junit.jupiter.api.Assertions.assertTrue;
+import static org.mockito.Mockito.lenient;
 import static org.mockito.Mockito.mock;
 import static org.mockito.Mockito.never;
 import static org.mockito.Mockito.verify;
@@ -45,7 +50,9 @@ class PipelineApiTest {
     @Mock
     private PipelineExplainBiz explainBiz;
     @Mock
-    private PipelineLifecycle pipelineLifecycle;
+    private Lifecycle<PipelineState, StageState, JobState> lifecycle;
+    @Mock
+    private PipelineLifecycle<PipelineState, StageState, JobState> pipelineLifecycle;
     @Mock
     private PipelineStore pipelineStore;
     @Mock
@@ -56,6 +63,11 @@ class PipelineApiTest {
     private PipelineSpec spec;
     @Mock
     private PipelinePlanRawVO plan;
+
+    @BeforeEach
+    void setUp() {
+        lenient().when(lifecycle.pipeline()).thenReturn(pipelineLifecycle);
+    }
 
     @InjectMocks
     private PipelineApi api;

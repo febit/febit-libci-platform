@@ -5,6 +5,7 @@
  */
 package org.febit.libci.platform.workflow.guard;
 
+import org.junit.jupiter.api.BeforeEach;
 import org.junit.jupiter.api.Nested;
 import org.junit.jupiter.api.Test;
 import org.junit.jupiter.api.extension.ExtendWith;
@@ -22,12 +23,14 @@ import org.febit.libci.platform.common.domain.stub.RunnerStub;
 import org.febit.libci.platform.common.domain.stub.StageStub;
 import org.febit.libci.platform.jmodel.po.JobAttemptPO;
 import org.febit.libci.platform.workflow.contract.model.JobReport;
+import org.febit.libci.platform.workflow.contract.model.LifecycleErrors;
+import org.febit.libci.platform.workflow.contract.model.LifecycleResult;
 import org.febit.libci.platform.workflow.contract.state.JobState;
 import org.febit.libci.platform.workflow.contract.state.PipelineState;
+import org.febit.libci.platform.workflow.contract.state.StageState;
 import org.febit.libci.platform.workflow.lifecycle.JobLifecycle;
+import org.febit.libci.platform.workflow.lifecycle.Lifecycle;
 import org.febit.libci.platform.workflow.lifecycle.PipelineLifecycle;
-import org.febit.libci.platform.workflow.model.LifecycleErrors;
-import org.febit.libci.platform.workflow.model.LifecycleResult;
 import org.febit.libci.platform.workflow.model.state.JobStateRecord;
 import org.febit.libci.platform.workflow.model.state.PipelineStateRecord;
 import org.febit.libci.platform.workflow.repository.JobAttemptRepo;
@@ -45,6 +48,7 @@ import static org.junit.jupiter.api.Assertions.assertTrue;
 import static org.mockito.ArgumentMatchers.any;
 import static org.mockito.ArgumentMatchers.anyLong;
 import static org.mockito.Mockito.doReturn;
+import static org.mockito.Mockito.lenient;
 import static org.mockito.Mockito.never;
 import static org.mockito.Mockito.verify;
 import static org.mockito.Mockito.when;
@@ -55,15 +59,23 @@ class StuckRecoveryActionsTest {
     @Mock
     private OrphanTerminationService orphanTermination;
     @Mock
-    private PipelineLifecycle pipelineLifecycle;
+    private Lifecycle<PipelineState, StageState, JobState> lifecycle;
     @Mock
-    private JobLifecycle jobLifecycle;
+    private PipelineLifecycle<PipelineState, StageState, JobState> pipelineLifecycle;
+    @Mock
+    private JobLifecycle<PipelineState, StageState, JobState> jobLifecycle;
     @Mock
     private JobStore jobStore;
     @Mock
     private RunnerStore runnerStore;
     @Mock
     private JobAttemptRepo jobAttemptRepo;
+
+    @BeforeEach
+    void setUp() {
+        lenient().when(lifecycle.job()).thenReturn(jobLifecycle);
+        lenient().when(lifecycle.pipeline()).thenReturn(pipelineLifecycle);
+    }
 
     @InjectMocks
     private StuckRecoveryActions actions;
@@ -211,7 +223,7 @@ class StuckRecoveryActionsTest {
         @Test
         void casConflict_returnsFalse() {
             var state = pipelineRecord(PipelineStatus.CREATED);
-            doReturn(pipelineCasConflictResponse()).when(pipelineLifecycle).failStuck(state);
+            doReturn(pipelineCasConflictResponse()).when(pipelineLifecycle).failStuck(state.key());
 
             assertFalse(actions.failStaleCreated(state));
         }
@@ -219,10 +231,10 @@ class StuckRecoveryActionsTest {
         @Test
         void failSucceeded_returnsTrue() {
             var state = pipelineRecord(PipelineStatus.CREATED);
-            doReturn(response(true)).when(pipelineLifecycle).failStuck(state);
+            doReturn(response(true)).when(pipelineLifecycle).failStuck(state.key());
 
             assertTrue(actions.failStaleCreated(state));
-            verify(pipelineLifecycle).failStuck(state);
+            verify(pipelineLifecycle).failStuck(state.key());
         }
     }
 

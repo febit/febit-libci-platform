@@ -50,7 +50,7 @@ public class PipelineCleanupService {
             log.debug("[Cleanup] Cleanup condition not met, will retry next cycle pipeline={}", stub);
             return;
         }
-        if (cleanupEtcdSupport.casBatchDelete(stub, pipe.revision())) {
+        if (cleanupEtcdSupport.casBatchDelete(stub, pipe.version())) {
             metrics.cleanup().success();
         } else {
             recordDeleteFailure(stub, cleanup);
@@ -58,7 +58,7 @@ public class PipelineCleanupService {
     }
 
     boolean allCleanupConditionsMet(PipelineStub stub) {
-        var evaluation = JobsEvaluation.evaluate(jobStore.listIn(stub));
+        var evaluation = JobsEvaluation.of(jobStore.listIn(stub));
         if (!evaluation.allTerminal()) {
             log.info("[Cleanup] Non-terminal jobs exist: pipeline={}, count={}", stub, evaluation.nonTerminalCount());
             return false;
@@ -69,7 +69,7 @@ public class PipelineCleanupService {
     private void recordReconcileFailure(PipelineStub stub, CleanupStateRecord current, String error) {
         metrics.reconcile().fail();
         var next = current.value().withReconcileFailure(error);
-        if (!casState(stub, next, current.revision(), "reconcile failure")) {
+        if (!casState(stub, next, current.version(), "reconcile failure")) {
             return;
         }
         if (next.isReconcileThresholdMet()) {
@@ -81,7 +81,7 @@ public class PipelineCleanupService {
     private void recordDeleteFailure(PipelineStub stub, CleanupStateRecord current) {
         metrics.cleanup().deleteFail();
         var next = current.value().withDeleteFailure("CAS batch delete failed");
-        if (!casState(stub, next, current.revision(), "delete failure")) {
+        if (!casState(stub, next, current.version(), "delete failure")) {
             return;
         }
         if (next.isDeleteThresholdMet()) {
@@ -121,7 +121,7 @@ public class PipelineCleanupService {
         }
         // The copy must precede the fallback marker.
         if (cleanupEtcdSupport.copyToHoldout(stub, rev)) {
-            if (casState(stub, cleanup.value().markHoldoutFallback(), cleanup.revision(), "holdout fallback")) {
+            if (casState(stub, cleanup.value().markHoldoutFallback(), cleanup.version(), "holdout fallback")) {
                 metrics.holdouts().fallback();
             }
             return;

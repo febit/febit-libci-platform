@@ -36,11 +36,11 @@ public class SyncService {
 
     public boolean patchPipeline(PipelineStub stub, PipelineStateRecord state) {
         var patched = Auths.scope(Auths.SYSTEM,
-                () -> pipelineRepo.patch(stub, state.value(), state.revision())
+                () -> pipelineRepo.patch(stub, state.value(), state.version())
         );
         if (!patched) {
             var db = Auths.scope(Auths.SYSTEM, () -> pipelineRepo.find(stub));
-            requireAligned(db == null ? null : db.getStatusRevision(), state.revision(), stub);
+            requireAligned(db == null ? null : db.getStatusRevision(), state.version(), stub);
         }
         return patched;
     }
@@ -57,11 +57,11 @@ public class SyncService {
         var patched = false;
         for (var state : states) {
             var db = stored.get(state.key().stageIid());
-            if (db != null && db >= state.revision()) {
+            if (db != null && db >= state.version()) {
                 continue;
             }
             var didPatch = Auths.scope(Auths.SYSTEM,
-                    () -> stageRepo.patch(state.key(), state.value(), state.revision())
+                    () -> stageRepo.patch(state.key(), state.value(), state.version())
             );
             if (!didPatch) {
                 var after = Maps.mapping(
@@ -69,7 +69,7 @@ public class SyncService {
                         StagePO::getStageIid,
                         StagePO::getStatusRevision
                 );
-                requireAligned(after.get(state.key().stageIid()), state.revision(), state.key());
+                requireAligned(after.get(state.key().stageIid()), state.version(), state.key());
             }
             patched |= didPatch;
         }
@@ -83,7 +83,7 @@ public class SyncService {
         var stored = Maps.mapping(
                 attemptRepo.findByPipelineAndRevisions(
                         stub,
-                        Sets.collect(states, JobStateRecord::revision)
+                        Sets.collect(states, JobStateRecord::version)
                 ),
                 JobAttemptStub::of,
                 JobAttemptPO::getStatusRevision
@@ -91,17 +91,17 @@ public class SyncService {
         var patched = false;
         for (var state : states) {
             var db = stored.get(state.attempt());
-            if (db != null && db >= state.revision()) {
+            if (db != null && db >= state.version()) {
                 continue;
             }
             var didPatch = Auths.scope(Auths.SYSTEM,
-                    () -> attemptRepo.patch(state.value(), state.revision())
+                    () -> attemptRepo.patch(state.value(), state.version())
             );
             if (!didPatch) {
                 var after = Auths.scope(Auths.SYSTEM,
                         () -> attemptRepo.findByAttempt(state.attempt())
                 );
-                requireAligned(after == null ? null : after.getStatusRevision(), state.revision(), state.attempt());
+                requireAligned(after == null ? null : after.getStatusRevision(), state.version(), state.attempt());
             }
             patched |= didPatch;
         }

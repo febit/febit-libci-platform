@@ -3,7 +3,7 @@
  *
  * SPDX-License-Identifier: Apache-2.0
  */
-package org.febit.libci.platform.workflow.model;
+package org.febit.libci.platform.workflow.contract.model;
 
 import org.febit.lang.protocol.IResponse;
 

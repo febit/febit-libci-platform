@@ -11,7 +11,10 @@ import org.springframework.stereotype.Component;
 
 import org.febit.libci.platform.common.domain.stub.JobAttemptStub;
 import org.febit.libci.platform.workflow.config.rabbit.DelayedJobRabbitConfig;
-import org.febit.libci.platform.workflow.lifecycle.JobLifecycle;
+import org.febit.libci.platform.workflow.contract.state.JobState;
+import org.febit.libci.platform.workflow.contract.state.PipelineState;
+import org.febit.libci.platform.workflow.contract.state.StageState;
+import org.febit.libci.platform.workflow.lifecycle.Lifecycle;
 import org.febit.libci.platform.workflow.support.MessageBodies;
 
 import lombok.extern.slf4j.Slf4j;
@@ -21,7 +24,7 @@ import lombok.extern.slf4j.Slf4j;
 @lombok.RequiredArgsConstructor
 public class DelayedJobListener {
 
-    private final JobLifecycle jobLifecycle;
+    private final Lifecycle<PipelineState, StageState, JobState> lifecycle;
 
     @RabbitListener(
             queues = DelayedJobRabbitConfig.QUEUE_SPEL,
@@ -36,7 +39,7 @@ public class DelayedJobListener {
                             + " bodyLength=" + message.getBody().length
             );
         }
-        var result = jobLifecycle.promoteDelayed(stub);
+        var result = lifecycle.job().promoteDelayed(stub);
         if (!result.isOk()) {
             log.warn("[Workflow] Failed to promote delayed job, discarding: {}", result);
         }

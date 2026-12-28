@@ -6,7 +6,6 @@
 package org.febit.libci.platform.workflow.lifecycle;
 
 import io.micrometer.core.instrument.simple.SimpleMeterRegistry;
-import org.febit.common.etcd.store.SidePut;
 import org.junit.jupiter.api.BeforeEach;
 import org.junit.jupiter.api.Test;
 import org.junit.jupiter.api.extension.ExtendWith;
@@ -28,13 +27,13 @@ import org.febit.libci.platform.common.domain.workflow.StageFate;
 import org.febit.libci.platform.workflow.contract.state.JobState;
 import org.febit.libci.platform.workflow.contract.state.PipelineState;
 import org.febit.libci.platform.workflow.contract.state.StageState;
-import org.febit.libci.platform.workflow.model.LifecycleErrors;
-import org.febit.libci.platform.workflow.model.LifecycleResult;
+import org.febit.libci.platform.workflow.contract.store.Change;
+import org.febit.libci.platform.workflow.contract.store.LifecycleStore;
 import org.febit.libci.platform.workflow.model.state.JobStateRecord;
 import org.febit.libci.platform.workflow.model.state.PipelineStateRecord;
 import org.febit.libci.platform.workflow.model.state.StageStateRecord;
-import org.febit.libci.platform.workflow.store.LifecycleStateStore;
-import org.febit.libci.platform.workflow.store.StoreCodecs;
+import org.febit.libci.platform.workflow.support.LifecycleMetrics;
+import org.febit.libci.platform.workflow.support.StateTransitionsImpl;
 
 import java.time.Instant;
 import java.util.List;
@@ -45,7 +44,10 @@ import static org.junit.jupiter.api.Assertions.assertEquals;
 import static org.junit.jupiter.api.Assertions.assertThrows;
 import static org.junit.jupiter.api.Assertions.assertTrue;
 import static org.mockito.ArgumentMatchers.any;
-import static org.mockito.ArgumentMatchers.anyInt;
+import static org.mockito.ArgumentMatchers.anyList;
+import static org.mockito.Mockito.atLeast;
+import static org.mockito.Mockito.atLeastOnce;
+import static org.mockito.Mockito.mock;
 import static org.mockito.Mockito.never;
 import static org.mockito.Mockito.verify;
 import static org.mockito.Mockito.when;
@@ -61,14 +63,10 @@ class PipelineLifecycleTest {
     private final LifecycleMetrics metrics = new LifecycleMetrics(new SimpleMeterRegistry());
     private final PipelineStub pipeStub = PipelineStub.of(1L);
     @Mock
-    private LifecycleSupport support;
+    private RetryExecutor retryExecutor;
     @Mock
-    private LifecycleStateStore store;
-    @Mock
-    private JobLifecycle jobLifecycle;
-    @Mock
-    private StageLifecycle stageLifecycle;
-    private PipelineLifecycle service;
+    private LifecycleStore<PipelineState, StageState, JobState> store;
+    private PipelineLifecycle<PipelineState, StageState, JobState> service;
 
     private static StageStub stageStub(int iid) {
         return StageStub.of(PipelineStub.of(1L), iid);
@@ -94,6 +92,17 @@ class PipelineLifecycleTest {
         return JobStub.of(1L, stageIid, jobIid);
     }
 
+    private void stubStagesForAdvance() {
+        when(store.find(any(StageStub.class))).thenAnswer(inv -> {
+            var s = (StageStub) inv.getArgument(0);
+            return switch (s.stageIid()) {
+                case 1 -> stage(stageStub(1), StageStatus.SUCCESS, StageFate.FINE);
+                case 2 -> stage(stageStub(2), StageStatus.WAITING, StageFate.FINE);
+                default -> null;
+            };
+        });
+    }
+
     private static JobStateRecord job(JobStub stub, JobAttemptStatus status) {
         return new JobStateRecord(
                 stub,
@@ -108,21 +117,21 @@ class PipelineLifecycleTest {
 
     @BeforeEach
     void setUp() {
-        service = new PipelineLifecycle(
-                store, jobLifecycle, stageLifecycle, new StateEnricher(actor), support);
-        when(support.withRetry(any(), any())).thenAnswer(
+        service = LifecycleFactory.<PipelineState, StageState, JobState>create()
+                .store(store)
+                .transitions(new StateTransitionsImpl(actor))
+                .retryExecutor(retryExecutor)
+                .delayScheduler(mock(DelayScheduler.class))
+                .build()
+                .pipeline();
+        when(retryExecutor.withRetry(any(), any())).thenAnswer(
                 inv -> ((Function<?, ?>) inv.getArgument(1)).apply(inv.getArgument(0)));
 
         when(store.find(any(PipelineStub.class))).thenReturn(null);
         when(store.find(any(StageStub.class))).thenReturn(null);
         when(store.find(any(JobStub.class))).thenReturn(null);
-        when(store.commit(any(SidePut[].class))).thenReturn(OptionalLong.of(1L));
-
-        when(stageLifecycle.advanceOnce(any())).thenReturn(LifecycleResult.ok(StageState.ofWaiting()));
-        when(stageLifecycle.advance(any())).thenReturn(LifecycleResult.ok());
-        when(stageLifecycle.resetForRetry(any(), anyInt())).thenReturn(LifecycleResult.ok());
-        when(jobLifecycle.recoverSkippedForRetry(any(), anyInt())).thenReturn(LifecycleResult.ok());
-        when(jobLifecycle.batchInitialRetry(any())).thenReturn(LifecycleResult.ok(List.of()));
+        when(store.commit(any(Change[].class))).thenReturn(OptionalLong.of(1L));
+        when(store.commit(anyList())).thenReturn(OptionalLong.of(1L));
     }
 
     @Test
@@ -133,29 +142,30 @@ class PipelineLifecycleTest {
 
         assertEquals(false, result.isOk());
         assertEquals("LIFECYCLE_PIPELINE_STATE_CONFLICT", result.error().name());
-        verify(stageLifecycle, never()).advance(any());
+        verify(store, never()).find(any(StageStub.class));
     }
 
     @Test
     void start_casFailed_returnsCasFailed() {
         when(store.find(any(PipelineStub.class))).thenReturn(pipe(PipelineStatus.CREATED, 1, 1, 5L));
-        when(store.commit(any(SidePut[].class))).thenReturn(OptionalLong.empty());
+        when(store.commit(any(Change[].class))).thenReturn(OptionalLong.empty());
 
         var result = service.start(pipeStub);
 
         assertEquals(false, result.isOk());
         assertEquals("LIFECYCLE_PIPELINE_CAS_FAILED", result.error().name());
-        verify(stageLifecycle, never()).advance(any());
+        verify(store, never()).find(any(StageStub.class));
     }
 
     @Test
     void start_success_advancesFirstStage() {
         when(store.find(any(PipelineStub.class))).thenReturn(pipe(PipelineStatus.CREATED, 1, 1, 5L));
+        when(store.find(any(StageStub.class))).thenReturn(stage(stageStub(1), StageStatus.WAITING, StageFate.FINE));
 
         var result = service.start(pipeStub);
 
         assertTrue(result.isOk());
-        verify(stageLifecycle).advance(stageStub(1));
+        verify(store, atLeastOnce()).find(stageStub(1));
     }
 
     @Test
@@ -198,8 +208,7 @@ class PipelineLifecycleTest {
     void advanceNextStage_prevNotTerminal_advanceFailed() {
         when(store.find(any(PipelineStub.class))).thenReturn(pipe(PipelineStatus.RUNNING, 1, 3, 5L));
         when(store.find(any(StageStub.class))).thenReturn(stage(stageStub(1), StageStatus.WAITING, StageFate.FINE));
-        when(stageLifecycle.advanceOnce(any())).thenReturn(LifecycleResult.failed(
-                LifecycleErrors.LIFECYCLE_STAGE_CAS_FAILED, "x"));
+        when(store.commit(any(Change[].class))).thenReturn(OptionalLong.empty());
         assertTrue(!service.advance(pipeStub).isOk());
     }
 
@@ -208,7 +217,7 @@ class PipelineLifecycleTest {
         when(store.find(any(PipelineStub.class))).thenReturn(pipe(PipelineStatus.RUNNING, 3, 3, 5L));
         when(store.find(any(StageStub.class))).thenReturn(stage(stageStub(3), StageStatus.SUCCESS, StageFate.FINE));
         assertTrue(service.advance(pipeStub).isOk());
-        verify(store).commit(any(SidePut[].class));
+        verify(store, atLeastOnce()).commit(any(Change[].class));
     }
 
     @Test
@@ -216,7 +225,7 @@ class PipelineLifecycleTest {
         when(store.find(any(PipelineStub.class))).thenReturn(pipe(PipelineStatus.RUNNING, 3, 3, 5L));
         when(store.find(any(StageStub.class))).thenReturn(stage(stageStub(3), StageStatus.SUCCESS, StageFate.FAIL));
         assertTrue(service.advance(pipeStub).isOk());
-        verify(store).commit(any(SidePut[].class));
+        verify(store, atLeastOnce()).commit(any(Change[].class));
     }
 
     @Test
@@ -224,14 +233,14 @@ class PipelineLifecycleTest {
         when(store.find(any(PipelineStub.class))).thenReturn(pipe(PipelineStatus.RUNNING, 3, 3, 5L));
         when(store.find(any(StageStub.class))).thenReturn(stage(stageStub(3), StageStatus.SUCCESS, StageFate.CANCEL));
         assertTrue(service.advance(pipeStub).isOk());
-        verify(store).commit(any(SidePut[].class));
+        verify(store, atLeastOnce()).commit(any(Change[].class));
     }
 
     @Test
     void advanceNextStage_lastStageComplete_casFailed() {
         when(store.find(any(PipelineStub.class))).thenReturn(pipe(PipelineStatus.RUNNING, 3, 3, 5L));
         when(store.find(any(StageStub.class))).thenReturn(stage(stageStub(3), StageStatus.SUCCESS, StageFate.FINE));
-        when(store.commit(any(SidePut[].class))).thenReturn(OptionalLong.empty());
+        when(store.commit(any(Change[].class))).thenReturn(OptionalLong.empty());
         assertTrue(!service.advance(pipeStub).isOk());
     }
 
@@ -257,7 +266,7 @@ class PipelineLifecycleTest {
             };
         });
         assertTrue(service.advance(pipeStub).isOk());
-        verify(store).commit(any(SidePut[].class));
+        verify(store, atLeastOnce()).commit(any(Change[].class));
     }
 
     @Test
@@ -271,7 +280,7 @@ class PipelineLifecycleTest {
                 default -> null;
             };
         });
-        when(store.commit(any(SidePut[].class))).thenReturn(OptionalLong.empty());
+        when(store.commit(any(Change[].class))).thenReturn(OptionalLong.empty());
         assertTrue(!service.advance(pipeStub).isOk());
     }
 
@@ -286,8 +295,8 @@ class PipelineLifecycleTest {
                 default -> null;
             };
         });
-        when(stageLifecycle.advanceOnce(any())).thenReturn(LifecycleResult.failed(
-                LifecycleErrors.LIFECYCLE_STAGE_CAS_FAILED, "x"));
+        when(store.commit(any(Change[].class)))
+                .thenReturn(OptionalLong.of(1L), OptionalLong.empty());
         assertTrue(!service.advance(pipeStub).isOk());
     }
 
@@ -302,7 +311,7 @@ class PipelineLifecycleTest {
         when(store.find(any(PipelineStub.class))).thenReturn(pipe(PipelineStatus.CANCELING, 1, 3, 5L));
 
         assertTrue(service.cancel(pipeStub).isOk());
-        verify(store, never()).commit(any(SidePut[].class));
+        verify(store, never()).commit(any(Change[].class));
     }
 
     @Test
@@ -310,85 +319,68 @@ class PipelineLifecycleTest {
         when(store.find(any(PipelineStub.class))).thenReturn(pipe(PipelineStatus.CANCELED, 1, 3, 5L));
 
         assertTrue(service.cancel(pipeStub).isOk());
-        verify(store, never()).commit(any(SidePut[].class));
+        verify(store, never()).commit(any(Change[].class));
     }
 
     @Test
     void cancel_stageNull_returnsStageNotFound() {
         when(store.find(any(PipelineStub.class))).thenReturn(pipe(PipelineStatus.RUNNING, 1, 3, 5L));
-        when(stageLifecycle.prepareCancel(any(StageStub.class))).thenReturn(LifecycleResult.failed(
-                LifecycleErrors.LIFECYCLE_STAGE_NOT_FOUND, "stage not found"));
         assertTrue(!service.cancel(pipeStub).isOk());
     }
 
     @Test
     void cancel_stageNotRunning_returnsStateConflict() {
         when(store.find(any(PipelineStub.class))).thenReturn(pipe(PipelineStatus.RUNNING, 1, 3, 5L));
-        when(stageLifecycle.prepareCancel(any(StageStub.class))).thenReturn(LifecycleResult.failed(
-                LifecycleErrors.LIFECYCLE_STAGE_STATE_CONFLICT, "stage not running"));
+        when(store.find(any(StageStub.class))).thenReturn(stage(stageStub(1), StageStatus.WAITING, StageFate.FINE));
         assertEquals(409, service.cancel(pipeStub).toResponse().getStatus());
     }
 
     @Test
     void cancel_ok() {
         when(store.find(any(PipelineStub.class))).thenReturn(pipe(PipelineStatus.RUNNING, 1, 3, 5L));
-        var cancel = new StageLifecycle.StageCancel(
-                stage(stageStub(1), StageStatus.RUNNING, StageFate.FINE),
-                StageState.builder().status(StageStatus.CANCELING).fate(StageFate.FINE)
-                        .initiatedAt(Instant.EPOCH).build(),
-                SidePut.of(StoreCodecs.STAGE, stageStub(1),
-                        StageState.builder().status(StageStatus.CANCELING).fate(StageFate.FINE)
-                                .initiatedAt(Instant.EPOCH).build()));
-        when(stageLifecycle.prepareCancel(any(StageStub.class))).thenReturn(LifecycleResult.ok(cancel));
+        when(store.find(any(StageStub.class))).thenReturn(stage(stageStub(1), StageStatus.RUNNING, StageFate.FINE));
         assertTrue(service.cancel(pipeStub).isOk());
-        verify(store).commit(any(SidePut[].class));
+        verify(store, atLeastOnce()).commit(any(Change[].class));
     }
 
     @Test
     void cancel_casFailed() {
         when(store.find(any(PipelineStub.class))).thenReturn(pipe(PipelineStatus.RUNNING, 1, 3, 5L));
-        var cancel = new StageLifecycle.StageCancel(
-                stage(stageStub(1), StageStatus.RUNNING, StageFate.FINE),
-                StageState.builder().status(StageStatus.CANCELING).fate(StageFate.FINE)
-                        .initiatedAt(Instant.EPOCH).build(),
-                SidePut.of(StoreCodecs.STAGE, stageStub(1),
-                        StageState.builder().status(StageStatus.CANCELING).fate(StageFate.FINE)
-                                .initiatedAt(Instant.EPOCH).build()));
-        when(stageLifecycle.prepareCancel(any(StageStub.class))).thenReturn(LifecycleResult.ok(cancel));
-        when(store.commit(any(SidePut[].class))).thenReturn(OptionalLong.empty());
+        when(store.find(any(StageStub.class))).thenReturn(stage(stageStub(1), StageStatus.RUNNING, StageFate.FINE));
+        when(store.commit(any(Change[].class))).thenReturn(OptionalLong.empty());
         assertTrue(!service.cancel(pipeStub).isOk());
     }
 
     @Test
-    void complete_terminal_isIdempotent() {
-        var result = service.complete(
-                pipe(PipelineStatus.SUCCESS, 1, 1, 5L),
-                StageFate.FINE
-        );
+    void advance_terminal_isIdempotent() {
+        when(store.find(any(PipelineStub.class))).thenReturn(pipe(PipelineStatus.SUCCESS, 1, 1, 5L));
+
+        var result = service.advance(pipeStub);
 
         assertTrue(result.isOk());
         assertEquals(PipelineStatus.SUCCESS, result.value().status());
-        verify(store, never()).commit(any(SidePut[].class));
+        verify(store, never()).commit(any(Change[].class));
     }
 
     @Test
     void failStuck_marksFailed() {
         var state = pipe(PipelineStatus.CREATED, 1, 3, 5L);
-        when(store.commit(any(SidePut[].class))).thenReturn(OptionalLong.of(6L));
+        when(store.find(state.key())).thenReturn(state);
+        when(store.commit(any(Change[].class))).thenReturn(OptionalLong.of(6L));
 
-        var result = service.failStuck(state);
+        var result = service.failStuck(state.key());
 
         assertTrue(result.isOk());
-        assertEquals(PipelineStatus.FAILED, result.value().status());
-        verify(store).commit(any(SidePut[].class));
+        verify(store, atLeastOnce()).commit(any(Change[].class));
     }
 
     @Test
     void failStuck_casFailed() {
         var state = pipe(PipelineStatus.RETRY_RESETTING, 1, 3, 5L);
-        when(store.commit(any(SidePut[].class))).thenReturn(OptionalLong.empty());
+        when(store.find(state.key())).thenReturn(state);
+        when(store.commit(any(Change[].class))).thenReturn(OptionalLong.empty());
 
-        assertTrue(!service.failStuck(state).isOk());
+        assertTrue(!service.failStuck(state.key()).isOk());
     }
 
     @Test
@@ -419,7 +411,7 @@ class PipelineLifecycleTest {
     void retry_lockCasFailed_returnsPipelineCasFailed() {
         when(store.find(any(PipelineStub.class))).thenReturn(pipe(PipelineStatus.FAILED, 1, 3, 5L));
         when(store.find(any(JobStub.class))).thenReturn(job(jobStub(2, 1), JobAttemptStatus.FAILED));
-        when(store.commit(any(SidePut[].class))).thenReturn(OptionalLong.empty());
+        when(store.commit(any(Change[].class))).thenReturn(OptionalLong.empty());
         assertTrue(!service.retry(pipeStub, List.of(jobStub(2, 1))).isOk());
     }
 
@@ -427,8 +419,7 @@ class PipelineLifecycleTest {
     void retry_batchInitialRetryFailed() {
         when(store.find(any(PipelineStub.class))).thenReturn(pipe(PipelineStatus.FAILED, 1, 3, 5L));
         when(store.find(any(JobStub.class))).thenReturn(job(jobStub(2, 1), JobAttemptStatus.FAILED));
-        when(jobLifecycle.batchInitialRetry(any())).thenReturn(LifecycleResult.failed(
-                LifecycleErrors.LIFECYCLE_JOB_CAS_FAILED, "x"));
+        when(store.commit(anyList())).thenReturn(OptionalLong.empty());
         assertTrue(!service.retry(pipeStub, List.of(jobStub(2, 1))).isOk());
     }
 
@@ -436,7 +427,7 @@ class PipelineLifecycleTest {
     void retry_releaseCasFailed() {
         when(store.find(any(PipelineStub.class))).thenReturn(pipe(PipelineStatus.FAILED, 1, 3, 5L));
         when(store.find(any(JobStub.class))).thenReturn(job(jobStub(2, 1), JobAttemptStatus.FAILED));
-        when(store.commit(any(SidePut[].class))).thenReturn(OptionalLong.of(1L), OptionalLong.empty());
+        when(store.commit(any(Change[].class))).thenReturn(OptionalLong.of(1L), OptionalLong.empty());
         assertTrue(!service.retry(pipeStub, List.of(jobStub(2, 1))).isOk());
     }
 
@@ -452,17 +443,21 @@ class PipelineLifecycleTest {
     void retry_success() {
         when(store.find(any(PipelineStub.class))).thenReturn(pipe(PipelineStatus.FAILED, 1, 3, 5L));
         when(store.find(any(JobStub.class))).thenReturn(job(jobStub(2, 1), JobAttemptStatus.FAILED));
+        stubStagesForAdvance();
         assertTrue(service.retry(pipeStub, List.of(jobStub(2, 1))).isOk());
-        verify(stageLifecycle).resetForRetry(any(), anyInt());
-        verify(jobLifecycle).recoverSkippedForRetry(any(), anyInt());
+        verify(store, atLeast(2)).commit(any(Change[].class));
+        verify(store, atLeast(1)).commit(anyList());
     }
 
     @Test
     void retry_resetForRetryFailed_loggedNotReturned() {
         when(store.find(any(PipelineStub.class))).thenReturn(pipe(PipelineStatus.FAILED, 1, 3, 5L));
         when(store.find(any(JobStub.class))).thenReturn(job(jobStub(2, 1), JobAttemptStatus.FAILED));
-        when(stageLifecycle.resetForRetry(any(), anyInt())).thenReturn(LifecycleResult.failed(
-                LifecycleErrors.LIFECYCLE_STAGE_CAS_FAILED, "x"));
+        stubStagesForAdvance();
+        when(store.stagesIn(any(PipelineStub.class)))
+                .thenReturn(List.of(stage(stageStub(1), StageStatus.RUNNING, StageFate.FINE)));
+        when(store.commit(anyList()))
+                .thenReturn(OptionalLong.of(1L), OptionalLong.empty());
         assertTrue(service.retry(pipeStub, List.of(jobStub(2, 1))).isOk());
     }
 
@@ -470,8 +465,11 @@ class PipelineLifecycleTest {
     void retry_recoverSkippedFailed_loggedNotReturned() {
         when(store.find(any(PipelineStub.class))).thenReturn(pipe(PipelineStatus.FAILED, 1, 3, 5L));
         when(store.find(any(JobStub.class))).thenReturn(job(jobStub(2, 1), JobAttemptStatus.FAILED));
-        when(jobLifecycle.recoverSkippedForRetry(any(), anyInt())).thenReturn(LifecycleResult.failed(
-                LifecycleErrors.LIFECYCLE_JOB_CAS_FAILED, "x"));
+        stubStagesForAdvance();
+        when(store.jobsIn(any(PipelineStub.class)))
+                .thenReturn(List.of(job(jobStub(1, 1), JobAttemptStatus.SKIPPED)));
+        when(store.commit(anyList()))
+                .thenReturn(OptionalLong.of(1L), OptionalLong.empty());
         assertTrue(service.retry(pipeStub, List.of(jobStub(2, 1))).isOk());
     }
 

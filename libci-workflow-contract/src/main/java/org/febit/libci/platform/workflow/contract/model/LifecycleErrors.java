@@ -3,10 +3,9 @@
  *
  * SPDX-License-Identifier: Apache-2.0
  */
-package org.febit.libci.platform.workflow.model;
+package org.febit.libci.platform.workflow.contract.model;
 
 import org.febit.boot.util.IErrors;
-import org.febit.lang.protocol.IResponse;
 
 @lombok.Getter
 @lombok.RequiredArgsConstructor
@@ -46,7 +45,7 @@ public enum LifecycleErrors implements IErrors {
         this(status, Logger.DEBUG);
     }
 
-    public <T> IResponse<T> casFailed(Object target) {
-        return response("Concurrent modification detected: {0}", target);
+    public <T> LifecycleResult<T> casFailed(Object target) {
+        return LifecycleResult.failed(this, "Concurrent modification detected: {0}", target);
     }
 }

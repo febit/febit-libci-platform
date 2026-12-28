@@ -3,7 +3,7 @@
  *
  * SPDX-License-Identifier: Apache-2.0
  */
-package org.febit.libci.platform.workflow.lifecycle;
+package org.febit.libci.platform.workflow.support;
 
 import org.febit.common.caffeine.CaffeineDebouncer;
 import org.febit.common.rabbit.delay.DelayMessage;
@@ -18,8 +18,10 @@ import org.febit.libci.platform.common.util.MdcScope;
 import org.febit.libci.platform.workflow.config.LifecycleAdvanceProps;
 import org.febit.libci.platform.workflow.config.LifecycleConst;
 import org.febit.libci.platform.workflow.config.rabbit.DelayConfig;
-import org.febit.libci.platform.workflow.model.LifecycleErrors;
-import org.febit.libci.platform.workflow.model.LifecycleResult;
+import org.febit.libci.platform.workflow.contract.model.LifecycleErrors;
+import org.febit.libci.platform.workflow.contract.model.LifecycleResult;
+import org.febit.libci.platform.workflow.lifecycle.DelayScheduler;
+import org.febit.libci.platform.workflow.lifecycle.RetryExecutor;
 
 import lombok.extern.slf4j.Slf4j;
 
@@ -30,7 +32,7 @@ import java.util.function.Function;
 
 @Slf4j
 @Component
-public class LifecycleSupport {
+public class LifecycleSupport implements RetryExecutor, DelayScheduler {
 
     private final LifecycleAdvanceProps props;
     private final CaffeineDebouncer<Object> debouncer;
@@ -60,6 +62,7 @@ public class LifecycleSupport {
      *
      * <p>Not-found and state conflicts return at once; thrown exceptions propagate without retry.
      */
+    @Override
     public <K, V> LifecycleResult<V> withRetry(K stub, Function<K, LifecycleResult<V>> action) {
         for (int attempt = 1; ; attempt++) {
             var result = action.apply(stub);
@@ -70,20 +73,20 @@ public class LifecycleSupport {
             if (error == LifecycleErrors.LIFECYCLE_PIPELINE_NOT_FOUND
                     || error == LifecycleErrors.LIFECYCLE_STAGE_NOT_FOUND
                     || error == LifecycleErrors.LIFECYCLE_JOB_NOT_FOUND) {
-                log.info("[Workflow] Advance skipped: entity no longer exists stub={}", stub);
+                log.info("[Workflow] Retry skipped: entity no longer exists stub={}", stub);
                 return result;
             }
             if (error == LifecycleErrors.LIFECYCLE_PIPELINE_STATE_CONFLICT
                     || error == LifecycleErrors.LIFECYCLE_STAGE_STATE_CONFLICT) {
-                log.debug("[Workflow] Advance skipped: state conflict stub={} code={}", stub, error.name());
+                log.debug("[Workflow] Retry skipped: state conflict stub={} code={}", stub, error.name());
                 return result;
             }
             if (attempt >= props.retry().max()) {
-                log.error("[Workflow] Advance exhausted retries stub={} code={}", stub, error.name());
+                log.error("[Workflow] Retry exhausted stub={} code={}", stub, error.name());
                 return result;
             }
             log.warn(
-                    "[Workflow] Advance retry stub={} attempt={}/{} code={}",
+                    "[Workflow] Retry stub={} attempt={}/{} code={}",
                     stub, attempt, props.retry().max(), error.name()
             );
             if (!backoff(stub, attempt)) {
@@ -92,6 +95,7 @@ public class LifecycleSupport {
         }
     }
 
+    @Override
     public void delay(JobAttemptStub attempt, Instant until) {
         try {
             delayQueue.offer(DelayMessage.builder()
@@ -113,7 +117,7 @@ public class LifecycleSupport {
         } catch (InterruptedException e) {
             Thread.currentThread().interrupt();
             log.warn(
-                    "[Workflow] Advance retry interrupted stub={} attempt={}/{}",
+                    "[Workflow] Retry interrupted stub={} attempt={}/{}",
                     stub, attempt, props.retry().max(), e
             );
             return false;

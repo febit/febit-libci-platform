@@ -13,6 +13,7 @@ import org.febit.libci.platform.common.domain.job.RunWhen;
 import org.febit.libci.platform.common.domain.stub.JobStub;
 import org.febit.libci.platform.jmodel.po.JobAttemptPO;
 import org.febit.libci.platform.workflow.contract.state.JobState;
+import org.febit.libci.platform.workflow.contract.state.Result;
 
 import java.time.Instant;
 import java.util.List;
@@ -27,7 +28,7 @@ class JobStateVOTest {
     private static final Instant COMPLETED_AT = Instant.parse("2026-01-02T04:00:00Z");
     private static final JobStub STUB = new JobStub(7L, 2, 3);
 
-    private static JobState state(JobAttemptStatus status, JobState.Result result) {
+    private static JobState state(JobAttemptStatus status, Result result) {
         return JobState.builder()
                 .jobId(JOB_ID)
                 .stageIid(2)
@@ -62,7 +63,7 @@ class JobStateVOTest {
 
     @Test
     void of_skipsCompletionFieldsWhileRunning() {
-        var vo = JobStateVO.of(STUB, state(JobAttemptStatus.RUNNING, JobState.Result.builder()
+        var vo = JobStateVO.of(STUB, state(JobAttemptStatus.RUNNING, Result.builder()
                 .exitCode(0)
                 .failureReason("ignored")
                 .build()));
@@ -74,7 +75,7 @@ class JobStateVOTest {
 
     @Test
     void of_copiesResultWhenTerminal() {
-        var vo = JobStateVO.of(STUB, state(JobAttemptStatus.FAILED, JobState.Result.builder()
+        var vo = JobStateVO.of(STUB, state(JobAttemptStatus.FAILED, Result.builder()
                 .exitCode(137)
                 .failureReason("killed")
                 .build()));

@@ -20,7 +20,6 @@ import java.util.Arrays;
 import java.util.List;
 
 import static org.assertj.core.api.Assertions.assertThat;
-import static org.junit.jupiter.api.Assertions.assertFalse;
 
 class JobPolicyTest {
 
@@ -62,7 +61,7 @@ class JobPolicyTest {
 
         @Test
         void falseWhenAttrsNull() {
-            assertFalse(JobPolicy.isAllowableFailure(null, 1));
+            assertThat(JobPolicy.isAllowableFailure(null, 1)).isFalse();
         }
 
         @TableTest("""

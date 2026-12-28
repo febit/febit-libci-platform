@@ -101,7 +101,7 @@ class JobDispatcherTest {
                 .dependencies(List.of()).dependents(List.of())
                 .when(RunWhen.ON_SUCCESS).initiatedAt(Instant.EPOCH)
                 .build();
-        return ClaimedJob.of(JobStub.of(1L, 1, 1), state, 10L);
+        return new ClaimedJob<>(JobStub.of(1L, 1, 1), state, 10L);
     }
 
     private static RunnerFetchCriteria criteria(boolean runUntagged) {

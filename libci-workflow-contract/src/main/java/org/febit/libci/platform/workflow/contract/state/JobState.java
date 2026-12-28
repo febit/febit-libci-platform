@@ -49,7 +49,7 @@ public record JobState(
 
         @Nullable Duration delayDuration,
         @Nullable Instant delayedUntil
-) {
+) implements JobStateSpec {
 
     public static JobState of(JobPlanPO job, JobAttemptPO attempt) {
         var attrs = job.getAttrs();
@@ -83,24 +83,6 @@ public record JobState(
                 .completedAt(attempt.getCompletedAt())
                 .delayDuration(delayDuration)
                 .delayedUntil(null)
-                .build();
-    }
-
-    public static JobState createRetry(JobState refer) {
-        var now = Instant.now();
-        return builder()
-                .attempt(refer.attempt() + 1)
-                .status(JobAttemptStatus.CREATED)
-                .manualConfirmedAt(now)
-                .when(refer.when())
-                .delayDuration(refer.delayDuration())
-                .jobId(refer.jobId())
-                .jobIid(refer.jobIid())
-                .stageIid(refer.stageIid())
-                .retryMax(refer.retryMax())
-                .dependencies(refer.dependencies())
-                .dependents(refer.dependents())
-                .initiatedAt(now)
                 .build();
     }
 
@@ -139,27 +121,6 @@ public record JobState(
     @JsonIgnore
     public boolean isScheduled() {
         return status == JobAttemptStatus.SCHEDULED;
-    }
-
-    @lombok.Builder(
-            builderClassName = "Builder"
-    )
-    public record Result(
-            boolean failureAllowed,
-            boolean shouldRetry,
-            @Nullable Integer exitCode,
-            @Nullable String failureReason,
-            @Nullable String checksum,
-            @Nullable Long sizeBytes
-    ) {
-
-        public static Result ofReason(@Nullable String reason) {
-            return Result.builder()
-                    .failureAllowed(false)
-                    .shouldRetry(false)
-                    .failureReason(reason)
-                    .build();
-        }
     }
 
 }

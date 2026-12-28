@@ -7,39 +7,40 @@ package org.febit.libci.platform.workflow.contract.model;
 
 import org.junit.jupiter.api.Test;
 
+import org.febit.libci.platform.common.domain.job.JobAttemptStatus;
+import org.febit.libci.platform.common.domain.job.RunWhen;
+import org.febit.libci.platform.common.domain.stub.JobStub;
+import org.febit.libci.platform.workflow.contract.state.JobState;
+
+import java.time.Instant;
+import java.util.List;
+
 import static org.assertj.core.api.Assertions.assertThat;
 
 class JobClaimVOTest {
 
-    private static JobStateVO state(long jobId) {
-        var s = new JobStateVO();
-        s.setJobId(jobId);
-        return s;
-    }
-
     @Test
-    void ofRoundTripsClaimedAndRejected() {
-        var s = state(1L);
-        var claimed = new ClaimedJob(s);
-        var vo = JobClaimVO.of(claimed);
-        assertThat(vo.job()).isEqualTo(s);
+    void ofMapsClaimedDomainResultToVO() {
+        var stub = JobStub.of(1L, 1, 1);
+        var state = JobState.builder()
+                .jobId(1L).stageIid(1).jobIid(1).attempt(1)
+                .status(JobAttemptStatus.SCHEDULED).retryMax(0)
+                .dependencies(List.of()).dependents(List.of())
+                .when(RunWhen.ON_SUCCESS).initiatedAt(Instant.EPOCH).build();
+
+        var vo = JobClaimVO.of(new ClaimedJob<>(stub, state, 11L));
+
+        assertThat(vo.job().getJobId()).isEqualTo(1L);
+        assertThat(vo.job().getStatus()).isEqualTo(JobAttemptStatus.SCHEDULED);
+        assertThat(vo.job().getRevision()).isEqualTo(11L);
         assertThat(vo.rejected()).isNull();
-        assertThat(vo.toResult()).isEqualTo(claimed);
-
-        var rejected = JobClaimResult.Rejected.NOT_FOUND;
-        var voRej = JobClaimVO.of(rejected);
-        assertThat(voRej.rejected()).isEqualTo(rejected);
-        assertThat(voRej.job()).isNull();
-        assertThat(voRej.toResult()).isEqualTo(rejected);
     }
 
     @Test
-    void toResultFallsBackToNotFoundWithoutJob() {
-        assertThat(new JobClaimVO(null, null).toResult())
-                .isEqualTo(JobClaimResult.Rejected.NOT_FOUND);
-
-        var result = new JobClaimVO(state(2L), null).toResult();
-        assertThat(result).isInstanceOf(ClaimedJob.class);
-        assertThat(((ClaimedJob) result).state().getJobId()).isEqualTo(2L);
+    void ofMapsRejected() {
+        var rejected = JobClaimResult.Rejected.NOT_FOUND;
+        var vo = JobClaimVO.of(rejected);
+        assertThat(vo.rejected()).isEqualTo(rejected);
+        assertThat(vo.job()).isNull();
     }
 }

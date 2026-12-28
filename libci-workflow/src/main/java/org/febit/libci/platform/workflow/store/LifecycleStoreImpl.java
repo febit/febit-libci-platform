@@ -5,10 +5,9 @@
  */
 package org.febit.libci.platform.workflow.store;
 
-import org.febit.common.etcd.store.EtcdAccessor;
-import org.febit.common.etcd.store.KVRecord;
 import org.febit.common.etcd.store.Put;
 import org.febit.common.etcd.store.SidePut;
+import org.febit.common.etcd.store.codec.KVCodec;
 import org.febit.lang.util.Lists;
 import org.febit.lang.util.Maps;
 import org.springframework.stereotype.Component;
@@ -25,15 +24,21 @@ import org.febit.libci.platform.common.domain.stub.StageStub;
 import org.febit.libci.platform.jmodel.po.JobAttemptPO;
 import org.febit.libci.platform.jmodel.po.JobPlanPO;
 import org.febit.libci.platform.workflow.component.etcd.EtcdFactory;
+import org.febit.libci.platform.workflow.contract.model.LifecycleErrors;
+import org.febit.libci.platform.workflow.contract.model.LifecycleResult;
 import org.febit.libci.platform.workflow.contract.state.JobState;
+import org.febit.libci.platform.workflow.contract.state.JobStateCell;
 import org.febit.libci.platform.workflow.contract.state.PipelineState;
 import org.febit.libci.platform.workflow.contract.state.RelationState;
+import org.febit.libci.platform.workflow.contract.state.RelationStateCell;
 import org.febit.libci.platform.workflow.contract.state.StageState;
+import org.febit.libci.platform.workflow.contract.state.StageStateCell;
+import org.febit.libci.platform.workflow.contract.store.Change;
 import org.febit.libci.platform.workflow.contract.store.Keys;
-import org.febit.libci.platform.workflow.model.LifecycleErrors;
-import org.febit.libci.platform.workflow.model.LifecycleResult;
+import org.febit.libci.platform.workflow.contract.store.LifecycleStore;
 import org.febit.libci.platform.workflow.model.state.JobStateRecord;
 import org.febit.libci.platform.workflow.model.state.PipelineStateRecord;
+import org.febit.libci.platform.workflow.model.state.RelationStateRecord;
 import org.febit.libci.platform.workflow.model.state.StageStateRecord;
 import org.febit.libci.platform.workflow.repository.JobAttemptRepo;
 import org.febit.libci.platform.workflow.repository.JobPlanRepo;
@@ -46,16 +51,13 @@ import java.util.HashMap;
 import java.util.List;
 import java.util.OptionalLong;
 
-import static org.febit.libci.platform.workflow.model.LifecycleResult.failed;
-import static org.febit.libci.platform.workflow.model.LifecycleResult.ok;
+import static org.febit.libci.platform.workflow.contract.model.LifecycleResult.failed;
+import static org.febit.libci.platform.workflow.contract.model.LifecycleResult.ok;
 
 @Component
-public class LifecycleStateStore {
+public class LifecycleStoreImpl implements LifecycleStore<PipelineState, StageState, JobState> {
 
-    private final EtcdAccessor<PipelineStub, PipelineState> pipelineAccessor;
-    private final EtcdAccessor<JobStub, JobState> jobAccessor;
-    private final EtcdAccessor<RelationStub, RelationState> relationAccessor;
-
+    private final EtcdFactory factory;
     private final PipelineRepo pipelineRepo;
     private final JobAttemptRepo attemptRepo;
     private final JobPlanRepo jobPlanRepo;
@@ -63,7 +65,7 @@ public class LifecycleStateStore {
     private final PipelineStore pipelineStore;
     private final StageStore stageStore;
 
-    public LifecycleStateStore(
+    public LifecycleStoreImpl(
             EtcdFactory factory,
             PipelineRepo pipelineRepo,
             JobAttemptRepo attemptRepo,
@@ -72,9 +74,7 @@ public class LifecycleStateStore {
             PipelineStore pipelineStore,
             StageStore stageStore
     ) {
-        this.pipelineAccessor = factory.accessor(StoreCodecs.PIPELINE);
-        this.jobAccessor = factory.accessor(StoreCodecs.JOB);
-        this.relationAccessor = factory.accessor(StoreCodecs.RELATION);
+        this.factory = factory;
         this.pipelineRepo = pipelineRepo;
         this.attemptRepo = attemptRepo;
         this.jobPlanRepo = jobPlanRepo;
@@ -83,66 +83,84 @@ public class LifecycleStateStore {
         this.stageStore = stageStore;
     }
 
+    @Override
     public JobAttrs requireJobAttrs(long jobId) {
         return jobPlanRepo.requireOptionsByJobId(jobId);
     }
 
+    @Override
     @Nullable
     public PipelineStateRecord find(PipelineStub stub) {
         return pipelineStore.find(stub);
     }
 
+    @Override
     @Nullable
     public StageStateRecord find(StageStub stub) {
         return stageStore.find(stub);
     }
 
+    @Override
     @Nullable
     public JobStateRecord find(JobStub stub) {
         return jobStore.find(stub);
     }
 
+    @Override
     @Nullable
     public JobStateRecord find(JobAttemptStub stub) {
         return jobStore.find(stub);
     }
 
-    public List<StageStateRecord> stagesIn(PipelineStub pipe) {
-        return stageStore.listIn(pipe);
+    @Override
+    public List<StageStateCell<StageState>> stagesIn(PipelineStub pipe) {
+        return Lists.collect(stageStore.listIn(pipe), s -> s);
     }
 
-    public List<JobStateRecord> jobsIn(StageStub stage) {
-        return jobStore.listIn(stage);
+    @Override
+    public List<JobStateCell<JobState>> jobsIn(StageStub stage) {
+        return Lists.collect(jobStore.listIn(stage), s -> s);
     }
 
-    public List<JobStateRecord> jobsIn(PipelineStub pipe) {
-        return jobStore.listIn(pipe);
+    @Override
+    public List<JobStateCell<JobState>> jobsIn(PipelineStub pipe) {
+        return Lists.collect(jobStore.listIn(pipe), s -> s);
     }
 
-    public List<KVRecord<RelationStub, RelationState>> relationsIn(JobStub job) {
-        return relationAccessor.listWithPrefix(Keys.Schemas.RELATIONS_IN_JOB.format(job));
+    @Override
+    public List<RelationStateCell<RelationState>> relationsIn(JobStub job) {
+        return Lists.collect(
+                factory.<RelationStub, RelationState>accessor(StoreCodecs.RELATION)
+                        .listWithPrefix(Keys.Schemas.RELATIONS_IN_JOB.format(job)),
+                kv -> new RelationStateRecord(kv.key(), kv.value(), kv.revision())
+        );
     }
 
+    @Override
     public void initRetry(List<JobState> states) {
         attemptRepo.createForRetry(states);
     }
 
-    public OptionalLong commit(SidePut<?, ?>... changes) {
+    @Override
+    public OptionalLong commit(Change<?, ?>... changes) {
         return commit(List.of(changes));
     }
 
-    public OptionalLong commit(List<SidePut<?, ?>> changes) {
+    @Override
+    public OptionalLong commit(List<Change<?, ?>> changes) {
         if (changes.isEmpty()) {
             return OptionalLong.empty();
         }
-        var rev = pipelineAccessor.putBatch(List.of(), changes.toArray(SidePut[]::new));
+        var sides = Lists.collect(changes, this::toSidePut);
+        var rev = factory.<PipelineStub, PipelineState>accessor(StoreCodecs.PIPELINE)
+                .putBatch(List.of(), sides.toArray(SidePut[]::new));
         if (rev.isPresent()) {
             changes.forEach(this::onCommitted);
         }
         return rev;
     }
 
-    private void onCommitted(SidePut<?, ?> change) {
+    private void onCommitted(Change<?, ?> change) {
         if (!(change.key() instanceof JobStub stub)
                 || !(change.value() instanceof JobState state)) {
             return;
@@ -155,29 +173,39 @@ public class LifecycleStateStore {
         }
     }
 
-    public SidePut<PipelineStub, PipelineState> buildChange(
-            PipelineStub stub, PipelineState state, long revision) {
-        return SidePut.ofCas(StoreCodecs.PIPELINE, stub, state, revision);
+    @Override
+    public List<Change<?, ?>> relationChanges(JobStub job, JobState state) {
+        List<Change<?, ?>> changes = new ArrayList<>(state.dependents().size());
+        for (var rel : state.dependents()) {
+            changes.add(buildRelationChange(job, state, rel));
+        }
+        return changes;
     }
 
-    public SidePut<StageStub, StageState> buildChange(
-            StageStub stub, StageState state, long revision) {
-        return SidePut.ofCas(StoreCodecs.STAGE, stub, state, revision);
+    private <K, V> SidePut<K, V> toSidePut(Change<K, V> change) {
+        return switch (change) {
+            case Change.Cas<K, V> cas -> SidePut.ofCas(codecOf(cas.key()), cas.key(), cas.value(), cas.expectedVersion());
+            case Change.Put<K, V> put -> SidePut.of(codecOf(put.key()), put.key(), put.value());
+            case Change.IfAbsent<K, V> ia -> SidePut.ofIfAbsent(codecOf(ia.key()), ia.key(), ia.value());
+        };
     }
 
-    public SidePut<JobStub, JobState> buildChange(JobStub stub, JobState state, long revision) {
-        return SidePut.ofCas(StoreCodecs.JOB, stub, state, revision);
+    @SuppressWarnings("unchecked")
+    private <K, V> KVCodec<K, V> codecOf(K key) {
+        return switch (key) {
+            case PipelineStub ignored -> (KVCodec<K, V>) StoreCodecs.PIPELINE;
+            case StageStub ignored -> (KVCodec<K, V>) StoreCodecs.STAGE;
+            case JobStub ignored -> (KVCodec<K, V>) StoreCodecs.JOB;
+            case RelationStub ignored -> (KVCodec<K, V>) StoreCodecs.RELATION;
+            default -> throw new IllegalArgumentException("Unsupported change key: " + key);
+        };
     }
 
-    public List<SidePut<?, ?>> buildRelationsChange(JobStub job, JobState state, List<JobRelation> relations) {
-        return Lists.collect(relations, rel -> buildRelationChange(job, state, rel));
-    }
-
-    private SidePut<RelationStub, RelationState> buildRelationChange(JobStub job, JobState state, JobRelation rel) {
+    private Change<RelationStub, RelationState> buildRelationChange(JobStub job, JobState state, JobRelation rel) {
         var relationState = state.isTerminal()
                 ? RelationState.determined(state)
                 : RelationState.undetermined();
-        return SidePut.of(StoreCodecs.RELATION, RelationStub.of(job, rel), relationState);
+        return Change.put(RelationStub.of(job, rel), relationState);
     }
 
     public LifecycleResult<Void> init(PipelineStub stub) {
@@ -200,7 +228,8 @@ public class LifecycleStateStore {
                 .initiatedAt(po.getCreatedAt())
                 .build();
 
-        var rev = pipelineAccessor.putIfAbsent(stub, state, stages.toArray(SidePut[]::new));
+        var rev = factory.<PipelineStub, PipelineState>accessor(StoreCodecs.PIPELINE)
+                .putIfAbsent(stub, state, stages.toArray(SidePut[]::new));
         if (rev.isEmpty()) {
             return failed(LifecycleErrors.LIFECYCLE_PIPELINE_ALREADY_INITIALIZED,
                     "Pipeline state already initialized: {0}", stub);
@@ -233,7 +262,7 @@ public class LifecycleStateStore {
         for (var tran : transitions) {
             for (var rel : tran.value().dependencies()) {
                 var depState = states.get(rel.dependsOn());
-                sides.add(buildRelationChange(tran.key(), depState, rel));
+                sides.add(toSidePut(buildRelationChange(tran.key(), depState, rel)));
             }
         }
         return new JobPuts(transitions, sides);
@@ -243,10 +272,10 @@ public class LifecycleStateStore {
         if (jobs.transitions.isEmpty()) {
             return ok();
         }
-        var rev = jobAccessor.putBatch(jobs.transitions, jobs.sides.toArray(SidePut[]::new));
+        var rev = factory.<JobStub, JobState>accessor(StoreCodecs.JOB)
+                .putBatch(jobs.transitions, jobs.sides.toArray(SidePut[]::new));
         if (rev.isEmpty()) {
-            return failed(LifecycleErrors.LIFECYCLE_JOB_CAS_FAILED,
-                    "Concurrent modification detected: {0}", pipe);
+            return LifecycleErrors.LIFECYCLE_JOB_CAS_FAILED.casFailed(pipe);
         }
         return ok();
     }

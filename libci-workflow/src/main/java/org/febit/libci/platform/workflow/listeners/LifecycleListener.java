@@ -17,10 +17,12 @@ import org.febit.libci.platform.workflow.contract.cdc.event.JobStateRemovedEvent
 import org.febit.libci.platform.workflow.contract.cdc.event.PipelineStateChangedEvent;
 import org.febit.libci.platform.workflow.contract.cdc.event.RunnerHeartbeatLostEvent;
 import org.febit.libci.platform.workflow.contract.cdc.event.StageStateChangedEvent;
-import org.febit.libci.platform.workflow.lifecycle.LifecycleSupport;
-import org.febit.libci.platform.workflow.lifecycle.PipelineLifecycle;
-import org.febit.libci.platform.workflow.lifecycle.StageLifecycle;
+import org.febit.libci.platform.workflow.contract.state.JobState;
+import org.febit.libci.platform.workflow.contract.state.PipelineState;
+import org.febit.libci.platform.workflow.contract.state.StageState;
+import org.febit.libci.platform.workflow.lifecycle.Lifecycle;
 import org.febit.libci.platform.workflow.support.CdcMessages;
+import org.febit.libci.platform.workflow.support.LifecycleSupport;
 
 import lombok.extern.slf4j.Slf4j;
 import org.jspecify.annotations.Nullable;
@@ -32,8 +34,7 @@ import java.util.function.Consumer;
 @lombok.RequiredArgsConstructor
 public class LifecycleListener {
 
-    private final PipelineLifecycle pipelineLifecycle;
-    private final StageLifecycle stageLifecycle;
+    private final Lifecycle<PipelineState, StageState, JobState> lifecycle;
 
     private final LifecycleSupport support;
 
@@ -80,7 +81,7 @@ public class LifecycleListener {
         var stub = PipelineStub.of(event.stage());
         log.debug("[Workflow] Pipeline advance requested pipeline={} stage={} stageStatus={}",
                 stub, event.stage(), event.state().status());
-        support.debounce(stub, pipelineLifecycle::advance);
+        support.debounce(stub, key -> lifecycle.pipeline().advance(key));
     }
 
     @VisibleForTesting
@@ -97,6 +98,6 @@ public class LifecycleListener {
         var stub = event.job().stage();
         log.debug("[Workflow] Stage advance requested stage={} job={} jobStatus={}",
                 stub, event.job(), event.state().status());
-        support.debounce(stub, stageLifecycle::advance);
+        support.debounce(stub, key -> lifecycle.pipeline().advanceStage(key));
     }
 }

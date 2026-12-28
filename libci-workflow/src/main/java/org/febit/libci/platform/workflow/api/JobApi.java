@@ -24,14 +24,16 @@ import org.febit.libci.platform.workflow.contract.model.ClaimedJob;
 import org.febit.libci.platform.workflow.contract.model.JobClaimVO;
 import org.febit.libci.platform.workflow.contract.model.JobReport;
 import org.febit.libci.platform.workflow.contract.model.JobStateVO;
+import org.febit.libci.platform.workflow.contract.model.LifecycleErrors;
 import org.febit.libci.platform.workflow.contract.model.ScheduledJobPage;
-import org.febit.libci.platform.workflow.lifecycle.JobLifecycle;
-import org.febit.libci.platform.workflow.lifecycle.LifecycleMetrics;
-import org.febit.libci.platform.workflow.lifecycle.PipelineLifecycle;
-import org.febit.libci.platform.workflow.model.LifecycleErrors;
+import org.febit.libci.platform.workflow.contract.state.JobState;
+import org.febit.libci.platform.workflow.contract.state.PipelineState;
+import org.febit.libci.platform.workflow.contract.state.StageState;
+import org.febit.libci.platform.workflow.lifecycle.Lifecycle;
 import org.febit.libci.platform.workflow.service.JobAttemptCache;
 import org.febit.libci.platform.workflow.store.JobStore;
 import org.febit.libci.platform.workflow.store.ScheduledJobScanner;
+import org.febit.libci.platform.workflow.support.LifecycleMetrics;
 
 import io.swagger.v3.oas.annotations.Operation;
 import io.swagger.v3.oas.annotations.responses.ApiResponse;
@@ -49,8 +51,7 @@ import java.util.List;
 @lombok.RequiredArgsConstructor
 public class JobApi implements IBasicApi {
 
-    private final JobLifecycle jobLifecycle;
-    private final PipelineLifecycle pipelineLifecycle;
+    private final Lifecycle<PipelineState, StageState, JobState> lifecycle;
 
     private final JobStore jobStore;
     private final ScheduledJobScanner scheduledJobScanner;
@@ -70,7 +71,7 @@ public class JobApi implements IBasicApi {
         if (state == null) {
             throw LifecycleErrors.LIFECYCLE_JOB_NOT_FOUND.exception("Job state not found: {0}", stub);
         }
-        return ok(JobStateVO.of(state.key(), state.value(), state.revision()));
+        return ok(JobStateVO.of(state.key(), state.value(), state.version()));
     }
 
     @Permissions.Internal
@@ -99,8 +100,8 @@ public class JobApi implements IBasicApi {
         var stub = attemptCache.stub(jobId, attempt);
         var runner = RunnerStub.of(runnerId);
         log.debug("[Workflow] Job claim received jobId={} attempt={} runnerId={}", jobId, attempt, runnerId);
-        var claimed = jobLifecycle.claim(stub, runner);
-        if (claimed instanceof ClaimedJob) {
+        var claimed = lifecycle.job().claim(stub, runner);
+        if (claimed instanceof ClaimedJob<?>) {
             log.info("[Workflow] Job claimed jobId={} attempt={} runnerId={}", jobId, attempt, runnerId);
         } else {
             log.debug("[Workflow] Job claim rejected: jobId={} attempt={} runnerId={} reason={}",
@@ -116,7 +117,7 @@ public class JobApi implements IBasicApi {
             @RequestBody JobReport report
     ) {
         log.debug("[Workflow] Job report received attempt={} status={}", report.stub(), report.status());
-        var completed = jobLifecycle.complete(report);
+        var completed = lifecycle.job().complete(report);
         if (!completed.isOk()) {
             log.warn("[Workflow] Failed to apply job report: attempt={} status={} message={}",
                     report.stub(), report.status(), completed.message());
@@ -135,7 +136,7 @@ public class JobApi implements IBasicApi {
         var stub = attemptCache.stub(jobId, attempt);
         log.debug("[Workflow] Job cancel received jobId={} attempt={} reason={}", jobId, attempt, reason);
         try {
-            var result = jobLifecycle.cancel(stub, reason);
+            var result = lifecycle.job().cancel(stub, reason);
             if (!result.isOk()) {
                 return result.toResponse();
             }
@@ -158,7 +159,7 @@ public class JobApi implements IBasicApi {
     ) {
         var job = attemptCache.stub(jobId, attempt).job();
         log.debug("[Workflow] Retry received pipeline={} job={}", job.pipeline(), job);
-        var result = pipelineLifecycle.retry(job.pipeline(), List.of(job));
+        var result = lifecycle.pipeline().retry(job.pipeline(), List.of(job));
         if (!result.isOk()) {
             log.warn(
                     "[Workflow] Retry failed: pipeline={} job={} code={}",
@@ -195,7 +196,7 @@ public class JobApi implements IBasicApi {
             @PathVariable Integer attempt
     ) {
         var stub = attemptCache.stub(jobId, attempt);
-        var result = jobLifecycle.confirmManual(stub);
+        var result = lifecycle.job().confirmManual(stub);
         if (!result.isOk()) {
             log.warn(
                     "[Workflow] Manual job confirm failed jobId={} attempt={} result={}",
@@ -214,7 +215,7 @@ public class JobApi implements IBasicApi {
             @PathVariable Integer attempt
     ) {
         var stub = attemptCache.stub(jobId, attempt);
-        var result = jobLifecycle.cancel(stub, "canceled by manual api");
+        var result = lifecycle.job().cancel(stub, "canceled by manual api");
         if (!result.isOk()) {
             log.warn(
                     "[Workflow] Manual job cancel failed jobId={} attempt={} result={}",

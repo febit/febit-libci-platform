@@ -14,13 +14,16 @@ import org.febit.libci.platform.common.domain.operation.ObjectRef;
 import org.febit.libci.platform.common.domain.stub.PipelineStub;
 import org.febit.libci.platform.jmodel.po.PipelinePO;
 import org.febit.libci.platform.jmodel.po.PipelinePlanPO;
+import org.febit.libci.platform.workflow.contract.model.LifecycleErrors;
 import org.febit.libci.platform.workflow.contract.model.PipelineTriggerParams;
-import org.febit.libci.platform.workflow.lifecycle.LifecycleMetrics;
-import org.febit.libci.platform.workflow.lifecycle.PipelineLifecycle;
-import org.febit.libci.platform.workflow.model.LifecycleErrors;
+import org.febit.libci.platform.workflow.contract.state.JobState;
+import org.febit.libci.platform.workflow.contract.state.PipelineState;
+import org.febit.libci.platform.workflow.contract.state.StageState;
+import org.febit.libci.platform.workflow.lifecycle.Lifecycle;
 import org.febit.libci.platform.workflow.model.WorkflowErrors;
 import org.febit.libci.platform.workflow.repository.PipelinePlanRepo;
 import org.febit.libci.platform.workflow.repository.PipelineRepo;
+import org.febit.libci.platform.workflow.support.LifecycleMetrics;
 
 import lombok.extern.slf4j.Slf4j;
 
@@ -40,7 +43,7 @@ public class PipelineTrigger {
     private final PipelineRepo repo;
     private final PipelinePlanRepo planRepo;
 
-    private final PipelineLifecycle lifecycle;
+    private final Lifecycle<PipelineState, StageState, JobState> lifecycle;
     private final LifecycleMetrics metrics;
 
     private final PipelineVarsService varsService;
@@ -122,7 +125,7 @@ public class PipelineTrigger {
                 po.getIid(), projectId, plan.getSource()
         );
 
-        var initResult = lifecycle.init(stub).toResponse();
+        var initResult = lifecycle.pipeline().init(stub).toResponse();
         if (initResult.isFailed()) {
             log.warn(
                     "[Workflow] Pipeline trigger failed pipelineIid={} projectId={} code={}",
@@ -131,7 +134,7 @@ public class PipelineTrigger {
             metrics.pipelines().initFailed();
             return initResult.cleanData();
         }
-        var startResult = lifecycle.start(stub).toResponse();
+        var startResult = lifecycle.pipeline().start(stub).toResponse();
         if (startResult.isFailed()) {
             log.warn(
                     "[Workflow] Pipeline trigger failed pipelineIid={} projectId={} code={}",

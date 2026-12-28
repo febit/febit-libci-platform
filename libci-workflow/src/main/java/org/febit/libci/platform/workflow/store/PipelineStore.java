@@ -48,6 +48,6 @@ public class PipelineStore {
     public PipelineStateRecord find(PipelineStub stub) {
         var result = RuntimeStateReads.find(
                 accessor, stub, "pipeline runtime state");
-        return result == null ? null : PipelineStateRecord.of(result);
+        return result == null ? null : new PipelineStateRecord(result.key(), result.value(), result.revision());
     }
 }

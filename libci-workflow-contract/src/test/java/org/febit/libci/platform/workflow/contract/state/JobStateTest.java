@@ -49,25 +49,13 @@ class JobStateTest {
     }
 
     @Test
-    void createRetryBumpsAttemptAndResetsStatus() {
-        var refer = base().toBuilder().attempt(3).status(JobAttemptStatus.FAILED).retryMax(2).build();
-        var retry = JobState.createRetry(refer);
-        assertThat(retry.attempt()).isEqualTo(4);
-        assertThat(retry.status()).isEqualTo(JobAttemptStatus.CREATED);
-        assertThat(retry.manualConfirmedAt()).isNotNull();
-        assertThat(retry.jobId()).isEqualTo(1L);
-        assertThat(retry.retryMax()).isEqualTo(2);
-        assertThat(retry.when()).isEqualTo(RunWhen.ON_SUCCESS);
-    }
-
-    @Test
     void retryAndFailureAllowedFollowResult() {
         var failing = base().toBuilder()
-                .result(new JobState.Result(true, true, 1, "r", "cs", 10L)).build();
+                .result(new Result(true, true, 1, "r", "cs", 10L)).build();
         assertThat(failing.shouldRetry()).isTrue();
         assertThat(failing.failureAllowed()).isTrue();
 
-        var solid = base().toBuilder().result(JobState.Result.ofReason("x")).build();
+        var solid = base().toBuilder().result(Result.ofReason("x")).build();
         assertThat(solid.shouldRetry()).isFalse();
         assertThat(solid.failureAllowed()).isFalse();
     }

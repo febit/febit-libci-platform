@@ -24,6 +24,7 @@ import org.febit.libci.platform.console.realtime.model.state.StageStateEvent;
 import org.febit.libci.platform.workflow.contract.CdcConst;
 import org.febit.libci.platform.workflow.contract.state.JobState;
 import org.febit.libci.platform.workflow.contract.state.PipelineState;
+import org.febit.libci.platform.workflow.contract.state.Result;
 import org.febit.libci.platform.workflow.contract.state.StageState;
 import org.febit.libci.platform.workflow.contract.store.Keys;
 
@@ -124,7 +125,7 @@ class RealtimeCdcConvertTest {
                 .initiatedAt(STARTED_AT)
                 .startedAt(STARTED_AT)
                 .completedAt(COMPLETED_AT)
-                .result(JobState.Result.builder()
+                .result(Result.builder()
                         .exitCode(1)
                         .failureReason("boom")
                         .build())

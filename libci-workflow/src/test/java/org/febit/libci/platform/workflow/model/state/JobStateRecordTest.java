@@ -5,7 +5,6 @@
  */
 package org.febit.libci.platform.workflow.model.state;
 
-import org.febit.common.etcd.store.KVRecord;
 import org.junit.jupiter.api.Test;
 import org.tabletest.junit.TableTest;
 
@@ -16,11 +15,9 @@ import org.febit.libci.platform.workflow.contract.state.JobState;
 
 import java.time.Instant;
 import java.util.List;
-import java.util.Optional;
 
 import static org.assertj.core.api.Assertions.assertThat;
 import static org.junit.jupiter.api.Assertions.assertEquals;
-import static org.junit.jupiter.api.Assertions.assertNull;
 
 class JobStateRecordTest {
 
@@ -67,31 +64,18 @@ class JobStateRecordTest {
     }
 
     @Test
-    void of_keyValueRevision() {
+    void of_keyValueVersion() {
         var r = JobStateRecord.of(stub(), state(JobAttemptStatus.RUNNING), 7L);
         assertEquals(stub(), r.key());
         assertEquals(JobAttemptStatus.RUNNING, r.value().status());
-        assertEquals(7L, r.revision());
+        assertEquals(7L, r.version());
     }
 
     @Test
-    void of_fromKvRecord() {
+    void withValueAndWithVersion_preserveOtherFields() {
         var src = new JobStateRecord(stub(), state(JobAttemptStatus.SUCCESS), 5L);
-        assertEquals(src, JobStateRecord.of(
-                KVRecord.ofGeneric(src.key(), src.value(), src.revision())
-        ));
-    }
-
-    @Test
-    void of_fromOptional_present() {
-        var src = new JobStateRecord(stub(), state(JobAttemptStatus.SUCCESS), 5L);
-        assertEquals(src, JobStateRecord.of(Optional.of(
-                KVRecord.ofGeneric(src.key(), src.value(), src.revision())
-        )));
-    }
-
-    @Test
-    void of_fromOptional_emptyYieldsNull() {
-        assertNull(JobStateRecord.of(Optional.empty()));
+        var next = state(JobAttemptStatus.RUNNING);
+        assertEquals(new JobStateRecord(stub(), next, 5L), src.withValue(next));
+        assertEquals(new JobStateRecord(stub(), src.value(), 11L), src.withVersion(11L));
     }
 }

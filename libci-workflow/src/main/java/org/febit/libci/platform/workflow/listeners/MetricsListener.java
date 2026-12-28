@@ -19,8 +19,8 @@ import org.febit.libci.platform.workflow.contract.cdc.event.RunnerHeartbeatLostE
 import org.febit.libci.platform.workflow.contract.cdc.event.StageStateChangedEvent;
 import org.febit.libci.platform.workflow.contract.state.JobState;
 import org.febit.libci.platform.workflow.contract.state.PipelineState;
-import org.febit.libci.platform.workflow.lifecycle.LifecycleMetrics;
 import org.febit.libci.platform.workflow.support.CdcMessages;
+import org.febit.libci.platform.workflow.support.LifecycleMetrics;
 
 import org.jspecify.annotations.Nullable;
 

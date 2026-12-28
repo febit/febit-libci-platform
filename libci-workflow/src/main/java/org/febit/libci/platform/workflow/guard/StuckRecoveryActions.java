@@ -12,12 +12,13 @@ import org.febit.libci.platform.common.domain.stub.JobStub;
 import org.febit.libci.platform.common.domain.stub.PipelineStub;
 import org.febit.libci.platform.common.domain.stub.RunnerStub;
 import org.febit.libci.platform.workflow.contract.model.JobReport;
+import org.febit.libci.platform.workflow.contract.model.LifecycleErrors;
+import org.febit.libci.platform.workflow.contract.model.LifecycleResult;
+import org.febit.libci.platform.workflow.contract.state.JobState;
 import org.febit.libci.platform.workflow.contract.state.PipelineState;
-import org.febit.libci.platform.workflow.lifecycle.JobLifecycle;
+import org.febit.libci.platform.workflow.contract.state.StageState;
 import org.febit.libci.platform.workflow.lifecycle.JobsEvaluation;
-import org.febit.libci.platform.workflow.lifecycle.PipelineLifecycle;
-import org.febit.libci.platform.workflow.model.LifecycleErrors;
-import org.febit.libci.platform.workflow.model.LifecycleResult;
+import org.febit.libci.platform.workflow.lifecycle.Lifecycle;
 import org.febit.libci.platform.workflow.model.state.JobStateRecord;
 import org.febit.libci.platform.workflow.model.state.PipelineStateRecord;
 import org.febit.libci.platform.workflow.repository.JobAttemptRepo;
@@ -37,8 +38,7 @@ import java.util.List;
 public class StuckRecoveryActions {
 
     private final OrphanTerminationService orphanTermination;
-    private final PipelineLifecycle pipelineLifecycle;
-    private final JobLifecycle jobLifecycle;
+    private final Lifecycle<PipelineState, StageState, JobState> lifecycle;
     private final JobStore jobStore;
     private final RunnerStore runnerStore;
     private final JobAttemptRepo jobAttemptRepo;
@@ -62,7 +62,7 @@ public class StuckRecoveryActions {
                 .failureReason(reason)
                 .completedAt(Instant.now())
                 .build();
-        var completed = jobLifecycle.complete(report);
+        var completed = lifecycle.job().complete(report);
         if (completed.isOk()) {
             log.warn("[Guard] Stuck job marked FAILED job={} reason={}", state.attempt(), reason);
             return true;
@@ -101,7 +101,7 @@ public class StuckRecoveryActions {
                 .failureReason("canceling_stuck")
                 .completedAt(Instant.now())
                 .build();
-        var completed = jobLifecycle.complete(report);
+        var completed = lifecycle.job().complete(report);
         if (completed.isOk()) {
             log.warn("[Guard] Stuck canceling job marked CANCELED job={}", state.attempt());
             return true;
@@ -116,7 +116,7 @@ public class StuckRecoveryActions {
         if (state.status() != JobAttemptStatus.DELAYED) {
             return false;
         }
-        var result = jobLifecycle.promoteDelayed(state.attempt());
+        var result = lifecycle.job().promoteDelayed(state.attempt());
         if (result.isOk()) {
             log.warn("[Guard] Delayed job promoted to SCHEDULED job={}", state.attempt());
             return true;
@@ -136,16 +136,16 @@ public class StuckRecoveryActions {
     }
 
     public LifecycleResult<PipelineState> tryAdvance(PipelineStub stub, PipelineStateRecord state) {
-        var evaluation = JobsEvaluation.evaluate(jobStore.listIn(state.currentStage()));
+        var evaluation = JobsEvaluation.of(jobStore.listIn(state.currentStage()));
         if (!evaluation.allTerminal() && !evaluation.allCreated()) {
             return LifecycleResult.ok(state.value());
         }
-        return pipelineLifecycle.advance(stub);
+        return lifecycle.pipeline().advance(stub);
     }
 
     private boolean markFailed(PipelineStateRecord state, String logTemplate) {
         var stub = state.key();
-        var result = pipelineLifecycle.failStuck(state);
+        var result = lifecycle.pipeline().failStuck(state.key());
         if (result.isOk()) {
             log.warn(logTemplate, stub);
             return true;

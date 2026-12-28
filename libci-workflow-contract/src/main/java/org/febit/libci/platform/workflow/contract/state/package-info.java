@@ -3,4 +3,7 @@
  *
  * SPDX-License-Identifier: Apache-2.0
  */
+@NullMarked
 package org.febit.libci.platform.workflow.contract.state;
+
+import org.jspecify.annotations.NullMarked;

@@ -4,48 +4,52 @@
  * SPDX-License-Identifier: Apache-2.0
  */
 package org.febit.libci.platform.workflow.lifecycle;
-
-import org.febit.common.etcd.store.SidePut;
 import org.febit.lang.util.Lists;
-import org.springframework.stereotype.Service;
 
 import org.febit.libci.platform.common.domain.stage.StageStatus;
 import org.febit.libci.platform.common.domain.stub.PipelineStub;
 import org.febit.libci.platform.common.domain.stub.StageStub;
 import org.febit.libci.platform.common.domain.workflow.StageFate;
-import org.febit.libci.platform.workflow.contract.state.StageState;
-import org.febit.libci.platform.workflow.model.LifecycleErrors;
-import org.febit.libci.platform.workflow.model.LifecycleResult;
-import org.febit.libci.platform.workflow.model.state.JobStateRecord;
-import org.febit.libci.platform.workflow.model.state.StageStateRecord;
-import org.febit.libci.platform.workflow.store.LifecycleStateStore;
+import org.febit.libci.platform.workflow.contract.model.LifecycleErrors;
+import org.febit.libci.platform.workflow.contract.model.LifecycleResult;
+import org.febit.libci.platform.workflow.contract.state.JobStateCell;
+import org.febit.libci.platform.workflow.contract.state.JobStateSpec;
+import org.febit.libci.platform.workflow.contract.state.PipelineStateSpec;
+import org.febit.libci.platform.workflow.contract.state.StageStateCell;
+import org.febit.libci.platform.workflow.contract.state.StageStateSpec;
+import org.febit.libci.platform.workflow.contract.store.Change;
+import org.febit.libci.platform.workflow.contract.store.LifecycleStore;
 
+import lombok.AccessLevel;
+import lombok.RequiredArgsConstructor;
 import lombok.extern.slf4j.Slf4j;
 import org.jspecify.annotations.Nullable;
 
 import java.util.ArrayList;
 import java.util.List;
 
-import static org.febit.libci.platform.workflow.model.LifecycleResult.failed;
-import static org.febit.libci.platform.workflow.model.LifecycleResult.ok;
+import static org.febit.libci.platform.workflow.contract.model.LifecycleResult.failed;
+import static org.febit.libci.platform.workflow.contract.model.LifecycleResult.ok;
 
 @Slf4j
-@Service
-@lombok.RequiredArgsConstructor
-public class StageLifecycle {
+@RequiredArgsConstructor(access = AccessLevel.PACKAGE)
+class StageLifecycle<
+        P extends PipelineStateSpec,
+        S extends StageStateSpec,
+        J extends JobStateSpec> {
 
-    private final LifecycleStateStore store;
-    private final JobLifecycle jobLifecycle;
+    private final LifecycleStore<P, S, J> store;
+    private final JobLifecycleImpl<P, S, J> jobLifecycle;
 
-    private final StateEnricher enricher;
+    private final StateTransitions<P, S, J> transitions;
 
-    private final LifecycleSupport support;
+    private final RetryExecutor retryExecutor;
 
-    public LifecycleResult<StageState> advance(StageStub stub) {
-        return support.withRetry(stub, this::advanceOnce);
+    LifecycleResult<S> advance(StageStub stub) {
+        return retryExecutor.withRetry(stub, this::advanceOnce);
     }
 
-    public LifecycleResult<StageCancel> prepareCancel(StageStub stub) {
+    LifecycleResult<StageCancel<S>> prepareCancel(StageStub stub) {
         var prev = store.find(stub);
         if (prev == null) {
             log.info("[Workflow] Cancel stage prepare skipped: stage cleaned stage={}", stub);
@@ -56,11 +60,11 @@ public class StageLifecycle {
             return failed(LifecycleErrors.LIFECYCLE_STAGE_STATE_CONFLICT,
                     "Stage state conflict: current status is {0}", prev.status());
         }
-        var next = enricher.advance(prev.value(), StageStatus.CANCELING, StageFate.CANCEL);
-        return ok(new StageCancel(prev, next, store.buildChange(stub, next, prev.revision())));
+        var next = transitions.advance(prev.value(), StageStatus.CANCELING, StageFate.CANCEL);
+        return ok(new StageCancel(prev, next, Change.cas(stub, next, prev.version())));
     }
 
-    LifecycleResult<StageState> advanceOnce(StageStub stub) {
+    LifecycleResult<S> advanceOnce(StageStub stub) {
         var state = store.find(stub);
         if (state == null) {
             log.debug("[Workflow] Stage advance skipped: state missing stage={}", stub);
@@ -74,11 +78,11 @@ public class StageLifecycle {
         };
     }
 
-    private LifecycleResult<StageState> advanceRunning(StageStateRecord stage) {
+    private LifecycleResult<S> advanceRunning(StageStateCell<S> stage) {
         var stub = stage.key();
         var jobs = store.jobsIn(stub);
-        var evaluation = JobsEvaluation.evaluate(jobs);
-        if (evaluation.allFinalTerminal()) {
+        var evaluation = JobsEvaluation.of(jobs);
+        if (evaluation.allSettled()) {
             return complete(stage, evaluation.toFate(), evaluation.allSkipped() ? StageStatus.SKIPPED : null);
         }
         var marked = escalateFate(stage, evaluation.toFate());
@@ -89,28 +93,27 @@ public class StageLifecycle {
         return ok(stage.value());
     }
 
-    private LifecycleResult<Void> escalateFate(StageStateRecord stage, StageFate to) {
+    private LifecycleResult<Void> escalateFate(StageStateCell<S> stage, StageFate to) {
         var current = stage.value().fate();
         var merged = current.merge(to);
         if (merged == current) {
             return ok();
         }
-        var next = enricher.advance(stage.value(), StageStatus.RUNNING, merged);
-        var rev = store.commit(store.buildChange(stage.key(), next, stage.revision()));
+        var next = transitions.advance(stage.value(), StageStatus.RUNNING, merged);
+        var rev = store.commit(Change.cas(stage.key(), next, stage.version()));
         if (rev.isEmpty()) {
-            log.debug("[Workflow] Stage fate escalation CAS conflict stage={} from={} to={} expectedRev={}",
-                    stage.key(), stage.value().fate(), to, stage.revision());
-            return failed(LifecycleErrors.LIFECYCLE_STAGE_CAS_FAILED,
-                    "Concurrent modification detected: {0}", stage.key());
+            log.debug("[Workflow] Stage fate escalation CAS conflict stage={} from={} to={} expectedVersion={}",
+                    stage.key(), stage.value().fate(), to, stage.version());
+            return LifecycleErrors.LIFECYCLE_STAGE_CAS_FAILED.casFailed(stage.key());
         }
         log.info("[Workflow] Stage fate escalated stage={} from={} to={}", stage.key(), stage.value().fate(), to);
         return ok();
     }
 
-    private LifecycleResult<StageState> advanceCanceling(StageStateRecord state) {
+    private LifecycleResult<S> advanceCanceling(StageStateCell<S> state) {
         var jobs = store.jobsIn(state.key());
-        var evaluation = JobsEvaluation.evaluate(jobs);
-        if (evaluation.allFinalTerminal()) {
+        var evaluation = JobsEvaluation.of(jobs);
+        if (evaluation.allSettled()) {
             // Fate stays CANCEL, but the reported status is SKIPPED.
             return complete(state, StageFate.CANCEL, evaluation.allSkipped() ? StageStatus.SKIPPED : null);
         }
@@ -122,7 +125,7 @@ public class StageLifecycle {
         return ok(state.value());
     }
 
-    private LifecycleResult<StageState> advanceWaiting(StageStateRecord state) {
+    private LifecycleResult<S> advanceWaiting(StageStateCell<S> state) {
         if (state.key().stageIid() == 1) {
             return start(state.key(), state, StageFate.FINE);
         }
@@ -149,12 +152,12 @@ public class StageLifecycle {
         return start(state.key(), state, inherited);
     }
 
-    private LifecycleResult<StageState> complete(StageStateRecord stage, StageFate fate) {
+    private LifecycleResult<S> complete(StageStateCell<S> stage, StageFate fate) {
         return complete(stage, fate, null);
     }
 
-    private LifecycleResult<StageState> complete(
-            StageStateRecord stage, StageFate fate, @Nullable StageStatus forcedStatus
+    private LifecycleResult<S> complete(
+            StageStateCell<S> stage, StageFate fate, @Nullable StageStatus forcedStatus
     ) {
         var stub = stage.key();
         if (stage.isTerminal()) {
@@ -162,19 +165,18 @@ public class StageLifecycle {
         }
         var mergedFate = stage.value().fate().merge(fate);
         var target = forcedStatus != null ? forcedStatus : mergedFate.toCompleteStatus();
-        var next = enricher.advance(stage.value(), target, mergedFate);
-        var rev = store.commit(store.buildChange(stub, next, stage.revision()));
+        var next = transitions.advance(stage.value(), target, mergedFate);
+        var rev = store.commit(Change.cas(stub, next, stage.version()));
         if (rev.isEmpty()) {
-            log.debug("[Workflow] Stage complete CAS conflict stage={} expectedRev={} status={}",
-                    stub, stage.revision(), next.status());
-            return failed(LifecycleErrors.LIFECYCLE_STAGE_CAS_FAILED,
-                    "Concurrent modification detected: {0}", stub);
+            log.debug("[Workflow] Stage complete CAS conflict stage={} expectedVersion={} status={}",
+                    stub, stage.version(), next.status());
+            return LifecycleErrors.LIFECYCLE_STAGE_CAS_FAILED.casFailed(stub);
         }
         log.info("[Workflow] Stage completed stage={} status={}", stub, next.status());
         return ok(next);
     }
 
-    private void dispatch(StageStub stub, List<JobStateRecord> jobs) {
+    private void dispatch(StageStub stub, List<? extends JobStateCell<J>> jobs) {
         var stage = store.find(stub);
         if (stage == null) {
             log.warn("[Workflow] Job dispatch skipped: state missing stage={}", stub);
@@ -192,7 +194,7 @@ public class StageLifecycle {
         jobLifecycle.dispatchInStage(stub, stage.value().fate(), jobs);
     }
 
-    private LifecycleResult<StageState> start(StageStub stub, StageStateRecord prev, StageFate fate) {
+    private LifecycleResult<S> start(StageStub stub, StageStateCell<S> prev, StageFate fate) {
         if (prev.status() != StageStatus.WAITING) {
             log.debug("[Workflow] Stage activation skipped: status not WAITING stage={} status={}",
                     stub, prev.status());
@@ -201,13 +203,12 @@ public class StageLifecycle {
         }
         var current = prev.value().fate();
         var merged = current.merge(fate);
-        var next = enricher.advance(prev.value(), StageStatus.RUNNING, merged);
-        var rev = store.commit(store.buildChange(stub, next, prev.revision()));
+        var next = transitions.advance(prev.value(), StageStatus.RUNNING, merged);
+        var rev = store.commit(Change.cas(stub, next, prev.version()));
         if (rev.isEmpty()) {
-            log.debug("[Workflow] Stage activation CAS conflict stage={} expectedRev={} fate={}",
-                    stub, prev.revision(), fate);
-            return failed(LifecycleErrors.LIFECYCLE_STAGE_CAS_FAILED,
-                    "Concurrent modification detected: {0}", stub);
+            log.debug("[Workflow] Stage activation CAS conflict stage={} expectedVersion={} fate={}",
+                    stub, prev.version(), fate);
+            return LifecycleErrors.LIFECYCLE_STAGE_CAS_FAILED.casFailed(stub);
         }
         log.info("[Workflow] Stage activated stage={} fate={}", stub, fate);
         var jobs = store.jobsIn(stub);
@@ -215,18 +216,18 @@ public class StageLifecycle {
         return ok(next);
     }
 
-    public LifecycleResult<Void> resetForRetry(PipelineStub pipe, int fromIid) {
+    LifecycleResult<Void> resetForRetry(PipelineStub pipe, int fromIid) {
         var stages = store.stagesIn(pipe);
         if (stages.isEmpty()) {
             return ok();
         }
-        var nextStates = new ArrayList<StageStateRecord>(stages.size());
+        var nextStates = new ArrayList<StageStateCell<S>>(stages.size());
         for (var entry : stages) {
             if (entry.key().stageIid() < fromIid) {
                 continue;
             }
-            var fate = JobsEvaluation.evaluate(store.jobsIn(entry.key())).toFate();
-            nextStates.add(entry.withValue(enricher.advance(entry.value(), StageStatus.WAITING, fate)));
+            var fate = JobsEvaluation.of(store.jobsIn(entry.key())).toFate();
+            nextStates.add(entry.withValue(transitions.advance(entry.value(), StageStatus.WAITING, fate)));
         }
 
         if (nextStates.isEmpty()) {
@@ -234,21 +235,20 @@ public class StageLifecycle {
         }
 
         var rev = store.commit(Lists.collect(nextStates,
-                t -> store.buildChange(t.key(), t.value(), t.revision())));
+                t -> Change.cas(t.key(), t.value(), t.version())));
         if (rev.isEmpty()) {
             log.info("[Workflow] Batch reset stages to WAITING CAS conflict pipeline={} from={}", pipe, fromIid);
-            return failed(LifecycleErrors.LIFECYCLE_STAGE_CAS_FAILED,
-                    "Concurrent modification detected: {0}", pipe);
+            return LifecycleErrors.LIFECYCLE_STAGE_CAS_FAILED.casFailed(pipe);
         }
 
         log.info("[Workflow] Stages reset to WAITING pipeline={} from={} count={}", pipe, fromIid, nextStates.size());
         return ok();
     }
 
-    public record StageCancel(
-            StageStateRecord prev,
-            StageState next,
-            SidePut<StageStub, StageState> side
+    record StageCancel<S extends StageStateSpec>(
+            StageStateCell<S> prev,
+            S next,
+            Change<StageStub, S> side
     ) {
     }
 

@@ -74,7 +74,7 @@ public class HoldoutStore {
             var entry = scanner.next();
             var state = Decoding.pipeline(entry);
             if (state != null) {
-                items.add(PipelineStateVO.of(state.key(), state.value(), state.revision()));
+                items.add(PipelineStateVO.of(state.key(), state.value(), state.version()));
                 lastKey = entry.getKey().toString(StandardCharsets.UTF_8);
             }
         }
@@ -223,7 +223,7 @@ public class HoldoutStore {
     static class Decoding {
 
         @Nullable
-        private static <K, V, R extends KVRecord<K, V>> R decode(
+        private static <K, V, R> R decode(
                 KVCodec<K, V> codec, @Nullable KeyValue kv,
                 Function<KVRecord<K, V>, R> toRecord
         ) {
@@ -233,17 +233,20 @@ public class HoldoutStore {
 
         @Nullable
         static PipelineStateRecord pipeline(@Nullable KeyValue kv) {
-            return decode(StoreCodecs.HOLDOUT_PIPELINE, kv, PipelineStateRecord::of);
+            return decode(StoreCodecs.HOLDOUT_PIPELINE, kv,
+                    r -> new PipelineStateRecord(r.key(), r.value(), r.revision()));
         }
 
         @Nullable
         static JobStateRecord job(@Nullable KeyValue kv) {
-            return decode(StoreCodecs.HOLDOUT_JOB, kv, JobStateRecord::of);
+            return decode(StoreCodecs.HOLDOUT_JOB, kv,
+                    r -> new JobStateRecord(r.key(), r.value(), r.revision()));
         }
 
         @Nullable
         static StageStateRecord stage(@Nullable KeyValue kv) {
-            return decode(StoreCodecs.HOLDOUT_STAGE, kv, StageStateRecord::of);
+            return decode(StoreCodecs.HOLDOUT_STAGE, kv,
+                    r -> new StageStateRecord(r.key(), r.value(), r.revision()));
         }
     }
 }

@@ -6,7 +6,8 @@
 package org.febit.libci.platform.workflow.lifecycle;
 
 import org.febit.libci.platform.common.domain.workflow.StageFate;
-import org.febit.libci.platform.workflow.model.state.JobStateRecord;
+import org.febit.libci.platform.workflow.contract.state.JobStateCell;
+import org.febit.libci.platform.workflow.contract.state.JobStateSpec;
 
 import lombok.AccessLevel;
 
@@ -21,13 +22,13 @@ public record JobsEvaluation(
         int terminal,
         int created,
         int skipped,
-        boolean allFinalTerminal,
+        boolean allSettled,
         boolean hasCriticalFailure,
         boolean hasCanceled,
         boolean hasCanceling
 ) {
 
-    public static JobsEvaluation evaluate(List<JobStateRecord> jobs) {
+    public static <J extends JobStateSpec> JobsEvaluation of(List<? extends JobStateCell<J>> jobs) {
         var total = jobs.size();
         var terminal = 0;
         var created = 0;
@@ -65,7 +66,7 @@ public record JobsEvaluation(
                 .terminal(terminal)
                 .created(created)
                 .skipped(skipped)
-                .allFinalTerminal(terminal == total && !hasRetryingFailure)
+                .allSettled(terminal == total && !hasRetryingFailure)
                 .hasCriticalFailure(hasCriticalFailure)
                 .hasCanceled(hasCanceled)
                 .hasCanceling(hasCanceling)

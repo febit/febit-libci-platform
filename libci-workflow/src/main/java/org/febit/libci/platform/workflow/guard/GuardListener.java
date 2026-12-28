@@ -11,7 +11,7 @@ import org.springframework.stereotype.Component;
 
 import org.febit.libci.platform.common.domain.job.JobAttemptStatus;
 import org.febit.libci.platform.workflow.cleanup.PipelineCleanupService;
-import org.febit.libci.platform.workflow.model.LifecycleErrors;
+import org.febit.libci.platform.workflow.contract.model.LifecycleErrors;
 import org.febit.libci.platform.workflow.store.JobStore;
 import org.febit.libci.platform.workflow.store.PipelineStore;
 

@@ -30,7 +30,7 @@ public record JobStuckSnapshot(
     }
 
     public static JobStuckSnapshot of(JobStateRecord state) {
-        return new JobStuckSnapshot(state.key(), state.status(), state.revision());
+        return new JobStuckSnapshot(state.key(), state.status(), state.version());
     }
 
     @Nullable
@@ -45,7 +45,7 @@ public record JobStuckSnapshot(
     public boolean match(@Nullable JobStateRecord state) {
         return state != null
                 && state.status() == status
-                && state.revision() == revision;
+                && state.version() == revision;
     }
 
 }

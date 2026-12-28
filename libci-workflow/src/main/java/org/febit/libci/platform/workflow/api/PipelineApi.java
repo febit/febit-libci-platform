@@ -24,7 +24,10 @@ import org.febit.libci.platform.workflow.contract.model.PipelinePlanRawVO;
 import org.febit.libci.platform.workflow.contract.model.PipelineStateVO;
 import org.febit.libci.platform.workflow.contract.model.PipelineTriggerParams;
 import org.febit.libci.platform.workflow.contract.model.StageStateVO;
-import org.febit.libci.platform.workflow.lifecycle.PipelineLifecycle;
+import org.febit.libci.platform.workflow.contract.state.JobState;
+import org.febit.libci.platform.workflow.contract.state.PipelineState;
+import org.febit.libci.platform.workflow.contract.state.StageState;
+import org.febit.libci.platform.workflow.lifecycle.Lifecycle;
 import org.febit.libci.platform.workflow.service.OrphanTerminationService;
 import org.febit.libci.platform.workflow.service.PipelineExplainBiz;
 import org.febit.libci.platform.workflow.service.PipelineTrigger;
@@ -49,7 +52,7 @@ import java.util.Map;
 public class PipelineApi implements IBasicApi {
 
     private final PipelineTrigger trigger;
-    private final PipelineLifecycle pipelineLifecycle;
+    private final Lifecycle<PipelineState, StageState, JobState> lifecycle;
     private final OrphanTerminationService orphanTermination;
     private final PipelineExplainBiz explainBiz;
 
@@ -66,7 +69,7 @@ public class PipelineApi implements IBasicApi {
         var stateRecord = pipelineStore.find(PipelineStub.of(id));
         var state = stateRecord == null
                 ? null
-                : PipelineStateVO.of(stateRecord.key(), stateRecord.value(), stateRecord.revision());
+                : PipelineStateVO.of(stateRecord.key(), stateRecord.value(), stateRecord.version());
         Errors.NOT_FOUND.whenNull(state, "Pipeline state not found: {0}", id);
         assert state != null;
         return ok(state);
@@ -79,7 +82,7 @@ public class PipelineApi implements IBasicApi {
             @PathVariable Long id
     ) {
         return ok(stageStore.listIn(PipelineStub.of(id)).stream()
-                .map(r -> StageStateVO.of(r.key(), r.value(), r.revision()))
+                .map(r -> StageStateVO.of(r.key(), r.value(), r.version()))
                 .toList());
     }
 
@@ -94,7 +97,7 @@ public class PipelineApi implements IBasicApi {
         var r = stageStore.find(stage);
         var state = r == null
                 ? null
-                : StageStateVO.of(r.key(), r.value(), r.revision());
+                : StageStateVO.of(r.key(), r.value(), r.version());
         Errors.NOT_FOUND.whenNull(state, "Stage state not found: {0}", stage);
         assert state != null;
         return ok(state);
@@ -108,7 +111,7 @@ public class PipelineApi implements IBasicApi {
             @PathVariable Integer stageIid
     ) {
         return ok(jobStore.listIn(StageStub.of(PipelineStub.of(id), stageIid)).stream()
-                .map(r -> JobStateVO.of(r.key(), r.value(), r.revision()))
+                .map(r -> JobStateVO.of(r.key(), r.value(), r.version()))
                 .toList());
     }
 
@@ -119,7 +122,7 @@ public class PipelineApi implements IBasicApi {
             @PathVariable Long id
     ) {
         return ok(jobStore.listIn(PipelineStub.of(id)).stream()
-                .map(r -> JobStateVO.of(r.key(), r.value(), r.revision()))
+                .map(r -> JobStateVO.of(r.key(), r.value(), r.version()))
                 .toList());
     }
 
@@ -185,7 +188,7 @@ public class PipelineApi implements IBasicApi {
     ) {
         var stub = PipelineStub.of(id);
         log.debug("[Workflow] Pipeline cancel received pipeline={}", stub);
-        var result = pipelineLifecycle.cancel(stub);
+        var result = lifecycle.pipeline().cancel(stub);
         if (!result.isOk()) {
             log.warn("[Workflow] Failed to cancel pipeline: pipeline={} result={}", stub, result);
         }
@@ -215,7 +218,7 @@ public class PipelineApi implements IBasicApi {
     ) {
         var stub = PipelineStub.of(id);
         log.debug("[Workflow] Pipeline advance received pipeline={}", stub);
-        var result = pipelineLifecycle.advance(stub);
+        var result = lifecycle.pipeline().advance(stub);
         if (!result.isOk()) {
             log.warn("[Workflow] Failed to advance pipeline: pipeline={} result={}", stub, result);
         }

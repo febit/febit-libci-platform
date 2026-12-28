@@ -17,8 +17,6 @@ import org.febit.libci.platform.runner.coordinator.model.fetch.ScheduledJobRow;
 import org.febit.libci.platform.runner.coordinator.repository.GitRepoRepo;
 import org.febit.libci.platform.workflow.client.WfJobApi;
 import org.febit.libci.platform.workflow.client.WfRunnerApi;
-import org.febit.libci.platform.workflow.contract.model.ClaimedJob;
-import org.febit.libci.platform.workflow.contract.model.JobClaimResult;
 import org.febit.libci.platform.workflow.contract.model.JobStateVO;
 
 import lombok.extern.slf4j.Slf4j;
@@ -138,18 +136,18 @@ public class JobDispatcher {
                             + ", response=" + response.getMessage()
             );
         }
-        var result = response.getData().toResult();
-        return switch (result) {
-            case ClaimedJob claimed -> {
-                queue.remove(row.id().jobId(), row.id().attempt(), row.stateRevision());
-                log.debug(
-                        "[Dispatch] CLAIMED & dequeued runner={} jobId={} attempt={} queued={}s",
-                        runner.id(), row.jobId(), row.attempt(),
-                        queuedSecondsOrMinusOne(row.scheduledAt())
-                );
-                yield claimed.state();
-            }
-            case JobClaimResult.Rejected.NOT_FOUND -> {
+        var data = response.getData();
+        if (data.job() != null) {
+            queue.remove(row.id().jobId(), row.id().attempt(), row.stateRevision());
+            log.debug(
+                    "[Dispatch] CLAIMED & dequeued runner={} jobId={} attempt={} queued={}s",
+                    runner.id(), row.jobId(), row.attempt(),
+                    queuedSecondsOrMinusOne(row.scheduledAt())
+            );
+            return data.job();
+        }
+        return switch (data.rejected()) {
+            case NOT_FOUND -> {
                 queue.remove(row.id().jobId(), row.id().attempt(), row.stateRevision());
                 log.debug(
                         "[Dispatch] Candidate gone (NOT_FOUND) -> dequeue jobId={} attempt={}",
@@ -157,14 +155,14 @@ public class JobDispatcher {
                 );
                 yield null;
             }
-            case JobClaimResult.Rejected.NOT_SCHEDULED -> {
+            case NOT_SCHEDULED -> {
                 log.debug(
                         "[Dispatch] Candidate no longer SCHEDULED, skip (watch will dequeue) jobId={} attempt={}",
                         row.jobId(), row.attempt()
                 );
                 yield null;
             }
-            case JobClaimResult.Rejected.CAS_CONFLICT -> {
+            case CAS_CONFLICT -> {
                 if (head) {
                     cooldownIfStillScheduled(attempt, row);
                 }
@@ -174,6 +172,7 @@ public class JobDispatcher {
                 );
                 yield null;
             }
+            case null -> null;
         };
     }
 

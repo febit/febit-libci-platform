@@ -5,11 +5,8 @@
  */
 package org.febit.libci.platform.workflow.lifecycle;
 
-import io.etcd.jetcd.Client;
-import io.etcd.jetcd.test.EtcdClusterExtension;
 import org.junit.jupiter.api.BeforeAll;
 import org.junit.jupiter.api.Test;
-import org.junit.jupiter.api.extension.RegisterExtension;
 
 import org.febit.libci.engine.model.spec.JobSpec;
 import org.febit.libci.platform.common.domain.job.JobAttemptStatus;
@@ -29,13 +26,7 @@ import org.febit.libci.platform.workflow.contract.model.JobReport;
 import org.febit.libci.platform.workflow.contract.state.JobState;
 import org.febit.libci.platform.workflow.contract.state.PipelineState;
 import org.febit.libci.platform.workflow.contract.state.StageState;
-import org.febit.libci.platform.workflow.repository.JobAttemptRepo;
-import org.febit.libci.platform.workflow.repository.JobPlanRepo;
-import org.febit.libci.platform.workflow.repository.PipelineRepo;
-import org.febit.libci.platform.workflow.store.JobStore;
-import org.febit.libci.platform.workflow.store.LifecycleStateStore;
-import org.febit.libci.platform.workflow.store.PipelineStore;
-import org.febit.libci.platform.workflow.store.StageStore;
+import org.febit.libci.platform.workflow.contract.store.Change;
 
 import java.time.Instant;
 import java.util.List;
@@ -43,72 +34,49 @@ import java.util.concurrent.atomic.AtomicLong;
 
 import static org.junit.jupiter.api.Assertions.assertEquals;
 import static org.junit.jupiter.api.Assertions.assertTrue;
-import static org.mockito.ArgumentMatchers.any;
-import static org.mockito.ArgumentMatchers.anyLong;
 import static org.mockito.Mockito.mock;
 import static org.mockito.Mockito.when;
 
 class LifecycleMainFlowTest {
 
-    @RegisterExtension
-    static final EtcdClusterExtension cluster = EtcdClusterExtension.builder()
-            .withClusterName("lifecycle")
-            .withNodes(1)
-            .withImage("quay.io/coreos/etcd:v3.5.14")
-            .build();
     static final AtomicLong pidGen = new AtomicLong(1000);
     static final RunnerStub runner = RunnerStub.of(1L);
 
     static LifecycleHarness harness;
-    static PipelineLifecycle pipelineLifecycle;
-    static JobLifecycle jobLifecycle;
-    static LifecycleStateStore stateStore;
-    static PipelineStore pipelineStore;
-    static StageStore stageStore;
-    static JobStore jobStore;
-    static PipelineRepo pipelineRepo;
-    static JobPlanRepo jobPlanRepo;
-    static JobAttemptRepo jobAttemptRepo;
+    static PipelineLifecycle<PipelineState, StageState, JobState> pipelineLifecycle;
+    static JobLifecycle<PipelineState, StageState, JobState> jobLifecycle;
+    static LocalLifecycleStore stateStore;
+    static JobPlanPO jobPlanPo;
+    static PipelinePO pipelinePo;
 
     @BeforeAll
     static void wire() {
-        var client = Client.builder().endpoints(cluster.clientEndpoints()).build();
-        harness = LifecycleHarness.wire(client);
+        harness = LifecycleHarness.wire();
         pipelineLifecycle = harness.pipelineLifecycle;
         jobLifecycle = harness.jobLifecycle;
-        stateStore = harness.lifecycleStateStore;
-        pipelineStore = harness.pipelineStore;
-        stageStore = harness.stageStore;
-        jobStore = harness.jobStore;
-        pipelineRepo = harness.pipelineRepo;
-        jobPlanRepo = harness.jobPlanRepo;
-        jobAttemptRepo = harness.jobAttemptRepo;
+        stateStore = harness.stateStore;
 
         var attrs = new JobAttrs();
         attrs.setRetryMax(0);
         var jobSpec = mock(JobSpec.class);
         when(jobSpec.when()).thenReturn(JobSpec.When.ALWAYS);
         when(jobSpec.startIn()).thenReturn(null);
-        var jobPlanPo = new JobPlanPO();
+        jobPlanPo = new JobPlanPO();
         jobPlanPo.setIid(1);
         jobPlanPo.setAttrs(attrs);
         jobPlanPo.setRelations(List.of());
         jobPlanPo.setSpec(jobSpec);
 
-        var pipelinePo = new PipelinePO();
+        pipelinePo = new PipelinePO();
         pipelinePo.setStatus(PipelineStatus.CREATED);
         pipelinePo.setStageCount(1);
-
-        when(pipelineRepo.require(any())).thenReturn(pipelinePo);
-        when(jobPlanRepo.listByIds(any())).thenReturn(List.of(jobPlanPo));
-        when(jobPlanRepo.requireOptionsByJobId(anyLong())).thenReturn(attrs);
     }
 
     private static PipelineStub newPipeline() {
         return PipelineStub.of(pidGen.incrementAndGet());
     }
 
-    private static void stubAttemptFor(PipelineStub pipe) {
+    private static void registerAttemptsFor(PipelineStub pipe) {
         var attemptPo = new JobAttemptPO();
         attemptPo.setPipelineId(pipe.pipelineId());
         attemptPo.setJobPlanId(1L);
@@ -118,7 +86,7 @@ class LifecycleMainFlowTest {
         attemptPo.setJobId(9_001L);
         attemptPo.setStatus(JobAttemptStatus.CREATED);
         attemptPo.setCreatedAt(Instant.now());
-        when(jobAttemptRepo.list(any())).thenReturn(List.of(attemptPo));
+        harness.register(pipe, pipelinePo, List.of(jobPlanPo), List.of(attemptPo));
     }
 
     private static JobState newJobState(long pipelineId, int stageIid, int jobIid, JobAttemptStatus status) {
@@ -137,18 +105,18 @@ class LifecycleMainFlowTest {
     }
 
     @Test
-    void pipelineSucceedsWhenAllJobsSucceed() {
+    void pipeline_succeedsWhenAllJobsSucceed() {
         var pipe = newPipeline();
-        stubAttemptFor(pipe);
+        registerAttemptsFor(pipe);
         var stage = StageStub.of(pipe, 1);
         var job = JobStub.of(pipe.pipelineId(), 1, 1);
         var attempt = JobAttemptStub.of(job, 1);
 
         assertTrue(harness.trigger(pipe).isSuccess());
-        assertEquals(JobAttemptStatus.SCHEDULED, jobStore.find(attempt).status());
+        assertEquals(JobAttemptStatus.SCHEDULED, stateStore.find(attempt).status());
 
         jobLifecycle.claim(attempt, runner);
-        assertEquals(JobAttemptStatus.RUNNING, jobStore.find(attempt).status());
+        assertEquals(JobAttemptStatus.RUNNING, stateStore.find(attempt).status());
 
         assertTrue(jobLifecycle.complete(JobReport.builder()
                 .stub(attempt)
@@ -156,26 +124,26 @@ class LifecycleMainFlowTest {
                 .completedAt(Instant.now())
                 .exitCode(0)
                 .build()).isOk());
-        assertEquals(JobAttemptStatus.SUCCESS, jobStore.find(attempt).status());
+        assertEquals(JobAttemptStatus.SUCCESS, stateStore.find(attempt).status());
 
         assertTrue(pipelineLifecycle.advance(pipe).isOk());
-        assertEquals(StageStatus.SUCCESS, stageStore.find(stage).status());
-        assertEquals(PipelineStatus.RUNNING, pipelineStore.find(pipe).status());
+        assertEquals(StageStatus.SUCCESS, stateStore.find(stage).status());
+        assertEquals(PipelineStatus.RUNNING, stateStore.find(pipe).status());
 
         assertTrue(pipelineLifecycle.advance(pipe).isOk());
-        assertEquals(PipelineStatus.SUCCESS, pipelineStore.find(pipe).status());
+        assertEquals(PipelineStatus.SUCCESS, stateStore.find(pipe).status());
     }
 
     @Test
-    void pipelineFailsWhenJobFails() {
+    void pipeline_failsWhenJobFails() {
         var pipe = newPipeline();
-        stubAttemptFor(pipe);
+        registerAttemptsFor(pipe);
         var stage = StageStub.of(pipe, 1);
         var job = JobStub.of(pipe.pipelineId(), 1, 1);
         var attempt = JobAttemptStub.of(job, 1);
 
         assertTrue(harness.trigger(pipe).isSuccess());
-        assertEquals(JobAttemptStatus.SCHEDULED, jobStore.find(attempt).status());
+        assertEquals(JobAttemptStatus.SCHEDULED, stateStore.find(attempt).status());
 
         jobLifecycle.claim(attempt, runner);
         assertTrue(jobLifecycle.complete(JobReport.builder()
@@ -185,37 +153,37 @@ class LifecycleMainFlowTest {
                 .exitCode(1)
                 .failureReason("boom")
                 .build()).isOk());
-        assertEquals(JobAttemptStatus.FAILED, jobStore.find(attempt).status());
+        assertEquals(JobAttemptStatus.FAILED, stateStore.find(attempt).status());
 
         assertTrue(pipelineLifecycle.advance(pipe).isOk());
-        assertEquals(StageStatus.FAILED, stageStore.find(stage).status());
-        assertEquals(PipelineStatus.RUNNING, pipelineStore.find(pipe).status());
+        assertEquals(StageStatus.FAILED, stateStore.find(stage).status());
+        assertEquals(PipelineStatus.RUNNING, stateStore.find(pipe).status());
 
         assertTrue(pipelineLifecycle.advance(pipe).isOk());
-        assertEquals(PipelineStatus.FAILED, pipelineStore.find(pipe).status());
+        assertEquals(PipelineStatus.FAILED, stateStore.find(pipe).status());
     }
 
     @Test
-    void cancelRunningPipelineMarksStagesAndJobsCanceling() {
+    void cancel_runningPipelineMarksStagesAndJobsCanceling() {
         var pipe = newPipeline();
         var stage = StageStub.of(pipe, 1);
         var job = JobStub.of(pipe.pipelineId(), 1, 1);
         var attempt = JobAttemptStub.of(job, 1);
 
-        stateStore.commit(stateStore.buildChange(pipe, PipelineState.builder()
+        stateStore.commit(Change.cas(pipe, PipelineState.builder()
                 .status(PipelineStatus.RUNNING)
                 .stageCount(1)
                 .stageIid(1)
                 .initiatedAt(Instant.now())
                 .build(), 0));
-        stateStore.commit(stateStore.buildChange(stage,
+        stateStore.commit(Change.cas(stage,
                 StageState.ofWaiting().toBuilder().status(StageStatus.RUNNING).build(), 0));
-        stateStore.commit(stateStore.buildChange(job,
+        stateStore.commit(Change.cas(job,
                 newJobState(pipe.pipelineId(), 1, 1, JobAttemptStatus.SCHEDULED), 0));
 
         assertTrue(pipelineLifecycle.cancel(pipe).isOk());
-        assertEquals(PipelineStatus.CANCELING, pipelineStore.find(pipe).status());
-        assertEquals(StageStatus.CANCELING, stageStore.find(stage).status());
-        assertEquals(JobAttemptStatus.CANCELED, jobStore.find(attempt).status());
+        assertEquals(PipelineStatus.CANCELING, stateStore.find(pipe).status());
+        assertEquals(StageStatus.CANCELING, stateStore.find(stage).status());
+        assertEquals(JobAttemptStatus.CANCELED, stateStore.find(attempt).status());
     }
 }

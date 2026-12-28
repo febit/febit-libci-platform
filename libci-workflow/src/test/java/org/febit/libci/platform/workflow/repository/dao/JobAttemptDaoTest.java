@@ -16,6 +16,7 @@ import org.febit.libci.platform.jmodel.po.JobAttemptPO;
 import org.febit.libci.platform.test.db.RealPostgresTest;
 import org.febit.libci.platform.test.db.SeedData;
 import org.febit.libci.platform.workflow.contract.state.JobState;
+import org.febit.libci.platform.workflow.contract.state.Result;
 
 import java.time.Instant;
 import java.util.List;
@@ -288,7 +289,7 @@ class JobAttemptDaoTest {
                 .startedAt(startedAt)
                 .manualConfirmedAt(manualConfirmedAt)
                 .completedAt(completedAt)
-                .result(JobState.Result.builder()
+                .result(Result.builder()
                         .failureAllowed(true)
                         .shouldRetry(false)
                         .exitCode(7)

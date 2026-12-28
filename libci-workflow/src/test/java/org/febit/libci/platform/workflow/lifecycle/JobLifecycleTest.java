@@ -6,7 +6,6 @@
 package org.febit.libci.platform.workflow.lifecycle;
 
 import io.micrometer.core.instrument.simple.SimpleMeterRegistry;
-import org.febit.common.etcd.store.SidePut;
 import org.junit.jupiter.api.BeforeEach;
 import org.junit.jupiter.api.Test;
 import org.junit.jupiter.api.extension.ExtendWith;
@@ -31,17 +30,20 @@ import org.febit.libci.platform.workflow.contract.model.ClaimedJob;
 import org.febit.libci.platform.workflow.contract.model.JobClaimResult;
 import org.febit.libci.platform.workflow.contract.model.JobReport;
 import org.febit.libci.platform.workflow.contract.state.JobState;
+import org.febit.libci.platform.workflow.contract.state.PipelineState;
+import org.febit.libci.platform.workflow.contract.state.StageState;
+import org.febit.libci.platform.workflow.contract.store.Change;
+import org.febit.libci.platform.workflow.contract.store.LifecycleStore;
 import org.febit.libci.platform.workflow.model.state.JobStateRecord;
 import org.febit.libci.platform.workflow.store.JobStore;
-import org.febit.libci.platform.workflow.store.LifecycleStateStore;
-import org.febit.libci.platform.workflow.store.StoreCodecs;
+import org.febit.libci.platform.workflow.support.LifecycleMetrics;
+import org.febit.libci.platform.workflow.support.StateTransitionsImpl;
 
 import java.time.Duration;
 import java.time.Instant;
 import java.util.List;
 import java.util.OptionalLong;
 
-import static org.assertj.core.api.Assertions.assertThat;
 import static org.assertj.core.api.Assertions.assertThatThrownBy;
 import static org.junit.jupiter.api.Assertions.assertEquals;
 import static org.junit.jupiter.api.Assertions.assertFalse;
@@ -51,7 +53,6 @@ import static org.junit.jupiter.api.Assertions.assertSame;
 import static org.junit.jupiter.api.Assertions.assertTrue;
 import static org.mockito.ArgumentMatchers.any;
 import static org.mockito.ArgumentMatchers.anyList;
-import static org.mockito.ArgumentMatchers.anyLong;
 import static org.mockito.ArgumentMatchers.argThat;
 import static org.mockito.ArgumentMatchers.eq;
 import static org.mockito.Mockito.mock;
@@ -71,11 +72,11 @@ class JobLifecycleTest {
     @Mock
     private JobStore jobStore;
     @Mock
-    private LifecycleStateStore store;
+    private LifecycleStore<PipelineState, StageState, JobState> store;
     @Mock
-    private LifecycleSupport support;
+    private DelayScheduler delayScheduler;
 
-    private JobLifecycle service;
+    private JobLifecycleImpl<PipelineState, StageState, JobState> service;
 
     private static JobStub stub() {
         return JobStub.of(1L, 1, 1);
@@ -105,12 +106,10 @@ class JobLifecycleTest {
 
     @BeforeEach
     void setUp() {
-        var enricher = new StateEnricher(actor);
-        service = new JobLifecycle(store, enricher, support);
-        when(store.buildChange(any(JobStub.class), any(JobState.class), anyLong())).thenAnswer(inv ->
-                SidePut.ofCas(StoreCodecs.JOB, inv.getArgument(0), inv.getArgument(1), inv.getArgument(2)));
-        when(store.buildRelationsChange(any(JobStub.class), any(JobState.class), anyList())).thenReturn(List.of());
-        when(store.commit(any(SidePut[].class))).thenReturn(OptionalLong.of(1L));
+        var transitions = new StateTransitionsImpl(actor);
+        service = new JobLifecycleImpl<>(store, transitions, delayScheduler);
+        when(store.relationChanges(any(JobStub.class), any(JobState.class))).thenReturn(List.of());
+        when(store.commit(any(Change[].class))).thenReturn(OptionalLong.of(1L));
         when(store.commit(anyList())).thenReturn(OptionalLong.of(1L));
     }
 
@@ -120,7 +119,7 @@ class JobLifecycleTest {
         assertThatThrownBy(() -> service.cancel(attempt(), "r"))
                 .isInstanceOf(RuntimeException.class)
                 .hasMessageContaining("not found");
-        verify(store, never()).commit(any(SidePut[].class));
+        verify(store, never()).commit(any(Change[].class));
     }
 
     @Test
@@ -128,7 +127,7 @@ class JobLifecycleTest {
         when(store.find(any(JobAttemptStub.class))).thenReturn(record(JobAttemptStatus.SUCCESS));
         var resp = service.cancel(attempt(), "r");
         assertEquals(422, resp.toResponse().getStatus());
-        verify(store, never()).commit(any(SidePut[].class));
+        verify(store, never()).commit(any(Change[].class));
     }
 
     @Test
@@ -137,7 +136,7 @@ class JobLifecycleTest {
         var resp = service.cancel(attempt(), "r");
         assertTrue(resp.isOk());
         verify(store).commit(anyList());
-        verify(store, never()).buildRelationsChange(any(JobStub.class), any(JobState.class), anyList());
+        verify(store, never()).relationChanges(any(JobStub.class), any(JobState.class));
     }
 
     @Test
@@ -145,7 +144,7 @@ class JobLifecycleTest {
         when(store.find(any(JobAttemptStub.class))).thenReturn(record(JobAttemptStatus.SCHEDULED));
         var resp = service.cancel(attempt(), "r");
         assertTrue(resp.isOk());
-        verify(store).buildRelationsChange(any(JobStub.class), any(JobState.class), anyList());
+        verify(store).relationChanges(any(JobStub.class), any(JobState.class));
     }
 
     @Test
@@ -154,20 +153,20 @@ class JobLifecycleTest {
         var rel = new JobRelation(1, 2, true, false);
         var base = record(JobAttemptStatus.SCHEDULED);
         var cancelable = new JobStateRecord(base.key(),
-                base.value().toBuilder().dependents(List.of(rel)).build(), base.revision());
+                base.value().toBuilder().dependents(List.of(rel)).build(), base.version());
         when(store.jobsIn(stage)).thenReturn(List.of(cancelable));
 
         var resp = service.cancelByStage(stage, "r");
 
         assertTrue(resp.isOk());
-        verify(store).buildRelationsChange(
-                eq(stub()), any(JobState.class), argThat(list -> list.contains(rel)));
+        verify(store).relationChanges(
+                eq(stub()), argThat(state -> state.dependents().contains(rel)));
     }
 
     @Test
     void cancel_casConflict_returnsCasFailed() {
         when(store.find(any(JobAttemptStub.class))).thenReturn(record(JobAttemptStatus.RUNNING));
-        when(store.commit(any(SidePut[].class))).thenReturn(OptionalLong.empty());
+        when(store.commit(any(Change[].class))).thenReturn(OptionalLong.empty());
         when(store.commit(anyList())).thenReturn(OptionalLong.empty());
         var resp = service.cancel(attempt(), "r");
         assertFalse(resp.isOk());
@@ -186,7 +185,7 @@ class JobLifecycleTest {
         when(store.find(any(JobAttemptStub.class))).thenReturn(record(JobAttemptStatus.SCHEDULED));
         var resp = service.confirmManual(attempt());
         assertEquals(422, resp.toResponse().getStatus());
-        verify(store, never()).commit(any(SidePut[].class));
+        verify(store, never()).commit(any(Change[].class));
     }
 
     @Test
@@ -194,13 +193,13 @@ class JobLifecycleTest {
         when(store.find(any(JobAttemptStub.class))).thenReturn(record(JobAttemptStatus.MANUAL));
         var resp = service.confirmManual(attempt());
         assertTrue(resp.isOk());
-        verify(store).commit(any(SidePut[].class));
+        verify(store).commit(any(Change[].class));
     }
 
     @Test
     void confirmManual_casConflict_returnsCasFailed() {
         when(store.find(any(JobAttemptStub.class))).thenReturn(record(JobAttemptStatus.MANUAL));
-        when(store.commit(any(SidePut[].class))).thenReturn(OptionalLong.empty());
+        when(store.commit(any(Change[].class))).thenReturn(OptionalLong.empty());
         when(store.commit(anyList())).thenReturn(OptionalLong.empty());
         var resp = service.confirmManual(attempt());
         assertFalse(resp.isOk());
@@ -217,7 +216,7 @@ class JobLifecycleTest {
                 .build());
 
         assertTrue(result.isOk());
-        verify(store, never()).commit(any(SidePut[].class));
+        verify(store, never()).commit(any(Change[].class));
     }
 
     @Test
@@ -233,7 +232,7 @@ class JobLifecycleTest {
         when(store.find(any(JobAttemptStub.class))).thenReturn(record(JobAttemptStatus.SCHEDULED));
         var resp = service.promoteDelayed(attempt());
         assertEquals(409, resp.toResponse().getStatus());
-        verify(store, never()).commit(any(SidePut[].class));
+        verify(store, never()).commit(any(Change[].class));
     }
 
     @Test
@@ -241,13 +240,13 @@ class JobLifecycleTest {
         when(store.find(any(JobAttemptStub.class))).thenReturn(record(JobAttemptStatus.DELAYED));
         var resp = service.promoteDelayed(attempt());
         assertTrue(resp.isOk());
-        verify(store).commit(any(SidePut[].class));
+        verify(store).commit(any(Change[].class));
     }
 
     @Test
     void promoteDelayed_casConflict_returnsCasFailed() {
         when(store.find(any(JobAttemptStub.class))).thenReturn(record(JobAttemptStatus.DELAYED));
-        when(store.commit(any(SidePut[].class))).thenReturn(OptionalLong.empty());
+        when(store.commit(any(Change[].class))).thenReturn(OptionalLong.empty());
         when(store.commit(anyList())).thenReturn(OptionalLong.empty());
         var resp = service.promoteDelayed(attempt());
         assertFalse(resp.isOk());
@@ -257,7 +256,7 @@ class JobLifecycleTest {
     void batchInitialRetry_empty_returnsOk() {
         var resp = service.batchInitialRetry(List.of());
         assertTrue(resp.isOk());
-        verify(store, never()).commit(any(SidePut[].class));
+        verify(store, never()).commit(any(Change[].class));
     }
 
     @Test
@@ -272,7 +271,7 @@ class JobLifecycleTest {
     @Test
     void batchInitialRetry_casConflict_returnsCasFailed() {
         var jobs = List.of(record(JobAttemptStatus.FAILED));
-        when(store.commit(any(SidePut[].class))).thenReturn(OptionalLong.empty());
+        when(store.commit(any(Change[].class))).thenReturn(OptionalLong.empty());
         when(store.commit(anyList())).thenReturn(OptionalLong.empty());
         var resp = service.batchInitialRetry(jobs);
         assertFalse(resp.isOk());
@@ -283,7 +282,7 @@ class JobLifecycleTest {
         when(store.jobsIn(any(PipelineStub.class))).thenReturn(List.of());
         var resp = service.recoverSkippedForRetry(PipelineStub.of(1L), 2);
         assertTrue(resp.isOk());
-        verify(store, never()).commit(any(SidePut[].class));
+        verify(store, never()).commit(any(Change[].class));
     }
 
     @Test
@@ -297,9 +296,9 @@ class JobLifecycleTest {
         var resp = service.recoverSkippedForRetry(PipelineStub.of(1L), 2);
 
         assertTrue(resp.isOk());
-        var captor = ArgumentCaptor.<List<SidePut<?, ?>>>captor();
+        var captor = ArgumentCaptor.<List<Change<?, ?>>>captor();
         verify(store).commit(captor.capture());
-        assertThat(captor.getValue()).hasSize(1);
+        assertEquals(1, captor.getValue().size());
         var recovered = (JobState) captor.getValue().getFirst().value();
         assertEquals(JobAttemptStatus.CREATED, recovered.status());
         assertEquals(1, recovered.attempt());
@@ -310,7 +309,7 @@ class JobLifecycleTest {
     void recoverSkippedForRetry_casConflict_returnsCasFailed() {
         when(store.jobsIn(any(PipelineStub.class)))
                 .thenReturn(List.of(record(JobAttemptStatus.SKIPPED, RunWhen.ON_SUCCESS, null, 2)));
-        when(store.commit(any(SidePut[].class))).thenReturn(OptionalLong.empty());
+        when(store.commit(any(Change[].class))).thenReturn(OptionalLong.empty());
         when(store.commit(anyList())).thenReturn(OptionalLong.empty());
         var resp = service.recoverSkippedForRetry(PipelineStub.of(1L), 2);
         assertFalse(resp.isOk());
@@ -338,7 +337,7 @@ class JobLifecycleTest {
     @Test
     void claim_casConflict() {
         when(store.find(any(JobAttemptStub.class))).thenReturn(record(JobAttemptStatus.SCHEDULED));
-        when(store.commit(any(SidePut[].class))).thenReturn(OptionalLong.empty());
+        when(store.commit(any(Change[].class))).thenReturn(OptionalLong.empty());
         when(store.commit(anyList())).thenReturn(OptionalLong.empty());
         assertSame(JobClaimResult.Rejected.CAS_CONFLICT, service.claim(attempt(), mock(RunnerStub.class)));
     }
@@ -350,7 +349,7 @@ class JobLifecycleTest {
 
         service.dispatchInStage(stage, StageFate.FINE, List.of(delayed));
 
-        verify(support).delay(any(JobAttemptStub.class), any(Instant.class));
+        verify(delayScheduler).delay(any(JobAttemptStub.class), any(Instant.class));
     }
 
     @Test
@@ -359,12 +358,12 @@ class JobLifecycleTest {
         var rel = new JobRelation(1, 2, true, false);
         var base = record(JobAttemptStatus.CREATED, RunWhen.ON_FAILURE, null, 1);
         var skippable = new JobStateRecord(base.key(),
-                base.value().toBuilder().dependents(List.of(rel)).build(), base.revision());
+                base.value().toBuilder().dependents(List.of(rel)).build(), base.version());
 
         service.dispatchInStage(stage, StageFate.FINE, List.of(skippable));
 
-        verify(store).buildRelationsChange(
-                eq(stub()), any(JobState.class), argThat(list -> list.contains(rel)));
+        verify(store).relationChanges(
+                eq(stub()), argThat(state -> state.dependents().contains(rel)));
     }
 
     @Test
@@ -375,7 +374,7 @@ class JobLifecycleTest {
         service.dispatchInStage(stage, StageFate.FINE, List.of(manual));
 
         var transitions = capturedTransitions();
-        assertThat(transitions).hasSize(1);
+        assertEquals(1, transitions.size());
         assertSame(JobAttemptStatus.MANUAL, transitions.getFirst().status());
     }
 
@@ -397,15 +396,15 @@ class JobLifecycleTest {
         service.dispatchInStage(stage, StageFate.FINE, List.of(confirmed));
 
         var transitions = capturedTransitions();
-        assertThat(transitions).hasSize(1);
+        assertEquals(1, transitions.size());
         assertSame(JobAttemptStatus.SCHEDULED, transitions.getFirst().status());
     }
 
     private List<JobState> capturedTransitions() {
-        var captor = ArgumentCaptor.<List<SidePut<?, ?>>>captor();
+        var captor = ArgumentCaptor.<List<Change<?, ?>>>captor();
         verify(store).commit(captor.capture());
         return captor.getValue().stream()
-                .map(side -> (JobState) side.value())
+                .map(change -> (JobState) change.value())
                 .toList();
     }
 }

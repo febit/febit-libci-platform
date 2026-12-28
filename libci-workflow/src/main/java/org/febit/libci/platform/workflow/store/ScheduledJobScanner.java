@@ -90,7 +90,7 @@ public class ScheduledJobScanner {
         if (!state.value().isScheduled()) {
             return null;
         }
-        return JobStateVO.of(state.key(), state.value(), state.revision());
+        return JobStateVO.of(state.key(), state.value(), state.version());
     }
 
     private Fetched fetch(ByteSequence from, ByteSequence end, int limit) {

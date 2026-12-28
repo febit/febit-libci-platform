@@ -30,7 +30,7 @@ public class CleanupStore {
     @Nullable
     public CleanupStateRecord find(PipelineStub stub) {
         var state = RuntimeStateReads.find(accessor, stub, "cleanup runtime state");
-        return state == null ? null : CleanupStateRecord.of(state);
+        return state == null ? null : new CleanupStateRecord(state.key(), state.value(), state.revision());
     }
 
     public OptionalLong cas(PipelineStub stub, CleanupState state, long revision) {

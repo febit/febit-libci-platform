@@ -66,26 +66,26 @@ public class JobStore {
         if (result == null || result.value().attempt() != stub.attempt()) {
             return null;
         }
-        return JobStateRecord.of(result);
+        return new JobStateRecord(result.key(), result.value(), result.revision());
     }
 
     @Nullable
     public JobStateRecord find(JobStub stub) {
         var result = RuntimeStateReads.find(accessor, stub, "job runtime state");
-        return result == null ? null : JobStateRecord.of(result);
+        return result == null ? null : new JobStateRecord(result.key(), result.value(), result.revision());
     }
 
     public List<JobStateRecord> listIn(StageStub stage) {
         return Lists.collect(
                 accessor.listWithPrefix(Keys.Schemas.JOBS_IN_STAGE.format(stage)),
-                JobStateRecord::of
+                kv -> new JobStateRecord(kv.key(), kv.value(), kv.revision())
         );
     }
 
     public List<JobStateRecord> listIn(PipelineStub stub) {
         return Lists.collect(
                 accessor.listWithPrefix(Keys.Schemas.JOBS_IN_PIPELINE.format(stub)),
-                JobStateRecord::of
+                kv -> new JobStateRecord(kv.key(), kv.value(), kv.revision())
         );
     }
 }

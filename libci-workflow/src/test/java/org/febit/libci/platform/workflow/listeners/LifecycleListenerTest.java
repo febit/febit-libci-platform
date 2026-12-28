@@ -28,10 +28,9 @@ import org.febit.libci.platform.workflow.contract.cdc.event.StageStateChangedEve
 import org.febit.libci.platform.workflow.contract.state.JobState;
 import org.febit.libci.platform.workflow.contract.state.PipelineState;
 import org.febit.libci.platform.workflow.contract.state.StageState;
-import org.febit.libci.platform.workflow.lifecycle.LifecycleSupport;
-import org.febit.libci.platform.workflow.lifecycle.PipelineLifecycle;
-import org.febit.libci.platform.workflow.lifecycle.StageLifecycle;
+import org.febit.libci.platform.workflow.lifecycle.Lifecycle;
 import org.febit.libci.platform.workflow.store.StoreCodecs;
+import org.febit.libci.platform.workflow.support.LifecycleSupport;
 
 import java.nio.charset.StandardCharsets;
 import java.time.Instant;
@@ -46,9 +45,7 @@ import static org.mockito.Mockito.verify;
 class LifecycleListenerTest {
 
     @Mock
-    private PipelineLifecycle pipelineLifecycle;
-    @Mock
-    private StageLifecycle stageLifecycle;
+    private Lifecycle<PipelineState, StageState, JobState> lifecycle;
     @Mock
     private LifecycleSupport support;
 

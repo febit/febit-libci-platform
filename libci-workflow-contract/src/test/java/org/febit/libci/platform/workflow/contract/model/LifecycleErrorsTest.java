@@ -3,7 +3,7 @@
  *
  * SPDX-License-Identifier: Apache-2.0
  */
-package org.febit.libci.platform.workflow.model;
+package org.febit.libci.platform.workflow.contract.model;
 
 import org.febit.lang.protocol.IResponse;
 import org.junit.jupiter.api.Test;
@@ -30,7 +30,7 @@ class LifecycleErrorsTest {
 
     @Test
     void casFailedReturnsConflictResponse() {
-        IResponse<Void> resp = LifecycleErrors.LIFECYCLE_PIPELINE_CAS_FAILED.casFailed("pipeline:1");
+        IResponse<Void> resp = LifecycleErrors.LIFECYCLE_PIPELINE_CAS_FAILED.<Void>casFailed("pipeline:1").toResponse();
         assertThat(resp.getStatus()).isEqualTo(409);
         assertThat(resp.isFailed()).isTrue();
         assertThat(resp.getCode()).isEqualTo(LifecycleErrors.LIFECYCLE_PIPELINE_CAS_FAILED.name());

@@ -27,7 +27,7 @@ public record PipelineState(
         @Nullable Instant startedAt,
         @Nullable Instant completedAt,
         @Nullable String canceledBy
-) {
+) implements PipelineStateSpec {
 
     @JsonIgnore
     public boolean isTerminal() {

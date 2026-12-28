@@ -15,7 +15,7 @@ import org.febit.libci.platform.workflow.contract.state.JobState;
 import java.time.Instant;
 import java.util.List;
 
-import static org.junit.jupiter.api.Assertions.assertEquals;
+import static org.assertj.core.api.Assertions.assertThat;
 
 class ClaimedJobTest {
 
@@ -28,16 +28,21 @@ class ClaimedJobTest {
     }
 
     @Test
-    void claimedCarriesStubAndStateVO() {
+    void claimedCarriesStubAndState() {
         var stub = JobStub.of(1L, 1, 1);
         var state = someState();
 
-        var claimed = ClaimedJob.of(stub, state, 11L);
-        assertEquals(1L, claimed.state().getPipelineId().longValue());
-        assertEquals(1, claimed.state().getStageIid().intValue());
-        assertEquals(1, claimed.state().getIid().intValue());
-        assertEquals(1, claimed.state().getAttempt());
-        assertEquals(JobAttemptStatus.SCHEDULED, claimed.state().getStatus());
-        assertEquals(11L, claimed.state().getRevision().longValue());
+        var claimed = new ClaimedJob<>(stub, state, 11L);
+        assertThat(claimed.key()).isEqualTo(stub);
+        assertThat(claimed.state()).isEqualTo(state);
+        assertThat(claimed.version()).isEqualTo(11L);
+
+        var vo = JobClaimVO.of(claimed).job();
+        assertThat(vo.getPipelineId()).isEqualTo(1L);
+        assertThat(vo.getStageIid()).isEqualTo(1);
+        assertThat(vo.getIid()).isEqualTo(1);
+        assertThat(vo.getAttempt()).isEqualTo(1);
+        assertThat(vo.getStatus()).isEqualTo(JobAttemptStatus.SCHEDULED);
+        assertThat(vo.getRevision()).isEqualTo(11L);
     }
 }

@@ -23,10 +23,10 @@ import org.febit.libci.platform.common.domain.stub.JobStub;
 import org.febit.libci.platform.common.domain.stub.PipelineStub;
 import org.febit.libci.platform.common.domain.stub.RunnerStub;
 import org.febit.libci.platform.workflow.cleanup.PipelineCleanupService;
+import org.febit.libci.platform.workflow.contract.model.LifecycleErrors;
+import org.febit.libci.platform.workflow.contract.model.LifecycleResult;
 import org.febit.libci.platform.workflow.contract.state.JobState;
 import org.febit.libci.platform.workflow.contract.state.PipelineState;
-import org.febit.libci.platform.workflow.model.LifecycleErrors;
-import org.febit.libci.platform.workflow.model.LifecycleResult;
 import org.febit.libci.platform.workflow.model.state.JobStateRecord;
 import org.febit.libci.platform.workflow.model.state.PipelineStateRecord;
 import org.febit.libci.platform.workflow.store.JobStore;
@@ -40,7 +40,6 @@ import static org.assertj.core.api.Assertions.assertThat;
 import static org.junit.jupiter.api.Assertions.assertEquals;
 import static org.junit.jupiter.api.Assertions.assertThrows;
 import static org.mockito.ArgumentMatchers.any;
-import static org.mockito.Mockito.mock;
 import static org.mockito.Mockito.never;
 import static org.mockito.Mockito.verify;
 import static org.mockito.Mockito.verifyNoInteractions;
@@ -209,7 +208,9 @@ class GuardListenerTest {
 
         @Test
         void running_advanceSuccess_acted() {
-            var resp = LifecycleResult.ok(mock(PipelineState.class));
+            var resp = LifecycleResult.ok(PipelineState.builder()
+                    .status(PipelineStatus.RUNNING).stageCount(1).stageIid(1)
+                    .initiatedAt(Instant.EPOCH).build());
             when(pipelineStore.find(any(PipelineStub.class))).thenReturn(pipelineRecord(PipelineStatus.RUNNING, 1L));
             when(actions.tryAdvance(any(), any())).thenReturn(resp);
             listener.on(pipelineMsg(GuardConst.RoutingKeys.STUCK_PIPELINE, PipelineStatus.RUNNING, 1L));

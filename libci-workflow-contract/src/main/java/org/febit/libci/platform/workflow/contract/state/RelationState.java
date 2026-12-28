@@ -23,7 +23,7 @@ public record RelationState(
         @lombok.With @Nullable JobAttemptStatus depStatus,
         @lombok.With @Nullable Instant determinedAt,
         @lombok.With @Nullable Instant updatedAt
-) {
+) implements RelationStateSpec {
 
     public static RelationState undetermined() {
         return builder()

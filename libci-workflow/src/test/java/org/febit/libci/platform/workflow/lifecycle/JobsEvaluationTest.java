@@ -13,6 +13,7 @@ import org.febit.libci.platform.common.domain.job.RunWhen;
 import org.febit.libci.platform.common.domain.stub.JobStub;
 import org.febit.libci.platform.common.domain.workflow.StageFate;
 import org.febit.libci.platform.workflow.contract.state.JobState;
+import org.febit.libci.platform.workflow.contract.state.Result;
 import org.febit.libci.platform.workflow.model.state.JobStateRecord;
 
 import java.time.Instant;
@@ -46,7 +47,7 @@ class JobsEvaluationTest {
                 .dependencies(List.of()).dependents(List.of())
                 .when(RunWhen.ON_SUCCESS)
                 .initiatedAt(Instant.EPOCH)
-                .result(retry ? JobState.Result.builder().shouldRetry(true).build() : null)
+                .result(retry ? Result.builder().shouldRetry(true).build() : null)
                 .build();
     }
 
@@ -68,14 +69,14 @@ class JobsEvaluationTest {
             running             | RUNNING           |             |             | false          | false             | false            | 1                 |                       |                |                 |               | FINE
             success + canceling | SUCCESS,CANCELING |             |             | false          | false             | false            | 1                 |                       |                | true            |               | FINE
             """)
-    void evaluatesFateAndFlags(String jobStatuses, Boolean shouldRetry,
+    void of_evaluatesFateAndFlags(String jobStatuses, Boolean shouldRetry,
                                Boolean expectEmpty, Boolean expectAllFinal, Boolean expectAllTerminal,
                                Boolean expectAllCreated, Integer expectNonTerminal,
                                Boolean expectCriticalFailure, Boolean expectCanceled, Boolean expectCanceling,
                                Boolean expectSkipped, StageFate expectFate) {
-        var e = JobsEvaluation.evaluate(parseJobs(jobStatuses, Boolean.TRUE.equals(shouldRetry)));
+        var e = JobsEvaluation.of(parseJobs(jobStatuses, Boolean.TRUE.equals(shouldRetry)));
         check(expectEmpty, e.isEmpty(), "isEmpty");
-        check(expectAllFinal, e.allFinalTerminal(), "allFinalTerminal");
+        check(expectAllFinal, e.allSettled(), "allSettled");
         check(expectAllTerminal, e.allTerminal(), "allTerminal");
         check(expectAllCreated, e.allCreated(), "allCreated");
         if (expectNonTerminal != null) {
@@ -91,9 +92,9 @@ class JobsEvaluationTest {
     }
 
     @Test
-    void allSkippedRequiresEveryJobSkipped() {
-        assertThat(JobsEvaluation.evaluate(List.of()).allSkipped()).isFalse();
-        assertThat(JobsEvaluation.evaluate(parseJobs("SKIPPED,SKIPPED", false)).allSkipped()).isTrue();
-        assertThat(JobsEvaluation.evaluate(parseJobs("SKIPPED,SUCCESS", false)).allSkipped()).isFalse();
+    void allSkipped_requiresEveryJobSkipped() {
+        assertThat(JobsEvaluation.of(List.of()).allSkipped()).isFalse();
+        assertThat(JobsEvaluation.of(parseJobs("SKIPPED,SKIPPED", false)).allSkipped()).isTrue();
+        assertThat(JobsEvaluation.of(parseJobs("SKIPPED,SUCCESS", false)).allSkipped()).isFalse();
     }
 }
